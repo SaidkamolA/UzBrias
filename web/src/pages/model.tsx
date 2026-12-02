@@ -1,17 +1,15 @@
 import { Fragment, useMemo, useState } from 'react'
-import { BarChart3, Check, Globe2, Layers, Target } from 'lucide-react'
+import { BarChart3, Globe2, Layers, Target } from 'lucide-react'
 import { useMetrics } from '@/api/hooks'
 import type { CountryRow, Metrics } from '@/api/types'
 import { BigNumber, KpiCard } from '@/components/app/kpi'
 import { Page, PageHeader, Panel } from '@/components/app/page'
 import { Segmented } from '@/components/app/segmented'
 import { ChartSkeleton, EmptyState, ErrorState } from '@/components/app/states'
-import { Legend, WeightBar } from '@/components/app/viz'
+import { Legend } from '@/components/app/viz'
 import { useI18n } from '@/i18n'
 import { fmtInt, fmtNum, fmtPct, num } from '@/lib/format'
-import { DEFAULT_THRESHOLDS } from '@/lib/risk'
 import { cn } from '@/lib/utils'
-import { LOT_WEIGHTS } from './tender'
 
 const METRIC_COLS = ['roc_auc', 'pr_auc', 'f1', 'precision_at_50', 'precision_at_100'] as const
 
@@ -46,7 +44,7 @@ export default function Model() {
   if (m && !m.benchmark_by_country?.length) {
     return (
       <Page>
-        <PageHeader title={t('model.title')} tail={t('model.tail')} description={t('model.subtitle')} />
+        <PageHeader title={t('model.title')} tail={t('model.tail')} />
         <Panel>
           <EmptyState title={t('model.empty')} hint={t('model.empty_hint')} />
         </Panel>
@@ -56,7 +54,7 @@ export default function Model() {
 
   return (
     <Page>
-      <PageHeader title={t('model.title')} tail={t('model.tail')} description={t('model.subtitle')} />
+      <PageHeader title={t('model.title')} tail={t('model.tail')} />
 
       <section className="grid grid-cols-2 gap-3 md:gap-5 xl:grid-cols-4">
         <KpiCard
@@ -81,51 +79,21 @@ export default function Model() {
       </section>
 
       <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
-        <Panel title={t('model.loco')} description={t('model.loco_desc')} className="xl:col-span-2">
+        <Panel title={t('model.loco')} className="xl:col-span-2">
           {m ? <CountryTable groups={loco} deployed={deployed} /> : <ChartSkeleton height={360} />}
         </Panel>
-        <Panel title={t('model.chart')} description={t('model.chart_desc')}>
+        <Panel title={t('model.chart')}>
           {m ? <PrAucChart groups={loco} deployed={deployed} /> : <ChartSkeleton height={360} />}
         </Panel>
       </section>
 
-      <Panel title={t('model.gkf')} description={m?.group_kfold_method ? `${t('model.gkf_desc')} ${m.group_kfold_method}` : t('model.gkf_desc')}>
+      <Panel title={t('model.gkf')}>
         {m ? <CountryTable groups={gkf} deployed={deployed} /> : <ChartSkeleton height={300} />}
       </Panel>
 
-      <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-2">
-        <Panel
-          title={t('model.uz_formula')}
-          description={t('model.uz_formula_desc', {
-            medium: fmtNum((m?.uzbekistan?.thresholds ?? DEFAULT_THRESHOLDS).medium, 2, locale),
-            high: fmtNum((m?.uzbekistan?.thresholds ?? DEFAULT_THRESHOLDS).high, 2, locale),
-          })}
-        >
-          <Weights weights={m?.uzbekistan?.weights ?? LOT_WEIGHTS} />
-          <p className="mt-5 rounded-lg bg-tile p-4 text-[0.8125rem] leading-relaxed text-muted-foreground">{t('model.uz_group_formula')}</p>
-        </Panel>
-        <Panel title={t('model.why_ml')}>
-          {m ? <WhyMl m={m} /> : <ChartSkeleton height={300} />}
-        </Panel>
-      </section>
-
-      <section className="grid grid-cols-1 gap-6 rounded-xl bg-accent p-6 text-accent-foreground md:p-8 lg:grid-cols-[1.2fr_1fr]">
-        <div className="flex flex-col gap-3">
-          <h2 className="text-[1.5rem] leading-tight font-medium tracking-[-0.02em]">{t('model.need_cases')}</h2>
-          <p className="max-w-[62ch] text-[0.9375rem] leading-relaxed text-foreground/80">{t('model.need_cases_body')}</p>
-          {m?.uzbekistan?.note && <p className="text-[0.8125rem] text-foreground/60">{m.uzbekistan.note}</p>}
-        </div>
-        <ul className="flex flex-col gap-2.5 self-center">
-          {(['model.need_1', 'model.need_2', 'model.need_3'] as const).map((k) => (
-            <li key={k} className="flex items-center gap-3 rounded-lg bg-card px-4 py-3 text-[0.875rem] text-foreground">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Check className="size-3.5" />
-              </span>
-              {t(k)}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Panel title={t('model.why_ml')}>
+        {m ? <WhyMl m={m} /> : <ChartSkeleton height={300} />}
+      </Panel>
 
       {m?.source && (
         <p className="px-1 text-xs text-muted-foreground">
@@ -140,7 +108,7 @@ export default function Model() {
 }
 
 function CountryTable({ groups, deployed }: { groups: [string, CountryRow[]][]; deployed: string }) {
-  const { t, tx, locale } = useI18n()
+  const { t, tx, locale, dt } = useI18n()
   return (
     <div className="overflow-x-auto">
       <table className="tabular w-full min-w-[720px] border-separate border-spacing-0 text-sm">
@@ -181,14 +149,14 @@ function CountryTable({ groups, deployed }: { groups: [string, CountryRow[]][]; 
                       <td colSpan={1 + METRIC_COLS.length} className="px-3 py-3 text-[0.8125rem] text-muted-foreground">
                         {r.method ? `${tx(`method.${r.method}`, r.method)}: ` : ''}
                         {t('model.no_eval')}
-                        {r.reason ? ` — ${r.reason}` : ''}
+                        {r.reason ? ` — ${dt(r.reason)}` : ''}
                       </td>
                     ) : (
                       <>
                         <td className="px-3 py-3 whitespace-nowrap">
                           {tx(`method.${r.method}`, r.method_ru ?? r.method)}
                           {r.method === deployed && (
-                            <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[0.6875rem] font-medium text-accent-foreground">{t('model.deployed')}</span>
+                            <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-[0.6875rem] font-medium text-accent-foreground">{t('model.deployed')}</span>
                           )}
                         </td>
                         {METRIC_COLS.map((c) => {
@@ -276,23 +244,6 @@ function PrAucChart({ groups, deployed }: { groups: [string, CountryRow[]][]; de
   )
 }
 
-function Weights({ weights }: { weights: Record<string, number> }) {
-  const { tx, locale } = useI18n()
-  const entries = Object.entries(weights).sort((a, b) => b[1] - a[1])
-  const max = Math.max(...entries.map(([, w]) => w))
-  return (
-    <ul className="flex flex-col gap-3.5">
-      {entries.map(([f, w]) => (
-        <li key={f} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,15rem)_1fr_auto]">
-          <span className="text-[0.875rem]">{tx(`feat.${f}`, f)}</span>
-          <WeightBar value={w} max={w} scaleMax={max} className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1" />
-          <span className="tabular text-right text-[0.875rem] font-semibold">{fmtNum(w, 2, locale)}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 function WhyMl({ m }: { m: Metrics }) {
   const { t, tx, locale } = useI18n()
   const shift = m.distribution_shift ?? {}
@@ -306,7 +257,6 @@ function WhyMl({ m }: { m: Metrics }) {
   }, [shift])
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-[0.875rem] leading-relaxed">{m.uzbekistan_ml_note}</p>
       {ksMedian !== null && (
         <div className="flex items-end gap-3">
           <BigNumber value={fmtNum(ksMedian, 3, locale)} tail=" KS" className="text-[2.5rem]" />
@@ -316,7 +266,7 @@ function WhyMl({ m }: { m: Metrics }) {
       {countries.length > 0 && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">{t('model.shift_desc')}</span>
+            <span />
             <Segmented
               label={t('model.country')}
               value={country}
@@ -329,7 +279,7 @@ function WhyMl({ m }: { m: Metrics }) {
               <thead>
                 <tr className="text-xs text-muted-foreground">
                   {[t('model.feature'), t('model.ref_median', { country: tx(`country.${country}`, country) }), t('model.uz_median'), 'KS'].map((h, i) => (
-                    <th key={i} className={cn('h-9 bg-tile px-3 font-medium first:rounded-l-xl first:pl-4 last:rounded-r-xl last:pr-4', i ? 'text-right' : 'text-left')}>
+                    <th key={i} className={cn('h-9 border-b bg-tile px-3 font-medium first:pl-4 last:pr-4', i ? 'text-right' : 'text-left')}>
                       {h}
                     </th>
                   ))}

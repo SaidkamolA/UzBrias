@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Building2, FileText, Network, Search } from 'lucide-react'
-import { useAllTenders, useCompanyList, useGroups } from '@/api/hooks'
-import { RiskBadge } from '@/components/app/risk'
+import { useCompanyList, useGroups } from '@/api/hooks'
+import { useUzScores } from '@/api/use-uzscore'
+import { UzPair } from '@/components/app/uzscore'
 import {
   Command,
   CommandDialog,
@@ -18,11 +19,11 @@ const norm = (s: string | null | undefined) => (s ?? '').toLowerCase()
 
 /** Глобальный поиск (⌘K / Ctrl+K): лоты по ID/названию/заказчику, компании по ИНН/названию, группы по ID. */
 export function GlobalSearch() {
-  const { t } = useI18n()
+  const { t, dt } = useI18n()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const tenders = useAllTenders()
+  const uz = useUzScores()
   const companies = useCompanyList()
   const groups = useGroups()
 
@@ -39,8 +40,11 @@ export function GlobalSearch() {
 
   const query = q.trim().toLowerCase()
   const tenderHits = useMemo(() => {
-    const items = tenders.data?.items ?? []
-    if (!query) return items.slice(0, 5)
+    const items = uz.data?.lots ?? []
+    if (!query) {
+      const sc = uz.data?.scores
+      return [...items].sort((a, b) => (sc?.get(b.tender_id)?.total ?? 0) - (sc?.get(a.tender_id)?.total ?? 0)).slice(0, 5)
+    }
     return items
       .filter(
         (x) =>
@@ -50,7 +54,7 @@ export function GlobalSearch() {
           norm(x.customer_name ?? x.procuring_entity).includes(query),
       )
       .slice(0, 7)
-  }, [tenders.data, query])
+  }, [uz.data, query])
 
   const companyHits = useMemo(() => {
     const items = companies.data?.items ?? []
@@ -82,11 +86,11 @@ export function GlobalSearch() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('search.placeholder')}
-        className="flex h-9 items-center gap-2 rounded-full bg-tile px-2.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-bar hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 lg:w-56 lg:px-3.5"
+        className="flex h-9 items-center gap-2 rounded-md border bg-card px-2.5 text-sm text-muted-foreground transition-colors outline-none hover:border-bar-strong hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 lg:w-56 lg:px-3.5"
       >
         <Search className="size-4 shrink-0" />
         <span className="hidden truncate lg:inline">{t('search.short')}</span>
-        <kbd className="ml-auto hidden rounded-md bg-card px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground lg:inline">
+        <kbd className="ml-auto hidden rounded border bg-tile px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground lg:inline">
           ⌘K
         </kbd>
       </button>
@@ -109,8 +113,8 @@ export function GlobalSearch() {
                   <CommandItem key={x.tender_id} value={`t-${x.tender_id}`} onSelect={() => go(`/tenders/${x.tender_id}`)}>
                     <FileText />
                     <span className="shrink-0 font-medium">{x.tender_id}</span>
-                    <span className="truncate text-muted-foreground">{x.title ?? x.customer_name}</span>
-                    <RiskBadge level={x.risk_level} className="ml-auto" />
+                    <span className="truncate text-muted-foreground">{dt(x.title ?? x.customer_name)}</span>
+                    {uz.data?.scores.get(x.tender_id) && <UzPair score={uz.data.scores.get(x.tender_id)} className="ml-auto" />}
                   </CommandItem>
                 ))}
               </CommandGroup>

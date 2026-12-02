@@ -5,7 +5,8 @@ import { useCompanyList } from '@/api/hooks'
 import type { CompanyShort } from '@/api/types'
 import { DataTable } from '@/components/app/data-table'
 import { Page, PageHeader, Panel } from '@/components/app/page'
-import { ScoreMeter } from '@/components/app/risk'
+import { companyRollup, useUzScores } from '@/api/use-uzscore'
+import { UzPair } from '@/components/app/uzscore'
 import { SearchPill, Segmented } from '@/components/app/segmented'
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/app/states'
 import { useI18n } from '@/i18n'
@@ -14,7 +15,7 @@ import { fmtInt, fmtPct } from '@/lib/format'
 type Scope = 'groups' | 'all'
 
 export default function Companies() {
-  const { t, locale } = useI18n()
+  const { t, locale, dt } = useI18n()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const q = useCompanyList()
@@ -40,6 +41,8 @@ export default function Companies() {
     )
   }, [items, scope, deferred])
 
+  const uz = useUzScores()
+  const roll = useMemo(() => companyRollup(uz.data), [uz.data])
   const columns = useMemo<ColumnDef<CompanyShort>[]>(
     () => [
       {
@@ -58,7 +61,7 @@ export default function Companies() {
           </div>
         ),
       },
-      { accessorKey: 'region', header: t('field.region'), cell: ({ getValue }) => <span className="whitespace-nowrap">{getValue<string>() ?? '—'}</span> },
+      { accessorKey: 'region', header: t('field.region'), cell: ({ getValue }) => <span className="whitespace-nowrap">{dt(getValue<string>()) ?? '—'}</span> },
       { accessorKey: 'n_bids', header: t('field.n_bids'), meta: { align: 'right' } },
       { accessorKey: 'n_wins', header: t('field.n_wins'), meta: { align: 'right' } },
       {
@@ -81,24 +84,33 @@ export default function Companies() {
         },
       },
       {
-        accessorKey: 'risk_score',
-        header: t('company.score'),
+        id: 'uz_action',
+        accessorFn: (r) => roll.get(r.company_id)?.action ?? 0,
+        header: t('tenders.scope_action'),
         meta: { align: 'right' },
-        sortingFn: (a, b) => (a.original.risk_score ?? -1) - (b.original.risk_score ?? -1),
-        cell: ({ row }) => <ScoreMeter score={row.original.risk_score} level="low" className="justify-end" />,
+        cell: ({ getValue }) => {
+          const n = getValue<number>()
+          return n > 0 ? <span className="tabular font-semibold">{fmtInt(n, locale)}</span> : <span className="text-faint">0</span>
+        },
+      },
+      {
+        id: 'uz_top',
+        accessorFn: (r) => roll.get(r.company_id)?.top?.total ?? -1,
+        header: t('uz.top_lot'),
+        cell: ({ row }) => <UzPair score={roll.get(row.original.company_id)?.top} />,
       },
     ],
-    [t, locale],
+    [t, locale, dt, roll],
   )
 
   return (
     <Page>
-      <PageHeader title={t('companies.title')} tail={t('companies.tail')} description={t('companies.subtitle')} />
+      <PageHeader title={t('companies.title')} tail={t('companies.tail')} />
       <Panel
         title={
           <span className="flex items-baseline gap-2">
             {t('nav.companies')}
-            <span className="num-display text-[1.5rem] text-muted-foreground">{fmtInt(filtered.length, locale)}</span>
+            <span className="tabular rounded border bg-tile px-2 py-0.5 text-xs font-medium text-muted-foreground">{fmtInt(filtered.length, locale)}</span>
           </span>
         }
       >

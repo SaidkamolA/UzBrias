@@ -13,7 +13,7 @@ export function ProtocolLink({ url, className, label }: { url?: string | null; c
       rel="noreferrer"
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        'inline-flex h-7 items-center gap-1.5 rounded-full bg-tile px-2.5 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none',
+        'inline-flex h-7 items-center gap-1.5 rounded-md border bg-card px-2 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none',
         className,
       )}
       title={t('common.protocol_pdf')}

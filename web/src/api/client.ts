@@ -1,7 +1,5 @@
 import { ApiError, type AgentEvent, type AgentMessage } from './types'
 
-/** Моки включаются через VITE_USE_MOCKS=1 — тогда сеть не используется вовсе. */
-export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === '1'
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api'
 
 type Query = Record<string, string | number | boolean | undefined | null>
@@ -29,10 +27,6 @@ async function parseError(res: Response): Promise<ApiError> {
 
 export async function apiGet<T>(path: string, query?: Query, signal?: AbortSignal): Promise<T> {
   const url = buildPath(path, query)
-  if (USE_MOCKS) {
-    const { mockGet } = await import('@/mocks/router')
-    return mockGet(url) as Promise<T>
-  }
   let res: Response
   try {
     res = await fetch(`${BASE}${url}`, { signal, headers: { Accept: 'application/json' } })
@@ -45,10 +39,6 @@ export async function apiGet<T>(path: string, query?: Query, signal?: AbortSigna
 }
 
 export async function apiPostForm<T>(path: string, form: FormData): Promise<T> {
-  if (USE_MOCKS) {
-    const { mockPostForm } = await import('@/mocks/router')
-    return mockPostForm(path, form) as Promise<T>
-  }
   let res: Response
   try {
     res = await fetch(`${BASE}${path}`, { method: 'POST', body: form })
@@ -68,10 +58,6 @@ export async function streamAgent(
   onEvent: (e: AgentEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  if (USE_MOCKS) {
-    const { mockAgentStream } = await import('@/mocks/agent')
-    return mockAgentStream(messages, onEvent, signal)
-  }
   let res: Response
   try {
     res = await fetch(`${BASE}/agent/chat/stream`, {

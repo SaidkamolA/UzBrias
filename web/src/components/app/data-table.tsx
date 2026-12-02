@@ -58,6 +58,7 @@ export function DataTable<T>({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
+      <div className="overflow-hidden rounded-md border">
       <Table className="tabular border-separate border-spacing-0">
         <TableHeader className="[&_tr]:border-b-0">
           {table.getHeaderGroups().map((hg) => (
@@ -70,7 +71,7 @@ export function DataTable<T>({
                   <TableHead
                     key={h.id}
                     className={cn(
-                      'h-10 bg-tile px-3 text-xs font-medium whitespace-nowrap text-muted-foreground first:rounded-l-xl first:pl-4 last:rounded-r-xl last:pr-4',
+                      'h-9 border-b bg-accent/70 px-3 text-xs font-semibold whitespace-nowrap text-accent-foreground first:pl-4 last:pr-4',
                       meta?.align === 'right' && 'text-right',
                       meta?.className,
                     )}
@@ -112,7 +113,7 @@ export function DataTable<T>({
                 <TableRow
                   key={row.id}
                   className={cn(
-                    'border-0 hover:bg-tile/60 [&:not(:last-child)>td]:border-b [&>td]:border-border',
+                    'border-0 transition-colors hover:bg-accent/45 [&:not(:last-child)>td]:border-b [&>td]:border-border',
                     clickable && 'cursor-pointer outline-none focus-visible:bg-accent',
                     getRowClassName?.(row.original),
                   )}
@@ -133,7 +134,7 @@ export function DataTable<T>({
                         key={cell.id}
                         className={cn(
                           'px-3 first:pl-4 last:pr-4',
-                          dense ? 'py-2' : 'py-3.5',
+                          dense ? 'py-2' : 'py-3',
                           meta?.align === 'right' && 'text-right',
                           meta?.className,
                         )}
@@ -154,6 +155,7 @@ export function DataTable<T>({
           )}
         </TableBody>
       </Table>
+      </div>
       {pageSize && pages > 1 && (
         <div className="flex items-center justify-between gap-2 px-1 text-sm text-muted-foreground">
           <span className="tabular">{t('common.rows', { n: fmtInt(data.length, locale) })}</span>
@@ -162,7 +164,7 @@ export function DataTable<T>({
               {t('common.page', { page: table.getState().pagination.pageIndex + 1, pages })}
             </span>
             <Button
-              variant="secondary"
+              variant="outline"
               size="icon-sm"
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
@@ -171,7 +173,7 @@ export function DataTable<T>({
               <ChevronLeft />
             </Button>
             <Button
-              variant="secondary"
+              variant="outline"
               size="icon-sm"
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}

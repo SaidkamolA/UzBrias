@@ -40,7 +40,7 @@ class AgentConfigError(RuntimeError):
 # --- данные --------------------------------------------------------------------------------
 
 def data_dir() -> Path:
-    return Path(os.environ.get("BIDRIG_REAL_DATA", ROOT / "Uzbek_BRIAS_Data" / "data" / "processed"))
+    return Path(os.environ.get("BIDRIG_REAL_DATA", ROOT / "Uzbek_BRIAS_Data" / "data" / "external" / "shaffof"))
 
 
 def risk_dir() -> Path:
@@ -79,9 +79,13 @@ def store() -> Store:
     read = lambda name: pd.read_csv(d / name, dtype=str, keep_default_na=False, na_values=[""])  # noqa: E731
     tenders = _num(read("tenders.csv"), ["starting_price_uzs", "winning_price_uzs", "portal_bidders"])
     bids = _bool(_num(read("bids.csv"), ["bid_price_uzs"]), ["is_winner", "is_reserve", "is_disqualified"])
-    companies = read("companies.csv")
-    links = _num(read("company_links.csv"), ["joint_tender_count"])
-    features = pd.read_parquet(d / "features.parquet")
+    # Downloaded data (bidrig.sources) has no separate company and link tables: derive them from the bids.
+    companies = (read("companies.csv") if (d / "companies.csv").exists() else
+                 bids.groupby("company_stir", as_index=False).agg(company_name=("company_name", "first")))
+    links = (_num(read("company_links.csv"), ["joint_tender_count"]) if (d / "company_links.csv").exists() else
+             pd.DataFrame(columns=["company_a_stir", "company_b_stir", "link_type", "joint_tender_count"]))
+    features = (pd.read_parquet(d / "features.parquet") if (d / "features.parquet").exists()
+                else pd.DataFrame(columns=["tender_id"]))
     names = dict(zip(companies["company_stir"], companies["company_name"]))
     return Store(tenders, bids, companies, links, features, names)
 
@@ -511,13 +515,8 @@ SYSTEM_PROMPT = """\
 на возможный сговор участников торгов (bid rigging). Решение о проверке принимает инспектор.
 
 Данные, к которым у тебя есть доступ через инструменты:
-- tenders.csv — 5 448 карточек лотов. Полные заявки есть только у 120 дорожных лотов 2026 года \
-(cohort=catalog_2026, bid_coverage=complete) и у одного проверочного лота 2024 года (MC-84311). \
-У остальных bid_coverage=no_result_snapshot: в архиве нет заявок, цен участников и победителя, \
-хотя portal_bidders (число участников по данным площадки) может быть известно.
-- bids.csv — 871 заявка; companies.csv — 104 компании (регион/адрес из публичных каталогов, \
-в госреестре не подтверждены); company_links.csv — пары совместного участия (co_bid); features.parquet — признаки лота.
-- Скоры риска модели — через get_risk; если он сообщает, что скор недоступен, так и скажи.
+- tenders.csv — лоты строительной площадки, скачанные из открытого API (bidrig.sources); у каждого лота \nполный список участников (bids.csv) с ценами и временем подачи заявок.
+- Каждый лот имеет два отдельных балла 0–100 (get_risk): во время тендера (14 проверок) и после тендера \n(4 проверки). Уровней нет: чем выше балл, тем раньше лот проверяется. Если скор недоступен, так и скажи.
 - Меток подтверждённого сговора по Узбекистану нет.
 
 Как отвечать:

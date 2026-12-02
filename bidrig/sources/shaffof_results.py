@@ -22,6 +22,7 @@ ORIGIN = "https://tender.mc.uz"
 OUT = EXTERNAL / "shaffof"
 CATALOG = OUT / "catalog.jsonl.gz"
 CACHE = OUT / "results"
+CARDS = OUT / "cards"
 
 KEEP = ("id", "unique_name", "name", "status", "start_price", "confirmed_date", "placement_term",
         "winner_determined_date", "bidders_count", "winner_id", "reserve_winner_id", "lot_type",
@@ -37,6 +38,7 @@ def catalog(per_page=500, pause=.5):
             for r in res["data"]:
                 row = {k: r.get(k) for k in KEEP}
                 row["customer_inn"] = (r.get("customer") or {}).get("inn")
+                row["customer_name"] = (r.get("customer") or {}).get("name")
                 row["region"] = (r.get("region") or {}).get("name")
                 row["object_type"] = (r.get("object_type") or {}).get("name")
                 row["service_type"] = (r.get("service_type") or {}).get("name")
@@ -79,6 +81,38 @@ def results(since=None, until=None, limit=None, pause=.3):
         time.sleep(pause)
 
 
+def _card_subset(t):
+    """Contract fields for the after-tender score (B3, B5); the rest of the card is not kept."""
+    gen = t.get("generated_dop_dogovor") or {}
+    doc = t.get("winner_doc") or {}
+    dop = t.get("dop_contract")
+    return {"id": t.get("id"), "shartnoma_summa": t.get("shartnoma_summa"),
+            "dop_shartnoma_summa": t.get("dop_shartnoma_summa"),
+            "agreement_summ": ((gen.get("contract_json") or {}).get("contract_summ") if isinstance(gen, dict) else None),
+            "n_agreements": (len(dop) if isinstance(dop, list) else 1 if dop else 0) + (1 if gen else 0),
+            "winner_offer": doc.get("offer") or (doc.get("price_offer") or {}).get("sum"),
+            "end_term_work": t.get("end_term_work"), "new_end_term_work": t.get("new_end_term_work"),
+            "contract_signed": t.get("shartnoma_tasdiqlangan_sana")}
+
+
+def cards(pause=.3):
+    """Full lot cards for every lot whose bidder list is cached (B3, B5)."""
+    CARDS.mkdir(parents=True, exist_ok=True)
+    todo = [p.stem for p in CACHE.glob("*.json") if not (CARDS / p.name).exists()]
+    print(f"{len(todo)} cards to download", flush=True)
+    for i, tid in enumerate(todo, 1):
+        try:
+            res = call(f"{API}/tenders/{tid}", origin=ORIGIN)
+            t = res.get("result", {}).get("data") if isinstance(res.get("result"), dict) else res
+            t = t or res
+            (CARDS / f"{tid}.json").write_text(json.dumps(_card_subset(t), ensure_ascii=False), encoding="utf-8")
+        except Exception as e:
+            print(f"card {tid}: {e}", flush=True)
+        if i % 100 == 0:
+            print(f"{i}/{len(todo)}", flush=True)
+        time.sleep(pause)
+
+
 def _num(v):
     try:
         return float(str(v).replace(",", "."))
@@ -96,15 +130,24 @@ def build():
         book = json.loads(path.read_text(encoding="utf-8"))["bidders"]
         win = [b for b in book if b.get("is_winner") and not b.get("is_disqualified")]
         tid = f"MC-{r['id']}"
+        card_path = CARDS / f"{r['id']}.json"
+        card = json.loads(card_path.read_text(encoding="utf-8")) if card_path.exists() else {}
+        win_price = _num(win[0]["offer"]) if len(win) == 1 else None
+        final = _num(card.get("agreement_summ"))
         tenders.append(dict(
             tender_id=tid, lot_number=r["unique_name"], title=r.get("name"), customer_stir=r.get("customer_inn"),
+            customer_name=r.get("customer_name"),
             region=r.get("region"), category=r.get("service_type"), object_type=r.get("object_type"),
             lot_type=r.get("lot_type"), starting_price_uzs=_num(r.get("start_price")),
             published_date=(r.get("confirmed_date") or "")[:10] or None,
             bid_deadline=(r.get("placement_term") or "")[:10] or None,
             award_date=(r.get("winner_determined_date") or "")[:10] or None,
             winner_stir=str(win[0]["inn"]) if len(win) == 1 else None,
-            winning_price_uzs=_num(win[0]["offer"]) if len(win) == 1 else None,
+            winning_price_uzs=win_price,
+            # after-tender data from the lot card (None = card not downloaded)
+            contract_price_final=final if final else None,
+            n_agreements=card.get("n_agreements") if card else None,
+            term_extended=(bool(card.get("new_end_term_work")) if card else None),
             portal_bidders=len(book), bid_coverage="complete" if book else "empty",
             source_url=f"https://tender.mc.uz/tender-list/tender/{r['id']}/view"))
         for b in book:
@@ -112,7 +155,7 @@ def build():
                              bid_price_uzs=_num(b.get("offer")), total_score=_num(b.get("total_score")),
                              is_winner=bool(b.get("is_winner")), is_reserve=bool(b.get("is_reserve_winner")),
                              is_disqualified=bool(b.get("is_disqualified")),
-                             submitted_date=(b.get("created_at") or "")[:10] or None))
+                             submitted_at=b.get("created_at") or None))
     t, b = pd.DataFrame(tenders), pd.DataFrame(bids)
     t.to_csv(OUT / "tenders.csv", index=False)
     b.to_csv(OUT / "bids.csv", index=False)
@@ -122,7 +165,7 @@ def build():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=["catalog", "results", "build"])
+    p.add_argument("step", choices=["catalog", "results", "cards", "build"])
     p.add_argument("--since"), p.add_argument("--until")
     p.add_argument("--limit", type=int)
     a = p.parse_args()
@@ -130,6 +173,8 @@ def main():
         catalog()
     elif a.step == "results":
         results(a.since, a.until, a.limit)
+    elif a.step == "cards":
+        cards()
     else:
         build()
 

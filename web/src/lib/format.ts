@@ -21,7 +21,7 @@ export function fmtPct(n: number | null | undefined, digits = 1, locale = 'ru-RU
 
 export function fmtScore(n: number | null | undefined) {
   if (n === null || n === undefined || Number.isNaN(n)) return '—'
-  return String(Math.round(n))
+  return n.toFixed(2)
 }
 
 /** Сумма в сумах: «1,2 млрд сум». */

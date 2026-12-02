@@ -1,30 +1,19 @@
-import { useMemo } from 'react'
 import { Link, useParams } from 'react-router'
-import { AlertCircle, ArrowLeft, ExternalLink, FileText } from 'lucide-react'
-import { useAllTenders, useMetrics, useTender } from '@/api/hooks'
+import { ArrowLeft, ExternalLink, FileText } from 'lucide-react'
+import { useTender } from '@/api/hooks'
 import type { Bid, GroupSummary, TenderDetail } from '@/api/types'
 import { BigNumber } from '@/components/app/kpi'
 import { ProtocolLink } from '@/components/app/links'
 import { ArrowLink, Field, Page, PageHeader, Panel } from '@/components/app/page'
-import { RiskBadge } from '@/components/app/risk'
+import { ScoreBreakdown, UzPair } from '@/components/app/uzscore'
+import { fromDetail } from '@/lib/uzscore'
 import { ChartSkeleton, ErrorState } from '@/components/app/states'
-import { ArcGauge, Legend, WeightBar } from '@/components/app/viz'
+import { Legend, WeightBar } from '@/components/app/viz'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
 import { fmtDate, fmtInt, fmtNum, fmtPct, fmtUzs, fmtUzsFull, num, shortName } from '@/lib/format'
-import { inQueue, SCORE_MAX } from '@/lib/risk'
 import { cn } from '@/lib/utils'
 
-/** Веса узбекского балла лота (metrics.uzbekistan.weights) — запасные, если метрики не пришли. */
-export const LOT_WEIGHTS: Record<string, number> = {
-  coalition_score: 0.44,
-  cover_at_start: 0.18,
-  group_repeat: 0.12,
-  winner_rotation: 0.08,
-  winner_customer_repeat: 0.08,
-  rel_distance_vs_history: 0.07,
-  outside_winner_share: 0.03,
-}
 /** Максимальные веса компонентов балла группы (bidrig/coalitions.py). */
 export const GROUP_WEIGHTS: Record<string, number> = { directed_cover: 0.5, exact_buyer: 0.25, exact_winner: 0.1, ml: 0.15 }
 
@@ -39,18 +28,11 @@ function BackLink() {
 
 export default function TenderPage() {
   const { id } = useParams()
-  const { t, locale } = useI18n()
+  const { t, locale, dt } = useI18n()
   const q = useTender(id)
-  const all = useAllTenders()
-  const metrics = useMetrics()
   const d = q.data
-  const weights = metrics.data?.uzbekistan?.weights ?? LOT_WEIGHTS
-
-  const rank = useMemo(() => {
-    const queue = (all.data?.items ?? []).filter((x) => inQueue(x.risk_level))
-    const i = queue.findIndex((x) => x.tender_id === id)
-    return i >= 0 ? { rank: i + 1, n: queue.length } : null
-  }, [all.data, id])
+  // Оба балла и все 18 проверок приходят в карточке лота (backend, bidrig/rules.py)
+  const score = d && id ? fromDetail(id, Number(d.score_during ?? 0), Number(d.score_after ?? 0), d.checks ?? []) : undefined
 
   if (q.isError) {
     return (
@@ -74,7 +56,7 @@ export default function TenderPage() {
         back={<BackLink />}
         title={t('tender.title')}
         tail={id}
-        description={d ? (d.title ?? tr?.title ?? null) : <span className="inline-block h-5 w-96 max-w-full animate-pulse rounded bg-card" />}
+        description={d ? dt(d.title ?? tr?.title ?? null) : <span className="inline-block h-5 w-96 max-w-full animate-pulse rounded bg-card" />}
         actions={
           d && (
             <>
@@ -106,31 +88,17 @@ export default function TenderPage() {
         </div>
       ) : (
         <>
-          <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
-            {insufficient ? (
-              <section className="flex flex-col gap-4 rounded-xl bg-card p-6">
-                <span className="flex size-11 items-center justify-center rounded-full bg-risk-none-soft text-risk-none">
-                  <AlertCircle className="size-5" />
-                </span>
-                <h2 className="text-[1.25rem] font-medium">{t('tender.insufficient')}</h2>
-                <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">{t('tender.insufficient_body')}</p>
-                <RiskBadge level="insufficient_data" />
-              </section>
-            ) : (
-              <Panel title={t('tender.score_card')} action={<RiskBadge level={d.risk_level} />}>
-                <ArcGauge value={d.checks ? (d.risk_score ?? 0) / SCORE_MAX : d.risk_score ?? 0} label={t('tender.score_card')} className="mx-auto max-w-[320px]">
-                  <BigNumber value={fmtNum(d.risk_score, d.checks ? 0 : 2, locale)} tail={d.checks ? '/100' : '/1'} className="text-[3rem]" />
-                  {rank && <span className="mt-1.5 text-xs text-muted-foreground">{t('tender.score_of', { rank: rank.rank, n: rank.n })}</span>}
-                </ArcGauge>
-              </Panel>
-            )}
-            <Panel title={t('tender.facts')} className="xl:col-span-2">
-              <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          <section className="grid grid-cols-1 items-start gap-4 md:gap-5 xl:grid-cols-5">
+            <Panel title={t('uz.score')} className="xl:sticky xl:top-4 xl:col-span-2 xl:row-span-2" to="/methodology" toLabel={t('nav.methodology')}>
+              {score ? <ScoreBreakdown score={score} /> : <ChartSkeleton height={360} />}
+            </Panel>
+            <Panel title={t('tender.facts')} className="xl:col-span-3" action={score && <UzPair score={score} />}>
+              <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 2xl:grid-cols-3">
                 <Field label={t('field.customer')} className="sm:col-span-2 lg:col-span-1">
-                  {d.customer_name ?? '—'}
+                  {dt(d.customer_name) ?? '—'}
                 </Field>
-                <Field label={t('field.region')}>{tr?.region ?? '—'}</Field>
-                <Field label={t('field.category')}>{tr?.category ?? '—'}</Field>
+                <Field label={t('field.region')}>{dt(tr?.region) ?? '—'}</Field>
+                <Field label={t('field.category')}>{dt(tr?.category) ?? '—'}</Field>
                 <Field label={t('field.start_price')}>
                   <span className="tabular">{fmtUzsFull(start, t, locale)}</span>
                 </Field>
@@ -159,33 +127,25 @@ export default function TenderPage() {
                 </Field>
               </dl>
             </Panel>
-          </section>
-
-          <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
             <Panel
               title={t('tender.bids')}
-              description={d.bids.length ? t('tender.bids_desc') : undefined}
-              className={d.group ? 'xl:col-span-2' : 'xl:col-span-3'}
+              className="xl:col-span-3"
               action={
                 d.bids.length > 0 && (
-                  <span className="num-display text-[1.75rem] text-muted-foreground">{fmtInt(d.bids.length, locale)}</span>
+                  <span className="tabular rounded border bg-tile px-2 py-0.5 text-xs font-medium text-muted-foreground">{fmtInt(d.bids.length, locale)}</span>
                 )
               }
             >
               {d.bids.length ? <BidRows bids={d.bids} start={start} /> : <p className="text-sm text-muted-foreground">{t('tender.no_bids')}</p>}
             </Panel>
-            {d.group && <GroupCard group={d.group} />}
           </section>
 
+          {d.group && <GroupCard group={d.group} />}
+
           {!insufficient && (
-            <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
-              <Panel title={t('tender.why')} description={t('tender.why_desc')} className="xl:col-span-2">
-                {d.checks ? <Scoreboard d={d} /> : <Formula d={d} weights={weights} />}
-              </Panel>
-              <Panel title={t('tender.reasons')}>
-                <Reasons d={d} />
-              </Panel>
-            </section>
+            <Panel title={t('tender.reasons')}>
+              <Reasons d={d} />
+            </Panel>
           )}
         </>
       )}
@@ -265,7 +225,7 @@ export function Tag({ children, tone = 'neutral' }: { children: React.ReactNode;
   return (
     <span
       className={cn(
-        'inline-flex h-5 items-center rounded-full px-2 text-[0.6875rem] font-medium whitespace-nowrap',
+        'inline-flex h-5 items-center rounded px-1.5 text-[0.6875rem] font-medium whitespace-nowrap',
         tone === 'primary' ? 'bg-accent text-accent-foreground' : tone === 'warn' ? 'bg-risk-medium-soft text-risk-medium' : 'bg-tile text-muted-foreground',
       )}
     >
@@ -274,99 +234,8 @@ export function Tag({ children, tone = 'neutral' }: { children: React.ReactNode;
   )
 }
 
-/** Лимиты групп шкалы UzBrias v1.1 (bidrig/rules.py). */
-const GROUP_CAPS: Record<string, number> = { A: 35, B: 25, C: 40, D: 25 }
-
-/** Шкала v1.1: баллы по группам A–D (до лимита), сработавшие проверки со статьёй закона, покрытие из 21. */
-function Scoreboard({ d }: { d: TenderDetail }) {
-  const { t, tx, locale } = useI18n()
-  const checks = d.checks!
-  const fired = d.explanation.filter((e) => e.check)
-  return (
-    <div className="flex flex-col gap-5">
-      <ul className="flex flex-col gap-3.5">
-        {Object.entries(GROUP_CAPS).map(([g, cap]) => {
-          const v = num(checks.groups[g]) ?? 0
-          return (
-            <li key={g} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,15rem)_1fr_auto]">
-              <span className={cn('text-[0.875rem]', v > 0 ? 'font-medium' : 'text-muted-foreground')}>{tx(`scoreboard.group_${g}`, g)}</span>
-              <WeightBar value={v} max={cap} scaleMax={40} className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-1 sm:col-start-2" />
-              <span className="tabular text-right text-[0.8125rem] whitespace-nowrap">
-                <span className={v > 0 ? 'font-semibold' : 'text-faint'}>{v > 0 ? `+${fmtNum(v, 0, locale)}` : '0'}</span>
-                <span className="text-faint"> / {cap}</span>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-      {fired.length > 0 && (
-        <ul className="flex flex-col gap-2 text-[0.8125rem]">
-          {fired.map((e) => (
-            <li key={e.check} className="flex flex-wrap items-baseline gap-x-2">
-              <span className={cn('tabular rounded px-1.5 font-semibold', e.critical ? 'bg-risk-urgent text-white' : 'bg-tile')}>{e.check}</span>
-              <span className="font-medium">{locale.startsWith('uz') ? e.title_uz ?? e.title : e.title}</span>
-              <span className="text-faint">+{e.contribution} · {e.law}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-t pt-4">
-        <span className="text-sm text-muted-foreground">
-          {t('tender.formula_total')} · {t('scoreboard.computed', { n: checks.computed ?? 0, total: checks.total })}
-        </span>
-        <BigNumber value={fmtNum(d.risk_score ?? 0, 0, locale)} tail=" /100" className="text-[2rem]" />
-      </div>
-      <p className="rounded-lg bg-tile p-4 text-[0.8125rem] leading-relaxed text-muted-foreground">{t('scoreboard.disclaimer')}</p>
-    </div>
-  )
-}
-
-/** Прозрачная формула (демо-режим без API): вес сигнала (серый трек) и вклад этого лота (синяя заливка). */
-function Formula({ d, weights }: { d: TenderDetail; weights: Record<string, number> }) {
-  const { t, tx, locale } = useI18n()
-  const tr = d.tender
-  const entries = Object.entries(weights).sort((a, b) => b[1] - a[1])
-  const scaleMax = Math.max(...entries.map(([, w]) => w))
-  const rows = entries.map(([f, w]) => ({
-    f,
-    w,
-    c: num(tr[`contribution_${f}`]) ?? d.explanation.find((e) => e.feature === f)?.contribution ?? 0,
-    v: num(tr[f]),
-  }))
-  const total = rows.reduce((s, r) => s + r.c, 0)
-  const ml = num(d.group?.components?.ml) ?? 0
-  const mlInLot = ml * (weights.coalition_score ?? 0)
-  return (
-    <div className="flex flex-col gap-5">
-      <ul className="flex flex-col gap-3.5">
-        {rows.map((r) => (
-          <li key={r.f} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,15rem)_1fr_auto]">
-            <span className={cn('text-[0.875rem]', r.c > 0 ? 'font-medium' : 'text-muted-foreground')}>{tx(`feat.${r.f}`, r.f)}</span>
-            <WeightBar value={r.c} max={r.w} scaleMax={scaleMax} className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-1 sm:col-start-2" />
-            <span className="tabular text-right text-[0.8125rem] whitespace-nowrap">
-              <span className={r.c > 0 ? 'font-semibold' : 'text-faint'}>{r.c > 0 ? `+${fmtNum(r.c, 3, locale)}` : '0'}</span>
-              <span className="text-faint"> / {fmtNum(r.w, 2, locale)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap items-end justify-between gap-4 border-t pt-4">
-        <span className="text-sm text-muted-foreground">{t('tender.formula_total')}</span>
-        <BigNumber value={fmtNum(total, 3, locale)} tail=" /1" className="text-[2rem]" />
-      </div>
-      <div className="rounded-lg bg-tile p-4 text-[0.8125rem] leading-relaxed">
-        <span className="font-semibold">{t('tender.ml_part')}: </span>
-        <span className="text-muted-foreground">{t('tender.ml_part_desc', { value: fmtNum(mlInLot, 3, locale) })}</span>{' '}
-        <Link to="/model" className="font-medium text-primary hover:underline">
-          {t('nav.model')} ↗
-        </Link>
-      </div>
-    </div>
-  )
-}
-
 function Reasons({ d }: { d: TenderDetail }) {
-  const { t } = useI18n()
+  const { t, dt } = useI18n()
   const items = d.reasons?.length ? d.reasons : d.top_reasons.map((text) => ({ text, url: d.protocol_url }))
   if (!items.length) return <p className="text-sm text-muted-foreground">{t('tender.no_reasons')}</p>
   return (
@@ -382,7 +251,7 @@ function Reasons({ d }: { d: TenderDetail }) {
             {i + 1}
           </span>
           <div className="flex min-w-0 flex-col items-start gap-2">
-            <p className="text-[0.875rem] leading-relaxed">{r.text}</p>
+            <p className="text-[0.875rem] leading-relaxed">{dt(r.text)}</p>
             <ProtocolLink url={r.url ?? d.protocol_url} label={t('common.protocol')} />
           </div>
         </li>
@@ -394,11 +263,10 @@ function Reasons({ d }: { d: TenderDetail }) {
 function GroupCard({ group }: { group: GroupSummary }) {
   const { t, tx, locale } = useI18n()
   return (
-    <section className="flex flex-col gap-5 rounded-xl bg-card p-5 md:p-6">
+    <section className="flex flex-col gap-4 rounded-lg border bg-card p-4 md:p-5">
       <div className="flex items-start gap-3">
         <div className="flex flex-1 flex-col gap-1">
-          <h2 className="text-[1.0625rem] font-medium">{t('tender.group')}</h2>
-          <p className="text-[0.8125rem] text-muted-foreground">{t('tender.group_desc')}</p>
+          <h2 className="text-[0.9375rem] font-semibold">{t('tender.group')}</h2>
         </div>
         <ArrowLink to={`/groups?g=${group.group_id}`} label={group.group_id} />
       </div>

@@ -55,42 +55,17 @@ def run_pipeline(data="data", out="artifacts", regen=False, n_tenders=3000, n_co
 
 
 def run_real_pipeline(data="Uzbek_BRIAS_Data", out="artifacts_real", seed=DEFAULT_SEED):
-    from . import benchmark
-    from .real import load_real
-    from . import rules
-    from .real_scoring import WEIGHTS, company_table, score_catalog
+    """Score the downloaded public data (bidrig.sources -> data/external) with the presentation's two
+    0-100 scores. The cartel benchmark (Swiss/Japanese/Italian public research data) is kept only for the
+    model-quality page; it is not used for the Uzbek scores."""
+    from . import benchmark, uzbrias
 
-    tables = load_real(data)
-    training = benchmark.load_benchmark(Path(data) / "data/raw/benchmark")
-    model, metrics = benchmark.train_benchmark(training, seed)
-    scores, groups, reasons, bids, triple_screens = score_catalog(*tables, model)
-    firms = company_table(tables[2], bids, scores, groups)
-    metrics["distribution_shift"] = benchmark.distribution_shift(training, triple_screens)
-    metrics["uzbekistan"] = dict(labels_available=False, performance=None,
-                                 note="На узбекских данных меток сговора нет. Балл задаёт очередь проверки.",
-                                 n_catalog=len(scores), n_scored=int(scores.risk_score.count()),
-                                 risk_levels=scores.risk_level.value_counts().to_dict(),
-                                 n_bids=len(bids), groups_by_type={kind: sum(g["type"] == kind for g in groups)
-                                                                  for kind in ["pair", "triple"]},
-                                 ml_triples=sum(g["ml"] is not None for g in groups),
-                                 mode="retrospective", scale="UzBrias v1.1, 0-100", group_caps=rules.GROUP_CAPS,
-                                 thresholds=dict(medium=25, high=50), critical=["C1", "D3", "D6"],
-                                 checks_fired=scores.checks_fired.str.split(",").explode().replace("", None).dropna()
-                                 .value_counts().to_dict(),
-                                 legacy_weights=WEIGHTS)
-    bundle = dict(source="real", estimator=model, features=benchmark.FEATURES, catalog=tables)
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=out) as tmp:
-        stage = Path(tmp)
-        for name, frame in [("tender_scores", scores), ("company_scores", firms), ("bids_enriched", bids)]:
-            frame.to_csv(stage / f"{name}.csv", index=False)
-        for name, obj in [("cartel_groups", groups), ("explanations", reasons), ("metrics", metrics)]:
-            save_json(stage / f"{name}.json", obj)
-        joblib.dump(bundle, stage / "model.joblib", compress=3)
-        for path in sorted(stage.iterdir()):
-            path.replace(out / path.name)
-    return metrics
+    extra = {}
+    bench = Path(data) / "data/raw/benchmark"
+    if bench.exists():
+        training = benchmark.load_benchmark(bench)
+        _, extra = benchmark.train_benchmark(training, seed)
+    return uzbrias.build(out, metrics_extra=extra)
 
 
 def main():
@@ -108,9 +83,10 @@ def main():
         if args["regen"] or args["mapping"]:
             parser.error("--regen и --mapping применяются только с --source synth")
         metrics = run_real_pipeline(args["data"] or "Uzbek_BRIAS_Data", args["out"] or "artifacts_real", args["seed"])
-        for country, row in metrics["leave_one_country_out"].items():
+        for country, row in metrics.get("leave_one_country_out", {}).items():
             print(f"Leave-one-country-out {country}: ROC-AUC {row['models']['gradient_boosting']['roc_auc']:.3f}")
-        print(metrics["uzbekistan"]["note"])
+        uz = metrics["uzbekistan"]
+        print(f"Lots: {uz['n_catalog']}, bids: {uz['n_bids']}, firms: {uz['n_companies']}, pairs: {uz['n_groups']}")
         return
     args["data"] = args["data"] or "data"
     args["out"] = args["out"] or "artifacts"

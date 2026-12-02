@@ -8,7 +8,8 @@ import { DataTable } from '@/components/app/data-table'
 import { KpiCard } from '@/components/app/kpi'
 import { ProtocolLink } from '@/components/app/links'
 import { ArrowLink, Field, Page, PageHeader, Panel } from '@/components/app/page'
-import { ScoreMeter } from '@/components/app/risk'
+import { companyRollup, useUzScores } from '@/api/use-uzscore'
+import { UzPair, UzScoreCell } from '@/components/app/uzscore'
 import { ChartSkeleton, EmptyState, ErrorState } from '@/components/app/states'
 import { ColumnChart } from '@/components/app/viz'
 import { Button } from '@/components/ui/button'
@@ -27,7 +28,7 @@ function BackLink() {
 
 export default function CompanyPage() {
   const { id } = useParams()
-  const { t, locale } = useI18n()
+  const { t, locale, dt } = useI18n()
   const navigate = useNavigate()
   const q = useCompany(id, 5000)
   const d = q.data
@@ -46,6 +47,8 @@ export default function CompanyPage() {
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   }, [d])
 
+  const uz = useUzScores()
+  const mine = useMemo(() => (id ? companyRollup(uz.data).get(id) : undefined), [uz.data, id])
   const columns = useMemo<ColumnDef<HistoryRow>[]>(
     () => [
       {
@@ -57,7 +60,7 @@ export default function CompanyPage() {
             <Link to={`/tenders/${row.original.tender_id}`} onClick={(e) => e.stopPropagation()} className="w-fit font-medium hover:text-primary hover:underline">
               {row.original.tender_id}
             </Link>
-            <span className="line-clamp-1 text-[0.8125rem] whitespace-normal text-muted-foreground">{row.original.title ?? '—'}</span>
+            <span className="line-clamp-1 text-[0.8125rem] whitespace-normal text-muted-foreground">{dt(row.original.title) ?? '—'}</span>
           </div>
         ),
       },
@@ -107,11 +110,20 @@ export default function CompanyPage() {
         },
       },
       {
-        accessorKey: 'risk_score',
-        header: t('risk.score'),
+        id: 'uz_score',
+        accessorFn: (r) => uz.data?.scores.get(String(r.tender_id))?.total ?? -1,
+        header: t('uz.phase.during'),
         meta: { align: 'right' },
-        sortingFn: (a, b) => (a.original.risk_score ?? -1) - (b.original.risk_score ?? -1),
-        cell: ({ row }) => <ScoreMeter score={row.original.risk_score} level={row.original.risk_level} className="justify-end" />,
+        cell: ({ row }) => <UzScoreCell score={uz.data?.scores.get(String(row.original.tender_id))} className="justify-end" />,
+      },
+      {
+        id: 'uz_after',
+        accessorFn: (r) => uz.data?.scores.get(String(r.tender_id))?.after ?? -1,
+        header: t('uz.phase.after'),
+        meta: { align: 'right' },
+        cell: ({ row }) => (
+          <UzScoreCell score={uz.data?.scores.get(String(row.original.tender_id))} phase="after" className="justify-end" />
+        ),
       },
       {
         id: 'protocol',
@@ -120,7 +132,7 @@ export default function CompanyPage() {
         cell: ({ row }) => <ProtocolLink url={row.original.protocol_url} />,
       },
     ],
-    [t, locale],
+    [t, locale, dt, uz.data],
   )
 
   if (q.isError) {
@@ -142,7 +154,7 @@ export default function CompanyPage() {
       <PageHeader
         back={<BackLink />}
         title={c ? (c.name ?? c.company_id) : <span className="inline-block h-10 w-80 animate-pulse rounded-lg bg-card" />}
-        description={c && `${t('field.stir')} ${c.company_id}${c.region ? ` · ${c.region}` : ''}`}
+        description={c && `${t('field.stir')} ${c.company_id}${c.region ? ` · ${dt(c.region)}` : ''}`}
         actions={
           c?.source_url && (
             <Button asChild variant="secondary" className="h-11 bg-card px-5 hover:bg-tile">
@@ -158,12 +170,13 @@ export default function CompanyPage() {
         <KpiCard
           accent
           icon={Gauge}
-          label={t('company.score')}
-          value={c ? fmtNum(c.risk_score, 0, locale) : '—'}
-          tail="/1"
-          foot={t('company.score_foot')}
-          loading={!c}
-        />
+          label={t('tenders.scope_action')}
+          value={mine ? fmtInt(mine.action, locale) : '—'}
+          foot={mine && t('ov.lots_n', { n: fmtInt(mine.lots, locale) })}
+          loading={uz.isPending}
+        >
+          {mine?.top && <UzPair score={mine.top} className="w-fit" />}
+        </KpiCard>
         <KpiCard icon={FileStack} label={t('field.n_bids')} value={c ? fmtInt(c.n_bids, locale) : '—'} loading={!c} />
         <KpiCard
           icon={Trophy}
@@ -182,7 +195,7 @@ export default function CompanyPage() {
             <div className="flex flex-col gap-5">
               <dl className="grid grid-cols-1 gap-4">
                 <Field label={t('field.address')}>{c.address ?? '—'}</Field>
-                <Field label={t('field.region')}>{c.region ?? '—'}</Field>
+                <Field label={t('field.region')}>{dt(c.region) ?? '—'}</Field>
                 {c.location_source_url && (
                   <Field label={t('company.address_source')}>
                     <a href={c.location_source_url} target="_blank" rel="noreferrer" className="text-primary hover:underline">
@@ -206,7 +219,7 @@ export default function CompanyPage() {
           )}
         </Panel>
 
-        <Panel title={t('company.groups')} description={t('company.groups_desc')}>
+        <Panel title={t('company.groups')}>
           {!d ? (
             <ChartSkeleton height={180} />
           ) : groups.length ? (
@@ -236,7 +249,7 @@ export default function CompanyPage() {
           )}
         </Panel>
 
-        <Panel title={t('company.activity')} description={t('company.activity_desc')} className="lg:col-span-2 xl:col-span-1">
+        <Panel title={t('company.activity')} className="lg:col-span-2 xl:col-span-1">
           {!d ? (
             <ChartSkeleton height={260} />
           ) : months.length ? (
@@ -266,7 +279,7 @@ export default function CompanyPage() {
         title={
           <span className="flex items-baseline gap-2">
             {t('company.history')}
-            {d && <span className="num-display text-[1.5rem] text-muted-foreground">{fmtInt(d.history.length, locale)}</span>}
+            {d && <span className="tabular rounded border bg-tile px-2 py-0.5 text-xs font-medium text-muted-foreground">{fmtInt(d.history.length, locale)}</span>}
           </span>
         }
       >

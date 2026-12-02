@@ -7,8 +7,8 @@
 
 /*
  * UzBrias — рабочее место инспектора Комитета по конкуренции.
- * Светло-серое поле, белые карточки с крупным скруглением, один насыщенный синий акцент.
- * Цвета уровней приглушены и всегда идут с подписью; синий — только для выделения и действий.
+ * Нейтральное поле, карточки с тонкой рамкой, один сдержанный синий акцент для действий и выделения.
+ * Цвета уровней (высокий / средний / низкий) — только для уровней, всегда вместе с подписью.
  */
 
 @theme inline {
@@ -37,17 +37,23 @@
   --color-bar: var(--bar);
   --color-bar-strong: var(--bar-strong);
   --color-header: var(--header);
+  --color-sidebar: var(--sidebar);
 
-  --color-risk-urgent: var(--risk-urgent);
   --color-risk-high: var(--risk-high);
   --color-risk-medium: var(--risk-medium);
   --color-risk-low: var(--risk-low);
   --color-risk-none: var(--risk-none);
+  --color-risk-urgent: var(--risk-urgent);
+  --color-risk-urgent-ink: var(--risk-urgent-ink);
   --color-risk-high-soft: var(--risk-high-soft);
   --color-risk-medium-soft: var(--risk-medium-soft);
   --color-risk-low-soft: var(--risk-low-soft);
   --color-risk-none-soft: var(--risk-none-soft);
   --color-grid: var(--grid);
+  --color-group-a: var(--group-a);
+  --color-group-b: var(--group-b);
+  --color-group-c: var(--group-c);
+  --color-group-d: var(--group-d);
 
   --radius-sm: calc(var(--radius) * 0.5);
   --radius-md: calc(var(--radius) * 0.7);
@@ -59,103 +65,136 @@
 }
 
 :root {
-  /* радиус карточек: 20px */
-  --radius: 1.25rem;
+  /* базовый радиус: 8px — карточки; поля и кнопки меньше */
+  --radius: 0.5rem;
 
-  --background: #eef0f3;
-  --foreground: #0d1017;
+  --background: #eef1f8;
+  --foreground: #161a22;
   --card: #ffffff;
-  --card-foreground: #0d1017;
+  --card-foreground: #161a22;
   --popover: #ffffff;
-  --popover-foreground: #0d1017;
-  --primary: #2f5bff;
+  --popover-foreground: #161a22;
+  --primary: #1f56c3;
   --primary-foreground: #ffffff;
-  --secondary: #f3f4f6;
-  --secondary-foreground: #0d1017;
-  --muted: #f3f4f6;
-  --muted-foreground: #646b78;
-  --faint: #9aa0ab;
-  --accent: #ebf0ff;
-  --accent-foreground: #1d43e0;
-  --destructive: #c4413b;
-  --border: #e5e7eb;
-  --input: #e2e4e9;
-  --ring: #2f5bff;
-  --grid: #eef0f3;
-  /* внутренние плитки внутри карточки (как «Number of Sales» в референсе) */
-  --tile: #f5f6f8;
-  /* столбцы графиков: светло-серые, выделенный — синий */
-  --bar: #eceef2;
-  --bar-strong: #d9dce3;
-  --header: rgba(238, 240, 243, 0.82);
+  --secondary: #f0f2f5;
+  --secondary-foreground: #161a22;
+  --muted: #f0f2f5;
+  --muted-foreground: #5b6371;
+  --faint: #7d8492;
+  --accent: #eaf0fb;
+  --accent-foreground: #173f91;
+  --destructive: #c23a3a;
+  --border: #e1e4ea;
+  --input: #d6dae1;
+  --ring: #1f56c3;
+  --grid: #eceef2;
+  --tile: #f6f7f9;
+  --bar: #e6e9ee;
+  --bar-strong: #c9ced7;
+  --header: rgba(255, 255, 255, 0.55);
+  --sidebar: #ffffff;
 
-  --risk-urgent: #8f1d3b;
-  --risk-high: #c8524b;
-  --risk-medium: #b9822c;
-  --risk-low: #4b8a67;
-  --risk-none: #8d939e;
-  --risk-high-soft: #fbeeed;
-  --risk-medium-soft: #fbf3e4;
-  --risk-low-soft: #ebf4ee;
-  --risk-none-soft: #f1f2f4;
+  /* уровни: красный / янтарный / зелёный / серый — всегда с подписью и формой маркера */
+  --risk-high: #c8363d;
+  --risk-medium: #b06d0a;
+  --risk-low: #2f7d55;
+  --risk-none: #868d99;
+  --risk-urgent: #1a1c22;
+  --risk-urgent-ink: #ffffff;
+  --risk-high-soft: #fcefef;
+  --risk-medium-soft: #fbf3e2;
+  --risk-low-soft: #eaf5ef;
+  --risk-none-soft: #f0f1f4;
 
-  /* категориальная шкала (группы) — синий первым, дальше приглушённые */
-  --chart-1: #2f5bff;
-  --chart-2: #e0794a;
-  --chart-3: #2f9e7a;
-  --chart-4: #c99a1e;
-  --chart-5: #b965a3;
-  --chart-6: #3d9cc4;
-  --chart-7: #7a68d8;
-  --chart-8: #c95a5a;
+  /* категориальная шкала (группы) — фиксированный порядок */
+  --chart-1: #1f56c3;
+  --chart-2: #e0762f;
+  --chart-3: #12a07c;
+  --chart-4: #d9a005;
+  --chart-5: #d86a9c;
+  --chart-6: #1f8a2e;
+  --chart-7: #6a4ce2;
+  --chart-8: #d84545;
   --chart-other: #a3a9b3;
+
+  /* группы проверок A–D: свой цвет у каждой, одинаковый на всех страницах */
+  --group-a: #2456e6;
+  --group-b: #0e9f8a;
+  --group-c: #7a4fe0;
+  --group-d: #d6457f;
+
+  /* шапка обзора: глубокий синий с мягким свечением */
+  --hero-1: #0b1430;
+  --hero-2: #14306f;
+  --hero-glow: #3a7bff;
+  --shadow-lift: 0 1px 2px rgb(16 24 40 / 0.05), 0 12px 28px -12px rgb(16 24 40 / 0.22);
+  --page-glow: color-mix(in oklab, #2456e6 16%, transparent);
+  --blob-2: color-mix(in oklab, #7a4fe0 13%, transparent);
+  --blob-3: color-mix(in oklab, #0e9f8a 11%, transparent);
+  --blob-4: color-mix(in oklab, #d6457f 9%, transparent);
 }
 
 .dark {
-  --background: #0e1014;
-  --foreground: #eceef2;
-  --card: #171a20;
-  --card-foreground: #eceef2;
-  --popover: #1c2027;
-  --popover-foreground: #eceef2;
-  --primary: #5b7dff;
-  --primary-foreground: #ffffff;
-  --secondary: #21252d;
-  --secondary-foreground: #eceef2;
-  --muted: #21252d;
-  --muted-foreground: #9ba1ad;
-  --faint: #6e7480;
-  --accent: #1c2645;
-  --accent-foreground: #b9c8ff;
-  --destructive: #e3726b;
-  --border: #262a32;
-  --input: #2c313a;
-  --ring: #5b7dff;
-  --grid: #20242b;
+  --background: #101216;
+  --foreground: #e8eaee;
+  --card: #181b21;
+  --card-foreground: #e8eaee;
+  --popover: #1d2027;
+  --popover-foreground: #e8eaee;
+  --primary: #5b8cf0;
+  --primary-foreground: #0d1220;
+  --secondary: #22262e;
+  --secondary-foreground: #e8eaee;
+  --muted: #22262e;
+  --muted-foreground: #9aa1ad;
+  --faint: #79808c;
+  --accent: #1c2740;
+  --accent-foreground: #b8cbf5;
+  --destructive: #e06b6b;
+  --border: #2a2e37;
+  --input: #343943;
+  --ring: #5b8cf0;
+  --grid: #24282f;
   --tile: #1e2128;
-  --bar: #252930;
-  --bar-strong: #343a44;
-  --header: rgba(14, 16, 20, 0.82);
+  --bar: #2a2f38;
+  --bar-strong: #3c424d;
+  --header: rgba(16, 18, 26, 0.6);
+  --sidebar: #15181d;
 
-  --risk-urgent: #c43b5e;
-  --risk-high: #e07a72;
-  --risk-medium: #d6a24f;
-  --risk-low: #6fb08a;
+  --risk-high: #e46c6c;
+  --risk-medium: #d9a03f;
+  --risk-low: #5cb585;
   --risk-none: #7f8692;
-  --risk-high-soft: #35201f;
-  --risk-medium-soft: #33291a;
-  --risk-low-soft: #1a2c22;
-  --risk-none-soft: #23262c;
+  --risk-urgent: #f1f2f5;
+  --risk-urgent-ink: #14161a;
+  --risk-high-soft: #3a2224;
+  --risk-medium-soft: #372c19;
+  --risk-low-soft: #1b3127;
+  --risk-none-soft: #262a31;
 
-  --chart-1: #5b7dff;
-  --chart-2: #e58a60;
-  --chart-3: #45b08d;
-  --chart-4: #d4aa3a;
-  --chart-5: #c97ab4;
-  --chart-6: #58b0d4;
-  --chart-7: #9486e6;
-  --chart-8: #dd7272;
+  --chart-1: #5b8cf0;
+  --chart-2: #e8813e;
+  --chart-3: #1fb48d;
+  --chart-4: #d9a520;
+  --chart-5: #e27aaa;
+  --chart-6: #3cb04f;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
   --chart-other: #5f6670;
+
+  --group-a: #6b95ff;
+  --group-b: #2cc4ac;
+  --group-c: #a68af5;
+  --group-d: #ef7aa8;
+
+  --hero-1: #0a1024;
+  --hero-2: #152a5e;
+  --hero-glow: #4f86ff;
+  --shadow-lift: 0 14px 32px -14px rgb(0 0 0 / 0.7);
+  --page-glow: color-mix(in oklab, #4f86ff 16%, transparent);
+  --blob-2: color-mix(in oklab, #a68af5 13%, transparent);
+  --blob-3: color-mix(in oklab, #2cc4ac 9%, transparent);
+  --blob-4: color-mix(in oklab, #ef7aa8 8%, transparent);
 }
 
 @layer base {
@@ -169,6 +208,20 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  /* цветной «туман» за страницей, медленно дрейфует */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(38% 34% at 78% 8%, var(--page-glow), transparent 70%),
+      radial-gradient(32% 30% at 30% 4%, var(--blob-2), transparent 70%),
+      radial-gradient(34% 32% at 92% 62%, var(--blob-3), transparent 70%),
+      radial-gradient(30% 30% at 40% 88%, var(--blob-4), transparent 70%);
+    animation: uz-drift 26s ease-in-out infinite;
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 22%, transparent);
@@ -186,25 +239,203 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
 }
 
 @layer components {
-  /* крупное число: тонкое начертание, «хвост» числа — серым */
+  /* крупное число: то же начертание, что и текст; единица — мельче и приглушённо */
   .num-display {
-    font-weight: 300;
-    letter-spacing: -0.035em;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
   }
   .num-tail {
-    color: var(--faint);
+    margin-left: 0.12em;
+    font-size: 0.55em;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--muted-foreground);
   }
-  /* синяя штриховка выделенного столбца (как Aug в референсе) */
+  /* оставлено для совместимости: штриховка больше не используется */
   .hatch-primary {
-    background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--primary) 85%, transparent) 0 2px, color-mix(in oklab, var(--primary) 22%, transparent) 2px 7px);
+    background: var(--primary);
+  }
+}
+
+/* ---------------------------------------------------------------- движение */
+@keyframes uz-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes uz-grow-x { from { transform: scaleX(0); } }
+@keyframes uz-grow-y { from { transform: scaleY(0); } }
+@keyframes uz-reveal { from { clip-path: inset(0 100% 0 0 round 4px); } to { clip-path: inset(0 0 0 0 round 4px); } }
+@keyframes uz-ring { from { stroke-dashoffset: var(--ring-c); } }
+@keyframes uz-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  75%, 100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes uz-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-4%, 6%, 0) scale(1.08); }
+}
+@keyframes uz-sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+@layer components {
+  /* блоки страницы появляются по очереди */
+  .stagger > * { animation: uz-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .stagger > :nth-child(2) { animation-delay: 60ms; }
+  .stagger > :nth-child(3) { animation-delay: 120ms; }
+  .stagger > :nth-child(4) { animation-delay: 180ms; }
+  .stagger > :nth-child(5) { animation-delay: 240ms; }
+  .stagger > :nth-child(6) { animation-delay: 300ms; }
+  .stagger > :nth-child(n + 7) { animation-delay: 340ms; }
+
+  .rise { animation: uz-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+  .grow-x { transform-origin: left center; animation: uz-grow-x 0.9s cubic-bezier(0.2, 0.75, 0.15, 1) both; animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
+  .grow-y { transform-origin: center bottom; animation: uz-grow-y 0.8s cubic-bezier(0.2, 0.75, 0.15, 1) both; animation-delay: calc(var(--i, 0) * 22ms + 120ms); }
+  .reveal { animation: uz-reveal 1s cubic-bezier(0.3, 0.7, 0.1, 1) both; animation-delay: 150ms; }
+  .ring-fill { animation: uz-ring 1.2s cubic-bezier(0.3, 0.7, 0.1, 1) both; animation-delay: 150ms; }
+
+  /* карточка-ссылка приподнимается под курсором */
+  .lift { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+  .lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+
+  .ping { position: relative; }
+  .ping::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: currentColor;
+    animation: uz-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  /* тёмная шапка обзора */
+  .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #fff;
+    background: linear-gradient(125deg, var(--hero-1) 0%, var(--hero-2) 100%);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: -40% -10% auto auto;
+    width: 70%;
+    aspect-ratio: 1;
+    z-index: -1;
+    border-radius: 9999px;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--hero-glow) 55%, transparent), transparent);
+    animation: uz-drift 14s ease-in-out infinite;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(100deg, transparent 30%, #000 100%);
+  }
+
+  .sheen {
+    background: linear-gradient(90deg, var(--bar) 0%, var(--tile) 50%, var(--bar) 100%);
+    background-size: 200% 100%;
+    animation: uz-sheen 1.6s linear infinite;
+  }
+}
+
+@layer components {
+  /* тёмная боковая панель: переопределяем токены внутри неё */
+  .side-dark {
+    --foreground: #f3f5fb;
+    --muted-foreground: rgb(255 255 255 / 0.66);
+    --faint: rgb(255 255 255 / 0.42);
+    --accent: rgb(255 255 255 / 0.12);
+    --accent-foreground: #ffffff;
+    --muted: rgb(255 255 255 / 0.08);
+    --card: rgb(255 255 255 / 0.14);
+    --background: rgb(255 255 255 / 0.06);
+    --border: rgb(255 255 255 / 0.1);
+    --input: rgb(255 255 255 / 0.16);
+    --primary: #8fb4ff;
+    color: var(--foreground);
+    background:
+      radial-gradient(120% 50% at 0% 0%, rgb(90 140 255 / 0.35), transparent 60%),
+      radial-gradient(120% 45% at 100% 100%, rgb(166 138 245 / 0.32), transparent 60%),
+      linear-gradient(180deg, #0c1533 0%, #121c45 55%, #1a1747 100%);
+  }
+
+  /* карточка-раздел: стекло с цветной подсветкой угла */
+  .panel {
+    background:
+      radial-gradient(90% 60% at 0% 0%, color-mix(in oklab, var(--panel-tint, var(--group-a)) 12%, transparent), transparent 65%),
+      color-mix(in oklab, var(--card) 88%, transparent);
+    backdrop-filter: blur(12px);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .panel:hover {
+    border-color: color-mix(in oklab, var(--panel-tint, var(--group-a)) 30%, var(--border));
+    box-shadow: 0 18px 40px -24px color-mix(in oklab, var(--panel-tint, var(--group-a)) 45%, transparent);
+  }
+  .panel-mark {
+    width: 4px;
+    height: 1em;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, var(--panel-tint, var(--group-a)), var(--group-c));
+  }
+
+  /* яркие карточки показателей */
+  .kpi-solid {
+    --foreground: #ffffff;
+    --muted-foreground: rgb(255 255 255 / 0.8);
+    color: #fff;
+    border-color: transparent !important;
+    isolation: isolate;
+  }
+  .kpi-solid::after {
+    content: '';
+    position: absolute;
+    right: -30%;
+    top: -60%;
+    width: 80%;
+    aspect-ratio: 1;
+    z-index: -1;
+    border-radius: 9999px;
+    background: radial-gradient(closest-side, rgb(255 255 255 / 0.28), transparent);
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .kpi-solid:hover::after { transform: translate(-18%, 22%) scale(1.25); }
+  .kpi-urgent { background: linear-gradient(135deg, #2a1020 0%, #8f1d3a 55%, #e0414f 100%); }
+  .kpi-high { background: linear-gradient(135deg, #b4233a 0%, #e5484d 55%, #ff7a59 100%); }
+  .kpi-medium { background: linear-gradient(135deg, #c2620a 0%, #ec8b14 55%, #ffc14d 100%); }
+  .kpi-low { background: linear-gradient(135deg, #12704d 0%, #1fa36d 55%, #59d39b 100%); }
+  .kpi-brand { background: linear-gradient(135deg, #1d3fc4 0%, #4b5cf0 50%, #8a5cf5 100%); }
+
+  /* блик, пробегающий по полосе */
+  .shine { position: relative; overflow: hidden; }
+  .shine::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+    background-size: 250% 100%;
+    animation: uz-sheen 3.2s ease-in-out 1.2s infinite;
+  }
+
+  .text-gradient {
+    background: linear-gradient(90deg, #7fd6ff, #a68af5 50%, #ff9bc4);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }
 

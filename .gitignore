@@ -10,3 +10,6 @@ orchestra/work/
 # Downloads with names/contacts of real firms and people: never commit (see PLAN.md, step 4)
 Uzbek_BRIAS_Data/data/external/
 .pseudonym_key
+
+# Built from downloaded data (real tax IDs and names): rebuild with python -m bidrig.pipeline
+artifacts_real/

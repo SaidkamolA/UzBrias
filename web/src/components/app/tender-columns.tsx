@@ -3,15 +3,19 @@ import { Link } from 'react-router'
 import type { TenderShort } from '@/api/types'
 import type { useI18n } from '@/i18n'
 import { fmtDate, fmtUzs, shortName } from '@/lib/format'
+import type { LotScore } from '@/lib/uzscore'
 import { ProtocolLink } from './links'
-import { RiskBadge, ScoreMeter } from './risk'
+import { CheckChips, UzScoreCell } from './uzscore'
 
 type I18n = ReturnType<typeof useI18n>
 
-const scoreSort = (a?: number | null, b?: number | null) => (a ?? -1) - (b ?? -1)
 
 /** Колонки таблицы лотов (общие для «Обзора» и «Лотов»). */
-export function tenderColumns({ t, locale }: I18n, opts: { compact?: boolean } = {}): ColumnDef<TenderShort>[] {
+export function tenderColumns(
+  { t, locale, dt }: I18n,
+  opts: { compact?: boolean; scores?: Map<string, LotScore> } = {},
+): ColumnDef<TenderShort>[] {
+  const sc = (r: TenderShort) => opts.scores?.get(r.tender_id)
   const lot: ColumnDef<TenderShort> = {
     accessorKey: 'tender_id',
     header: t('field.tender_id'),
@@ -25,15 +29,15 @@ export function tenderColumns({ t, locale }: I18n, opts: { compact?: boolean } =
         >
           {row.original.tender_id}
         </Link>
-        <span className="line-clamp-1 text-[0.8125rem] whitespace-normal text-muted-foreground" title={row.original.title ?? undefined}>
-          {row.original.title ?? '—'}
+        <span className="line-clamp-1 text-[0.8125rem] whitespace-normal text-muted-foreground" title={dt(row.original.title) ?? undefined}>
+          {dt(row.original.title) ?? '—'}
         </span>
       </div>
     ),
   }
   const customer: ColumnDef<TenderShort> = {
     id: 'customer',
-    accessorFn: (r) => r.customer_name ?? r.procuring_entity ?? '',
+    accessorFn: (r) => dt(r.customer_name ?? r.procuring_entity ?? ''),
     header: t('field.customer'),
     meta: { className: 'max-w-[15rem]' },
     cell: ({ getValue }) => (
@@ -81,17 +85,18 @@ export function tenderColumns({ t, locale }: I18n, opts: { compact?: boolean } =
     cell: ({ getValue }) => getValue<number>() ?? '—',
   }
   const score: ColumnDef<TenderShort> = {
-    accessorKey: 'risk_score',
-    header: t('risk.score'),
+    id: 'uz_score',
+    accessorFn: (r) => sc(r)?.total ?? -1,
+    header: t('uz.phase.during'),
     meta: { align: 'right' },
-    sortingFn: (a, b) => scoreSort(a.original.risk_score, b.original.risk_score),
-    cell: ({ row }) => <ScoreMeter score={row.original.risk_score} level={row.original.risk_level} className="justify-end" />,
+    cell: ({ row }) => <UzScoreCell score={sc(row.original)} className="justify-end" />,
   }
   const level: ColumnDef<TenderShort> = {
-    accessorKey: 'risk_level',
-    header: t('risk.level'),
-    sortingFn: (a, b) => scoreSort(a.original.risk_score, b.original.risk_score),
-    cell: ({ row }) => <RiskBadge level={row.original.risk_level} />,
+    id: 'uz_after',
+    accessorFn: (r) => sc(r)?.after ?? -1,
+    header: t('uz.phase.after'),
+    meta: { align: 'right' },
+    cell: ({ row }) => <UzScoreCell score={sc(row.original)} phase="after" className="justify-end" />,
   }
   const protocol: ColumnDef<TenderShort> = {
     id: 'protocol',
@@ -99,15 +104,13 @@ export function tenderColumns({ t, locale }: I18n, opts: { compact?: boolean } =
     enableSorting: false,
     cell: ({ row }) => <ProtocolLink url={row.original.protocol_url} />,
   }
-  const reason: ColumnDef<TenderShort> = {
-    id: 'reason',
-    header: t('field.reason'),
+  const checks: ColumnDef<TenderShort> = {
+    id: 'checks',
+    header: t('method.col_check'),
     enableSorting: false,
-    meta: { className: 'hidden min-w-64 max-w-[22rem] 2xl:table-cell' },
-    cell: ({ row }) => (
-      <span className="line-clamp-2 text-[0.8125rem] whitespace-normal text-muted-foreground">{row.original.top_reasons?.[0] ?? '—'}</span>
-    ),
+    meta: { className: 'min-w-36' },
+    cell: ({ row }) => <CheckChips score={sc(row.original)} />,
   }
-  if (opts.compact) return [lot, customer, price, winner, score, level, reason, protocol]
-  return [lot, date, customer, price, winner, bidders, score, level, protocol]
+  if (opts.compact) return [lot, customer, price, winner, score, level, checks, protocol]
+  return [lot, date, customer, price, winner, bidders, score, level, checks, protocol]
 }

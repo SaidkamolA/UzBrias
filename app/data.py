@@ -49,7 +49,7 @@ def artifacts_dir() -> Path:
 
 
 def data_dir() -> Path:
-    return _resolve("BIDRIG_DATA", f"{REAL_ROOT}/data/processed" if source() == "real" else "data")
+    return _resolve("BIDRIG_DATA", f"{REAL_ROOT}/data/external/shaffof" if source() == "real" else "data")
 
 
 def evidence_dir() -> Path:
@@ -111,6 +111,7 @@ class Store:
     bids: pd.DataFrame | None = None
     groups: list[dict] = field(default_factory=list)
     explanations: dict[str, list[dict]] = field(default_factory=dict)
+    checks: dict[str, list[dict]] = field(default_factory=dict)
     metrics: dict = field(default_factory=dict)
     coverage: dict = field(default_factory=dict)
     source: str = "synth"
@@ -170,13 +171,14 @@ class Store:
         cols = [c for c in ["tender_id", "title", "customer_name", "procuring_entity", "region", "announce_date",
                             "starting_price_uzs", "estimated_price", "winning_bid", "winner_id", "n_bidders",
                             "risk_score", "risk_level", "protocol_url", "source_url"] if c in self.tenders.columns]
-        meta = self.tenders[cols].set_index("tender_id")
+        if getattr(self, "_meta", None) is None:  # one lookup table for all groups (thousands of pairs)
+            self._meta = {str(r["tender_id"]): r for r in self.tenders[cols].to_dict("records")}
         out = []
         for it in items:
             row = dict(it)
             tid = str(row.get("tender_id"))
-            if tid in meta.index:
-                for k, v in meta.loc[tid].to_dict().items():
+            if tid in self._meta:
+                for k, v in self._meta[tid].items():
                     row.setdefault(k, v)
             if row.get("winner_id"):
                 row["winner_name"] = self.company_name(row["winner_id"]) if isinstance(row["winner_id"], str) else None
@@ -256,75 +258,28 @@ def _real_bids(art: Path, dat: Path) -> pd.DataFrame | None:
 
 
 def _coverage(store: Store, dat: Path) -> dict:
-    """Охват реальных данных: сколько лотов в каталоге и у скольких есть полный комплект заявок."""
-    raw_t = _read_csv(dat / "tenders.csv")
-    t = raw_t if raw_t is not None else store.tenders
-    cohort = t.get("cohort", pd.Series(dtype=str))
-    cov = t.get("bid_coverage", pd.Series(dtype=str))
-    cat26 = cohort == "catalog_2026"
-    complete = cat26 & (cov == "complete")
-    raw_b = _read_csv(dat / "bids.csv")
-    bids = raw_b if raw_b is not None else (store.bids if store.bids is not None else pd.DataFrame())
-    comp = _read_csv(dat / "companies.csv")
-    links = _read_csv(dat / "company_links.csv")
-    sc = store.tenders[store.tenders["risk_score"].notna()] if "risk_score" in store.tenders else pd.DataFrame()
-    disc5 = at_limit = n_disc = None
-    if {"discount", "discount_limit"}.issubset(sc.columns):
-        d = sc[sc["discount"].notna()]
-        n_disc = len(d)
-        disc5 = int(((d["discount"] - 0.05).abs() <= 1e-4).sum())
-        at_limit = int(((d["discount"] - d["discount_limit"]).abs() <= 1e-4).sum())
-    pb = pd.to_numeric(t.loc[cat26, "portal_bidders"], errors="coerce") if "portal_bidders" in t else pd.Series(dtype=float)
+    """Охват загруженных данных: сколько лотов, заявок и какие проверки удалось посчитать."""
+    t = store.tenders
+    bids = store.bids if store.bids is not None else pd.DataFrame()
+    uz = (store.metrics or {}).get("uzbekistan", {})
     pub = pd.to_datetime(t.get("published_date"), errors="coerce") if "published_date" in t else pd.Series(dtype="datetime64[ns]")
-    comp_ids = set(t.loc[complete, "tender_id"])
-    n_bids_complete = int(bids["tender_id"].isin(comp_ids).sum()) if "tender_id" in bids else None
-    pos_groups = [g for g in store.groups if (g.get("score") or 0) > 0]
-
-    def rng(mask):
-        x = pub[mask].dropna()
-        return [f"{x.min():%Y-%m-%d}", f"{x.max():%Y-%m-%d}"] if len(x) else None
-
-    levels = store.tenders["risk_level"].value_counts().to_dict() if "risk_level" in store.tenders else {}
-    doc = evidence_dir() / "coverage.md"
+    x = pub.dropna()
+    levels = t["risk_level"].value_counts().to_dict() if "risk_level" in t else {}
     return clean({
-        "source": "Shaffof Qurilish (tender.mc.uz), Uzbek_BRIAS_Data",
+        "source": "Shaffof Qurilish (tender.mc.uz) + реестры xarid.uzex.uz, data/external",
         "n_catalog": len(t),
-        "n_catalog_2026": int(cat26.sum()),
-        "n_reference_2024": int((cohort == "reference_2024").sum()),
-        "n_complete_bids": int(complete.sum()),
-        "complete_share": float(complete.sum() / max(len(t), 1)),
-        "n_complete_any_cohort": int((cov == "complete").sum()),
-        "n_no_result_snapshot": int((cov == "no_result_snapshot").sum()),
-        "n_scored": len(sc),
+        "n_scored": int(levels.get("scored", 0)),
         "n_insufficient_data": int(levels.get(INSUFFICIENT, 0)),
         "risk_levels": levels,
+        "n_complete_bids": int((t.get("bid_coverage", pd.Series(dtype=str)) == "complete").sum()),
         "n_bids": len(bids),
-        "n_bids_complete_2026": n_bids_complete,
-        "n_companies": len(comp) if comp is not None else len(store.companies),
-        "n_companies_registry_verified": int(_flag(comp["registry_verified"]).sum())
-        if comp is not None and "registry_verified" in comp else None,
-        "n_company_pairs": len(links) if links is not None else None,
+        "n_companies": len(store.companies),
         "n_groups": len(store.groups),
-        "n_groups_positive": len(pos_groups),
-        "groups_by_type": pd.Series([g.get("type") for g in store.groups]).value_counts().to_dict() if store.groups else {},
-        "discount_lots": n_disc,
-        "discount_5pct": disc5,
-        "discount_at_legal_limit": at_limit,
-        "single_bidder_lots": int((pb == 1).sum()),
-        "lots_with_bidder_count": int(pb.notna().sum()),
-        "published_range_catalog": rng(cat26),
-        "published_range_complete": rng(complete),
-        "starting_price_sum_2026_uzs": float(pd.to_numeric(t.loc[cat26, "starting_price_uzs"], errors="coerce").sum())
-        if "starting_price_uzs" in t else None,
-        "legal_discount_note": ("Скидка ≈5% — законный предел скидки (постановление № 46, прил. 2, п. 9: 5/10/15/20% "
-                                "в зависимости от стартовой стоимости). Одинаковая цена на пределе сама по себе "
-                                "не является сигналом сговора."),
-        "legal_discount_url": "https://lex.uz/ru/docs/-5844036",
+        "n_groups_positive": sum((g.get("score") or 0) > 0 for g in store.groups),
+        "published_range_catalog": [f"{x.min():%Y-%m-%d}", f"{x.max():%Y-%m-%d}"] if len(x) else None,
+        "checks": uz.get("checks", {}),
         "labels_available": False,
-        "note": ("Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность. "
-                 "Полные заявки опубликованы только для 120 дорожных лотов из 5 448."),
-        "coverage_doc": str(doc.relative_to(ROOT)) if doc.exists() and doc.is_relative_to(ROOT) else str(doc),
-        "coverage_table": coverage_md_table(doc),
+        "note": "Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность.",
     })
 
 
@@ -456,6 +411,7 @@ def load_store(path: Path | str | None = None, data_path: Path | str | None = No
 
     store.groups = _normalize_groups(_read_json(art / "cartel_groups.json"))
     store.explanations = _normalize_explanations(_read_json(art / "explanations.json"))
+    store.checks = _read_json(art / "checks.json") or {}
     store.metrics = _read_json(art / "metrics.json") or {}
     if real:
         store.coverage = _coverage(store, dat)
