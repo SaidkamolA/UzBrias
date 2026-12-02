@@ -30,7 +30,7 @@ app = FastAPI(
     description=(
         "API системы раннего предупреждения о сговоре на государственных закупках (bid rigging).\n\n"
         "По умолчанию — реальные лоты Shaffof Qurilish (tender.mc.uz). Меток сговора по Узбекистану нет, поэтому "
-        "балл (0..1) — **очередь проверки, а не вероятность и не доказательство**. Каждый сигнал сопровождается "
+        "два балла 0..100 (во время тендера и после тендера) — **очередь проверки, а не вероятность и не доказательство**. Каждый сигнал сопровождается "
         "ссылкой на протокол (`protocol_url`) или карточку лота (`source_url`)."
     ),
     version="0.2.0",
@@ -42,7 +42,9 @@ TENDER_LIST_COLS = ["tender_id", "lot_number", "title", "customer_name", "custom
                     "region", "category", "announce_date", "published_date", "award_date",
                     "starting_price_uzs", "estimated_price", "winning_price_uzs", "n_bidders",
                     "winner_id", "winner_stir", "winning_bid", "bid_coverage", "cohort", "coalition_group_id",
-                    "protocol_url", "source_url", "risk_score", "risk_level", "top_reasons"]
+                    "protocol_url", "source_url", "risk_score", "risk_level", "top_reasons",
+                    "score_during", "score_after", "checks_during", "checks_after", "computed_during",
+                    "computed_after"]
 HIDDEN_LABELS = ["is_collusive", "cartel_id"]  # метки синтетики не отдаём наружу как «признаки»
 START_TOL = 0.01  # сум: ставка считается равной стартовой цене
 
@@ -99,9 +101,16 @@ class TenderShort(BaseModel):
     coalition_group_id: str | None = Field(None, description="Группа с наибольшим баллом среди участников лота")
     protocol_url: str | None = Field(None, description="Ссылка на протокол (PDF)")
     source_url: str | None = Field(None, description="Ссылка на карточку лота на портале")
-    risk_score: float | None = Field(None, description="Балл приоритета 0..1 (пусто при insufficient_data)")
-    risk_level: str = Field(description="Уровень: low | medium | high | insufficient_data")
-    top_reasons: list[str] = Field(default_factory=list, description="Главные причины на русском (без ссылок)")
+    risk_score: float | None = Field(None, description="То же, что score_during (для сортировки)")
+    risk_level: str = Field(description="scored — посчитана хотя бы одна проверка, insufficient_data — ни одной. "
+                                        "Уровней нет: лоты упорядочены по баллу")
+    top_reasons: list[str] = Field(default_factory=list, description="Сработавшие проверки текстом")
+    score_during: float | None = Field(None, description="Балл 1: во время тендера, 0..100 (14 проверок, вместе 100)")
+    score_after: float | None = Field(None, description="Балл 2: после тендера, 0..100 (4 проверки, вместе 100)")
+    checks_during: str | None = Field(None, description="Сработавшие проверки балла 1 «ID:баллы;…», например «A1:8;C7:6»")
+    checks_after: str | None = Field(None, description="Сработавшие проверки балла 2, например «B5:15»")
+    computed_during: int | None = Field(None, description="Сколько из 14 проверок удалось посчитать")
+    computed_after: int | None = Field(None, description="Сколько из 4 проверок удалось посчитать")
 
 
 class TenderList(BaseModel):
@@ -115,10 +124,10 @@ class ScoreRequest(BaseModel):
         description=("Заявки: tender_id, bidder_id (или company_stir), bid_amount (или bid_price_uzs), is_winner; "
                      "для реальных данных также is_reserve, is_disqualified"),
         json_schema_extra={"example": [
-            {"tender_id": "MC-293439", "bidder_id": "310795589", "bid_amount": 7_790_000, "is_winner": True,
-             "is_reserve": False, "is_disqualified": False},
-            {"tender_id": "MC-293439", "bidder_id": "306587809", "bid_amount": 8_200_000, "is_winner": False,
-             "is_reserve": True, "is_disqualified": False},
+            {"tender_id": "SYN-001335", "bidder_id": "917665995", "bid_amount": 2_093_693_000, "is_winner": True,
+             "is_reserve": False, "is_disqualified": False, "submitted_at": "2026-08-11 13:10:27"},
+            {"tender_id": "SYN-001335", "bidder_id": "964535352", "bid_amount": 2_148_000_000, "is_winner": False,
+             "is_reserve": True, "is_disqualified": False, "submitted_at": "2026-08-11 13:13:06"},
         ]},
     )
     tenders: list[dict[str, Any]] | None = Field(None, description="Лоты (необязательно), колонки как в tenders.csv")
@@ -186,9 +195,8 @@ def metrics():
 
 
 @app.get("/coverage", tags=["Служебное"], summary="Охват данных",
-         description=("Сколько лотов в каталоге и у скольких есть полный комплект заявок (по "
-                      "`Uzbek_BRIAS_Data/evidence/coverage.md` и таблицам processed/): 5 448 лотов, 120 с полными "
-                      "заявками, 871 заявка, 104 компании, скидка на законном пределе и т. д."))
+         description=("Сколько лотов, заявок и фирм в подключённом наборе (по умолчанию синтетический "
+                      "data/synthetic), какие из 18 проверок посчитаны и сколько раз сработали."))
 def coverage():
     s = _store()
     if s.coverage:
@@ -206,10 +214,10 @@ def coverage():
                       "(`insufficient_data`) по умолчанию скрыты — включите `include_insufficient=true` "
                       "или запросите `risk_level=insufficient_data`."))
 def tenders(
-    risk_level: Literal["low", "medium", "high", "insufficient_data"] | None = Query(None, description="Уровень"),
+    risk_level: Literal["scored", "insufficient_data"] | None = Query(None, description="scored или insufficient_data"),
     region: str | None = Query(None, description="Регион (точное совпадение)"),
     category: str | None = Query(None, description="Категория (точное совпадение)"),
-    min_score: float | None = Query(None, ge=0, le=1, description="Минимальный балл"),
+    min_score: float | None = Query(None, ge=0, le=100, description="Минимальный балл 0..100"),
     include_insufficient: bool = Query(False, description="Показать лоты без данных (insufficient_data)"),
     q: str | None = Query(None, description="Поиск по ID лота, названию или заказчику"),
     limit: int = Query(100, ge=1, le=10_000, description="Максимум записей"),
@@ -292,6 +300,9 @@ def tender(tender_id: str):
         "winner_name": s.company_name(t["winner_id"]) if isinstance(t.get("winner_id"), str) else None,
         "group": _group_summary(s, s.group(gid)) if isinstance(gid, str) and gid else None,
         "insufficient_data": t.get("risk_level") == INSUFFICIENT,
+        "score_during": t.get("score_during"),
+        "score_after": t.get("score_after"),
+        "checks": s.checks.get(str(tender_id), []),
     })
 
 
@@ -488,22 +499,12 @@ async def score(request: Request):
     for flag in ("is_winner", "is_reserve", "is_disqualified"):  # пропуск флага = «нет»
         if flag in bids.columns:
             bids[flag] = bids[flag].where(bids[flag].notna(), False)
+    from bidrig.uzbrias import score_upload
     try:
-        from bidrig.scoring import score_bids
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(503, f"Ядро bidrig недоступно: {e}") from e
-    model_path = artifacts_dir() / "model.joblib"
-    try:
-        result = score_bids(bids, tenders_df, companies_df, model_path=str(model_path))
+        result = score_upload(bids, tenders_df)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(400, f"Ошибка скоринга: {type(e).__name__}: {e}") from e
-    result = result.sort_values("risk_score", ascending=False, na_position="last")
-    items = []
-    for r in records(result):
-        r["top_reasons"] = _reasons(r.get("top_reasons"))
-        items.append(r)
-    lvl = result["risk_level"].fillna(INSUFFICIENT).value_counts().to_dict() if "risk_level" in result.columns else {}
-    return clean({"n_tenders": len(result), "by_level": lvl, "items": items})
+    return clean({"n_tenders": len(result), "by_level": {}, "items": result})
 
 
 @app.get("/", include_in_schema=False)

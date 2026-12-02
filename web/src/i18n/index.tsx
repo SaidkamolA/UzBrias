@@ -1,15 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ru, type DictKey } from './ru'
 import { uz } from './uz'
+import { newAlphabet } from '@/lib/alphabet'
+import { dataText } from '@/lib/datatext'
 
 export type Lang = 'ru' | 'uz'
 export type { DictKey }
 export const LANGS: { code: Lang; label: string }[] = [
+  { code: 'uz', label: newAlphabet('O‘zbekcha') },
   { code: 'ru', label: 'Русский' },
-  { code: 'uz', label: 'O‘zbekcha' },
 ]
 
-const DICTS: Record<Lang, Partial<Record<DictKey, string>>> = { ru, uz }
+/** Узбекский словарь — сразу в новой редакции латиницы (ó, ǵ, ş, ç). */
+const UZ = Object.fromEntries(Object.entries(uz).map(([k, v]) => [k, v && newAlphabet(v)])) as Partial<Record<DictKey, string>>
+const DICTS: Record<Lang, Partial<Record<DictKey, string>>> = { ru, uz: UZ }
 export type Vars = Record<string, string | number>
 export type TFunc = (key: DictKey, vars?: Vars) => string
 
@@ -20,6 +24,11 @@ interface I18nValue {
   /** Перевод для ключей, известных только во время выполнения (признаки, модели). */
   tx: (key: string, fallback?: string, vars?: Vars) => string
   locale: string
+  /** Текст из данных (регион, категория, название лота, сигнал) — на языке интерфейса. */
+  dt: {
+    (s: string): string
+    (s: string | null | undefined): string | null | undefined
+  }
 }
 
 const I18nContext = createContext<I18nValue | null>(null)
@@ -33,7 +42,7 @@ function interpolate(s: string, vars?: Vars) {
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() => {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return saved === 'uz' ? 'uz' : 'ru'
+    return saved === 'ru' ? 'ru' : 'uz'
   })
 
   useEffect(() => {
@@ -55,6 +64,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       locale: lang === 'uz' ? 'uz-Latn-UZ' : 'ru-RU',
       t: (key, vars) => interpolate(lookup(key) ?? key, vars),
       tx: (key, fallback, vars) => interpolate(lookup(key) ?? fallback ?? key, vars),
+      dt: ((s: string | null | undefined) => dataText(s, lang)) as I18nValue['dt'],
     }
   }, [lang, setLang])
 

@@ -24,7 +24,7 @@ pnpm install
 
 ### С реальным API
 
-Из корня репозитория (нужны `artifacts_real/` и `Uzbek_BRIAS_Data/`):
+Из корня репозитория, после `python -m bidrig.pipeline` (синтетический набор → `artifacts_synthetic/`):
 
 ```bash
 .venv/bin/uvicorn app.api:app --port 8000   # терминал 1, корень репозитория
@@ -33,17 +33,6 @@ cd web && pnpm dev                          # терминал 2 → http://loca
 
 Фронтенд ходит в API через Vite-прокси: `/api/*` → `http://localhost:8000/*`, поэтому CORS не нужен.
 Другой адрес бэкенда: `VITE_API_TARGET=http://host:port pnpm dev`.
-
-### Без бэкенда (демо-данные)
-
-```bash
-pnpm dev:mocks          # то же, что VITE_USE_MOCKS=1 pnpm dev
-```
-
-Моки (`src/mocks/`) — детерминированный набор в формате реального API: лоты `MC-…`, ИНН-строки, демо-кейс
-MC-293439 и группа G0001, лоты `insufficient_data`, `/coverage`, `/groups/graph`, `/companies`, метрики Mendeley.
-`src/mocks/agent.ts` имитирует поток `POST /agent/chat/stream` (вызов инструмента → текст → `done`);
-вопрос со словом `nokey` показывает заглушку «агент не подключён». `POST /score` считает ту же формулу в браузере.
 
 ### Сборка
 
@@ -73,7 +62,6 @@ pnpm lint               # oxlint
 ```
 src/
   api/          типы ответов API, клиент (fetch или моки), хуки TanStack Query
-  mocks/        синтетика и мок-роутер эндпоинтов
   i18n/         словари ru/uz и провайдер
   lib/          форматирование (суммы в сумах, даты), уровни, markdown-рендер ответов агента
   components/

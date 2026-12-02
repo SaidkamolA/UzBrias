@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
+import { Search, X } from 'lucide-react'
+import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-/** Переключатель-пилюли: активный пункт — тёмная заливка. */
+/** Сегментированный переключатель: активный пункт — белая «клавиша» на сером фоне. */
 export function Segmented<T extends string>({
   value,
   onChange,
@@ -16,7 +18,7 @@ export function Segmented<T extends string>({
   className?: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn('flex h-10 w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-tile p-1', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('flex h-9 w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-md border bg-muted p-0.5', className)}>
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -27,12 +29,12 @@ export function Segmented<T extends string>({
             aria-checked={on}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40',
-              on ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+              'flex h-full shrink-0 items-center gap-1.5 rounded-[5px] px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40',
+              on ? 'bg-card text-foreground shadow-[0_1px_2px_rgb(16_24_40/0.08),0_0_0_1px_var(--border)]' : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {o.label}
-            {o.count !== undefined && <span className={cn('tabular text-xs', on ? 'opacity-70' : 'text-faint')}>{o.count}</span>}
+            {o.count !== undefined && <span className="tabular text-xs text-faint">{o.count}</span>}
           </button>
         )
       })}
@@ -40,7 +42,7 @@ export function Segmented<T extends string>({
   )
 }
 
-/** Поле поиска-пилюля в шапке карточки (как «Search products…» в референсе). */
+/** Поле поиска для шапки карточки или панели фильтров. */
 export function SearchPill({
   value,
   onChange,
@@ -52,23 +54,31 @@ export function SearchPill({
   placeholder: string
   className?: string
 }) {
+  const { t } = useI18n()
   return (
-    <label className={cn('relative flex h-10 items-center rounded-full bg-tile pr-3 pl-10 focus-within:ring-3 focus-within:ring-ring/40', className)}>
-      <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-        <circle cx="11" cy="11" r="7" />
-        <path d="m20 20-3.5-3.5" />
-      </svg>
+    <label
+      className={cn(
+        'relative flex h-9 items-center rounded-md border border-input bg-card pr-2 pl-9 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25',
+        className,
+      )}
+    >
+      <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" aria-hidden />
       <span className="sr-only">{placeholder}</span>
       <input
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-full w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+        className="h-full w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} className="ml-1 rounded-full px-1 text-muted-foreground hover:text-foreground" aria-label="×">
-          ×
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          className="ml-1 flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+          aria-label={t('common.reset')}
+        >
+          <X className="size-3.5" />
         </button>
       )}
     </label>

@@ -2,21 +2,23 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "streamlit",
-      "runtimeExecutable": "/Users/drads/UzBrias/.venv/bin/streamlit",
-      "runtimeArgs": ["run", "app/dashboard.py", "--server.headless", "true", "--server.port", "8501"],
-      "port": 8501
-    },
-    {
       "name": "api",
       "runtimeExecutable": "/Users/drads/UzBrias/.venv/bin/uvicorn",
-      "runtimeArgs": ["app.api:app", "--port", "8000"],
+      "runtimeArgs": [
+        "app.api:app",
+        "--port",
+        "8000"
+      ],
       "port": 8000
     },
     {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "web", "dev"],
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "dev"
+      ],
       "port": 5173
     }
   ]

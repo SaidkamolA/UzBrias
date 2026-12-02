@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUp, ArrowUpRight, ChevronRight, KeyRound, RotateCcw, Square, Wrench } from 'lucide-react'
-import { streamAgent, USE_MOCKS } from '@/api/client'
+import { streamAgent } from '@/api/client'
 import { ApiError, type AgentMessage, type AgentToolCall } from '@/api/types'
 import { Page, PageHeader, Panel } from '@/components/app/page'
 import { errorMessage } from '@/components/app/states'
@@ -98,7 +98,6 @@ export default function AgentPage() {
       <PageHeader
         title={t('agent.title')}
         tail={t('agent.tail')}
-        description={t('agent.subtitle')}
         actions={
           turns.length > 0 && (
             <Button variant="secondary" className="h-10 bg-card px-4 hover:bg-tile" onClick={reset}>
@@ -109,7 +108,7 @@ export default function AgentPage() {
       />
 
       <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
-        <div className="flex min-h-[620px] flex-col overflow-hidden rounded-xl bg-card xl:col-span-2 xl:h-[calc(100svh-15rem)]">
+        <div className="flex min-h-[620px] flex-col overflow-hidden rounded-lg border bg-card xl:col-span-2 xl:h-[calc(100svh-15rem)]">
           <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-6 md:px-8" aria-live="polite">
             {noKey ? (
               <NoKey detail={noKey} />
@@ -130,7 +129,7 @@ export default function AgentPage() {
                     key={k}
                     type="button"
                     onClick={() => send(t(k))}
-                    className="shrink-0 rounded-full bg-tile px-3.5 py-1.5 text-[0.8125rem] text-muted-foreground transition-colors hover:bg-foreground hover:text-background"
+                    className="shrink-0 rounded-md border bg-card px-3 py-1.5 text-[0.8125rem] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                   >
                     {t(k)}
                   </button>
@@ -171,7 +170,6 @@ export default function AgentPage() {
                 </Button>
               )}
             </form>
-            {USE_MOCKS && <p className="mx-auto mt-2 max-w-3xl px-2 text-xs text-muted-foreground">{t('agent.mock_hint')}</p>}
           </div>
         </div>
 
@@ -185,7 +183,6 @@ export default function AgentPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-5 rounded-lg bg-accent p-4 text-[0.8125rem] leading-relaxed text-accent-foreground">{t('agent.about_note')}</p>
           </Panel>
           <Panel title={t('agent.suggest_title')}>
             <div className="flex flex-col gap-2">
@@ -195,7 +192,7 @@ export default function AgentPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => send(t(k))}
-                  className="group flex items-center gap-3 rounded-lg bg-tile px-4 py-3.5 text-left text-[0.875rem] transition-colors hover:bg-foreground hover:text-background disabled:opacity-50"
+                  className="group flex items-center gap-3 rounded-lg bg-tile px-4 py-3.5 text-left text-[0.875rem] transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
                 >
                   <span className="flex-1">{t(k)}</span>
                   <ArrowUpRight className="size-4 shrink-0 opacity-50 group-hover:opacity-100" />
@@ -265,7 +262,7 @@ function Answer({ turn }: { turn: Turn }) {
                   href={u}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex max-w-full items-center gap-1 rounded-full bg-tile px-3 py-1 text-xs font-medium text-foreground transition-colors hover:bg-foreground hover:text-background"
+                  className="inline-flex max-w-full items-center gap-1 rounded-md border bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary"
                 >
                   <span className="truncate">{sourceLabel(u)}</span>
                   <ArrowUpRight className="size-3 shrink-0" />
@@ -318,25 +315,22 @@ function Empty({ onPick }: { onPick: (q: string) => void }) {
   return (
     <div className="mx-auto flex h-full max-w-3xl flex-col justify-center gap-6 py-6">
       <div className="flex flex-col gap-2">
-        <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em]">{t('agent.empty_title')}</h2>
-        <p className="max-w-[60ch] text-[0.9375rem] text-muted-foreground">{t('agent.empty_body')}</p>
+        <h2 className="text-xl leading-tight font-semibold">{t('agent.empty_title')}</h2>
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {QUICK.map((k, i) => (
+        {QUICK.map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => onPick(t(k))}
             className={cn(
-              'group flex min-h-36 flex-col justify-between gap-4 rounded-xl p-5 text-left transition-transform hover:-translate-y-0.5',
-              i === 0 ? 'bg-[linear-gradient(140deg,#4f78ff_0%,#2f5bff_48%,#1f45e6_100%)] text-white' : 'bg-tile',
+              'group flex min-h-28 flex-col justify-between gap-4 rounded-lg border bg-card p-4 text-left transition-colors hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none',
             )}
           >
             <span className="text-[0.9375rem] leading-snug font-medium">{t(k)}</span>
             <span
               className={cn(
-                'flex size-9 items-center justify-center self-end rounded-full transition-colors',
-                i === 0 ? 'bg-white text-primary' : 'bg-card text-foreground group-hover:bg-foreground group-hover:text-background',
+                'flex size-7 items-center justify-center self-end rounded-md text-muted-foreground transition-colors group-hover:bg-accent group-hover:text-primary',
               )}
             >
               <ArrowUpRight className="size-4" />
@@ -352,17 +346,17 @@ function NoKey({ detail }: { detail: string }) {
   const { t } = useI18n()
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5 py-8">
-      <span className="flex size-12 items-center justify-center rounded-full bg-risk-medium-soft text-risk-medium">
+      <span className="flex size-10 items-center justify-center rounded-md bg-risk-medium-soft text-risk-medium">
         <KeyRound className="size-5" />
       </span>
       <div className="flex flex-col gap-2">
-        <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.02em]">{t('agent.nokey_title')}</h2>
+        <h2 className="text-xl leading-tight font-semibold">{t('agent.nokey_title')}</h2>
         <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">{t('agent.nokey_body')}</p>
       </div>
       <div className="flex flex-col gap-2">
         <span className="text-xs font-medium text-muted-foreground">{t('agent.nokey_how')}</span>
         <pre className="overflow-x-auto rounded-lg bg-tile p-4 text-[0.8125rem] leading-relaxed">
-          {'export ANTHROPIC_API_KEY=…\n.venv/bin/uvicorn app.api:app --port 8000'}
+          {'ollama serve           # или LM Studio → Developer → Start server\nollama pull qwen3:8b\n# адрес модели: BIDRIG_LLM_URL в .env (по умолчанию http://localhost:11434/v1)'}
         </pre>
         <p className="text-xs text-muted-foreground">{detail}</p>
       </div>
@@ -370,11 +364,11 @@ function NoKey({ detail }: { detail: string }) {
         <span className="text-xs font-medium text-muted-foreground">{t('agent.nokey_meanwhile')}</span>
         <div className="flex flex-wrap gap-2">
           {[
-            { to: '/tenders/MC-293439', label: 'MC-293439' },
-            { to: '/groups?g=G0001', label: 'G0001' },
-            { to: '/companies/310795589', label: 'IPAK YO‘LI LOYIXA' },
+            { to: '/tenders/SYN-001335', label: 'SYN-001335' },
+            { to: '/groups?g=P0001', label: 'P0001' },
+            { to: '/companies/917665995', label: 'SHAMOL ARXITEKT MAX MCHJ' },
           ].map((l) => (
-            <Link key={l.to} to={l.to} className="inline-flex items-center gap-1.5 rounded-full bg-tile px-4 py-2 text-sm font-medium hover:bg-foreground hover:text-background">
+            <Link key={l.to} to={l.to} className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-2 text-sm font-medium hover:border-primary/50 hover:text-primary">
               {l.label} <ArrowUpRight className="size-3.5" />
             </Link>
           ))}

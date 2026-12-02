@@ -1,8 +1,8 @@
 """Чат с агентом инспектора в терминале (для отладки).
 
     python -m app.agent_cli                       # интерактивный чат
-    python -m app.agent_cli "Кто выиграл MC-293439?"  # один вопрос
-    python -m app.agent_cli --tool get_lot '{"tender_id": "MC-293439"}'  # вызвать инструмент без LLM
+    python -m app.agent_cli "Кто выиграл SYN-001335?"  # один вопрос
+    python -m app.agent_cli --tool get_lot '{"tender_id": "SYN-001335"}'  # вызвать инструмент без LLM
 """
 
 from __future__ import annotations

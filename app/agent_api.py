@@ -22,7 +22,7 @@ class Message(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[Message] = Field(
         min_length=1, description="История диалога; последнее сообщение — от пользователя",
-        json_schema_extra={"example": [{"role": "user", "content": "Кто участвовал в MC-293439 и кто выиграл?"}]},
+        json_schema_extra={"example": [{"role": "user", "content": "Кто участвовал в SYN-001335 и кто выиграл?"}]},
     )
 
 
@@ -36,7 +36,7 @@ class ChatResponse(BaseModel):
     answer: str = Field(description="Ответ агента (markdown)")
     tool_calls: list[ToolCall] = Field(default_factory=list, description="Вызванные инструменты")
     sources: list[str] = Field(default_factory=list, description="Ссылки на протоколы и карточки лотов")
-    model: str | None = Field(None, description="Модель Claude")
+    model: str | None = Field(None, description="Локальная модель")
     usage: dict[str, int] | None = Field(None, description="Токены (включая кэш)")
 
 
@@ -51,25 +51,23 @@ def _prepare(req: ChatRequest) -> list[dict]:
 
 
 def _api_error(e: Exception) -> HTTPException:
-    try:
-        import anthropic
-    except ImportError:  # pragma: no cover
-        return HTTPException(500, f"{type(e).__name__}: {e}")
-    if isinstance(e, anthropic.AuthenticationError):
-        return HTTPException(503, "Ключ ANTHROPIC_API_KEY отклонён API")
-    if isinstance(e, anthropic.RateLimitError):
-        return HTTPException(429, "Превышен лимит запросов к Claude API, повторите позже")
-    if isinstance(e, anthropic.APIStatusError):
-        return HTTPException(502, f"Ошибка Claude API ({e.status_code}): {e.message}")
-    if isinstance(e, anthropic.APIConnectionError):
-        return HTTPException(502, "Нет соединения с Claude API")
+    import httpx
+    if isinstance(e, agent.AgentConfigError):
+        return HTTPException(503, str(e))
+    if isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout)):
+        return HTTPException(502, f"Нет соединения с локальной моделью ({agent.llm_url()})")
+    if isinstance(e, httpx.ReadTimeout):
+        return HTTPException(504, "Локальная модель не успела ответить: возьмите модель меньше или увеличьте "
+                                  "BIDRIG_LLM_TIMEOUT")
+    if isinstance(e, agent.LLMError):
+        return HTTPException(502, str(e))
     return HTTPException(500, f"{type(e).__name__}: {e}")
 
 
 @router.post("/chat", response_model=ChatResponse, summary="Вопрос агенту инспектора",
-             description="Агент отвечает по реальным закупкам (Shaffof Qurilish), вызывая инструменты над таблицами "
-                         "`Uzbek_BRIAS_Data`. Каждое число подтверждается ссылкой на протокол/карточку лота. "
-                         "Без `ANTHROPIC_API_KEY` возвращает 503 с пояснением.")
+             description="Агент отвечает по подключённому набору (по умолчанию синтетический), вызывая инструменты "
+                         "над таблицами. Модель локальная (BIDRIG_LLM_URL: Ollama, LM Studio, vLLM), данные не уходят "
+                         "из локальной сети. Если сервер модели не запущен, возвращает 503 с пояснением.")
 def chat(req: ChatRequest):
     messages = _prepare(req)
     try:

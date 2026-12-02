@@ -7,13 +7,11 @@ import type { ScoredTender } from '@/api/types'
 import { DataTable } from '@/components/app/data-table'
 import { Page, PageHeader, Panel } from '@/components/app/page'
 import { ProtocolLink } from '@/components/app/links'
-import { RiskBadge, RiskGlyph, ScoreMeter } from '@/components/app/risk'
 import { EmptyState, ErrorState } from '@/components/app/states'
 import { Button } from '@/components/ui/button'
-import { useI18n, type DictKey } from '@/i18n'
+import { useI18n } from '@/i18n'
 import { downloadCsv } from '@/lib/download'
 import { fmtInt, fmtNum } from '@/lib/format'
-import { riskKey, riskVar } from '@/lib/risk'
 import { cn } from '@/lib/utils'
 
 /** Допустимые наборы колонок заявок: формат ядра или формат выгрузки tender.mc.uz. */
@@ -21,7 +19,6 @@ const REQUIRED_SETS = [
   ['tender_id', 'company_stir', 'bid_price_uzs'],
   ['tender_id', 'bidder_id', 'bid_amount'],
 ]
-const LEVELS = ['high', 'medium', 'low', 'insufficient_data'] as const
 
 interface Parsed {
   file: File
@@ -30,12 +27,13 @@ interface Parsed {
   sample: Record<string, string>[]
 }
 
-/** Шаблон — реальные заявки демо-лотов MC-293439 и MC-293433 (tender.mc.uz). */
+/** Шаблон — заявки двух лотов синтетического демо-набора (data/synthetic, все фирмы выдуманы). */
 const TEMPLATE = [
-  { tender_id: 'MC-293439', company_stir: '310795589', bid_price_uzs: 7790000, is_winner: 1, is_reserve: 0, is_disqualified: 0 },
-  { tender_id: 'MC-293439', company_stir: '306587809', bid_price_uzs: 8200000, is_winner: 0, is_reserve: 1, is_disqualified: 0 },
-  { tender_id: 'MC-293433', company_stir: '310795589', bid_price_uzs: 5415000, is_winner: 1, is_reserve: 0, is_disqualified: 0 },
-  { tender_id: 'MC-293433', company_stir: '306587809', bid_price_uzs: 5700000, is_winner: 0, is_reserve: 1, is_disqualified: 0 },
+  { tender_id: 'SYN-001335', company_stir: '917665995', bid_price_uzs: 2093693000, is_winner: 1, is_reserve: 0, is_disqualified: 0, submitted_at: '2026-08-11 13:10:27' },
+  { tender_id: 'SYN-001335', company_stir: '964535352', bid_price_uzs: 2148000000, is_winner: 0, is_reserve: 1, is_disqualified: 0, submitted_at: '2026-08-11 13:13:06' },
+  { tender_id: 'SYN-001335', company_stir: '981971967', bid_price_uzs: 2148000000, is_winner: 0, is_reserve: 0, is_disqualified: 0, submitted_at: '2026-08-11 13:14:55' },
+  { tender_id: 'SYN-001436', company_stir: '945146154', bid_price_uzs: 910644000, is_winner: 1, is_reserve: 0, is_disqualified: 0, submitted_at: '2026-09-11 16:22:28' },
+  { tender_id: 'SYN-001436', company_stir: '970938632', bid_price_uzs: 933482000, is_winner: 0, is_reserve: 1, is_disqualified: 0, submitted_at: '2026-09-14 16:21:19' },
 ]
 
 function parseCsv(file: File): Promise<Parsed> {
@@ -108,7 +106,7 @@ function DropZone({
           </span>
           <div className="flex flex-wrap gap-1">
             {value.cols.slice(0, 10).map((c) => (
-              <span key={c} className="rounded-full bg-card px-2 py-0.5 text-[0.6875rem]">
+              <span key={c} className="rounded border bg-card px-1.5 py-0.5 font-mono text-[0.6875rem]">
                 {c}
               </span>
             ))}
@@ -136,7 +134,7 @@ function DropZone({
             over && 'border-primary bg-accent text-accent-foreground',
           )}
         >
-          <span className="flex size-10 items-center justify-center rounded-full bg-card text-foreground">
+          <span className="flex size-10 items-center justify-center rounded-md border bg-card text-foreground">
             <FileUp className="size-4.5" strokeWidth={1.75} />
           </span>
           {t('score.drop')}
@@ -148,7 +146,7 @@ function DropZone({
 }
 
 export default function Score() {
-  const { t, locale } = useI18n()
+  const { t, locale, dt } = useI18n()
   const [bids, setBids] = useState<Parsed | null>(null)
   const [tenders, setTenders] = useState<Parsed | null>(null)
   const [companies, setCompanies] = useState<Parsed | null>(null)
@@ -166,16 +164,16 @@ export default function Score() {
     () => [
       { accessorKey: 'tender_id', header: t('field.tender_id'), cell: ({ getValue }) => <span className="font-medium">{getValue<string>()}</span> },
       {
-        accessorKey: 'risk_score',
-        header: t('risk.score'),
+        accessorKey: 'score_during',
+        header: t('uz.phase.during'),
         meta: { align: 'right' },
-        cell: ({ row }) => <ScoreMeter score={row.original.risk_score} level={row.original.risk_level} className="justify-end" />,
+        cell: ({ getValue }) => <span className="tabular font-semibold">{getValue<number>() ?? '—'}</span>,
       },
       {
-        accessorKey: 'risk_level',
-        header: t('risk.level'),
-        sortingFn: (a, b) => (a.original.risk_score ?? -1) - (b.original.risk_score ?? -1),
-        cell: ({ row }) => <RiskBadge level={row.original.risk_level} />,
+        accessorKey: 'score_after',
+        header: t('uz.phase.after'),
+        meta: { align: 'right' },
+        cell: ({ getValue }) => <span className="tabular font-semibold">{getValue<number>() ?? '—'}</span>,
       },
       {
         id: 'reason',
@@ -184,12 +182,12 @@ export default function Score() {
         meta: { className: 'w-1/2 min-w-64' },
         cell: ({ row }) => (
           <span className="line-clamp-2 text-[0.8125rem] whitespace-normal text-muted-foreground">
-            {row.original.top_reasons?.[0] ?? '—'}
+            {dt(row.original.top_reasons?.[0]) ?? '—'}
           </span>
         ),
       },
     ],
-    [t],
+    [t, dt],
   )
 
   const run = () => {
@@ -202,8 +200,9 @@ export default function Score() {
     if (!result) return
     downloadCsv(
       'uzbrias_scores.csv',
-      result.items.map(({ explanation, ...rest }) => {
+      result.items.map(({ explanation, checks, ...rest }) => {
         void explanation
+        void checks
         return rest
       }),
     )
@@ -216,7 +215,6 @@ export default function Score() {
       <PageHeader
         title={t('score.title')}
         tail={t('score.tail')}
-        description={t('score.subtitle')}
         actions={
           <Button variant="secondary" className="h-10 bg-card px-4 hover:bg-tile" onClick={() => downloadCsv('uzbrias_bids_template.csv', TEMPLATE)}>
             {t('score.template')}
@@ -258,15 +256,6 @@ export default function Score() {
               </Button>
             }
           >
-            <div className="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              {LEVELS.filter((l) => l !== 'insufficient_data' || result.by_level[l]).map((l) => (
-                <span key={l} className="inline-flex items-center gap-1.5" style={{ color: riskVar[l] }}>
-                  <RiskGlyph level={l} />
-                  <span className="text-foreground">{t(riskKey[l] as DictKey)}</span>
-                  <span className="tabular font-medium text-foreground">{fmtInt(result.by_level[l] ?? 0, locale)}</span>
-                </span>
-              ))}
-            </div>
             <DataTable
               data={result.items}
               columns={columns}
@@ -285,7 +274,7 @@ export default function Score() {
                       +{fmtNum(e.contribution, 2, locale)}
                     </span>
                     <div className="flex min-w-0 flex-col items-start gap-2">
-                      <p className="text-[0.875rem] leading-relaxed">{e.text_plain ?? e.text}</p>
+                      <p className="text-[0.875rem] leading-relaxed">{dt(e.text_plain ?? e.text)}</p>
                       {e.protocol_url && <ProtocolLink url={e.protocol_url} label={t('common.protocol')} />}
                     </div>
                   </li>

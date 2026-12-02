@@ -24,7 +24,7 @@ export function RiskBadge({ level, className }: { level: RiskLevel | string | nu
   return (
     <span
       className={cn(
-        'inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap',
+        'inline-flex h-6 items-center gap-1.5 rounded px-2 text-xs font-medium whitespace-nowrap',
         pillTone[l],
         className,
       )}

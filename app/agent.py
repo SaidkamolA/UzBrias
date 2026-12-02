@@ -1,50 +1,64 @@
-"""LLM-агент инспектора по реальным закупкам (Shaffof Qurilish, `Uzbek_BRIAS_Data`).
+"""LLM-агент инспектора: вопросы о лотах, фирмах и заказчиках, ответы по таблицам с подтверждением.
 
-Агент — цикл tool use на Anthropic Python SDK. Инструменты — чистый pandas поверх
-``Uzbek_BRIAS_Data/data/processed/`` (STIR и ID — строки), каждый результат несёт ссылки
-``protocol_url``/``source_url``, чтобы модель подтверждала ими каждое число.
+Агент — цикл вызова инструментов (tool use). Модель работает ЛОКАЛЬНО — на этом компьютере, на домашнем
+сервере или на сервере Комитета — через OpenAI-совместимый /v1/chat/completions (Ollama, LM Studio, vLLM,
+llama.cpp). Облачных API нет: данные закупок не покидают локальную сеть. Инструменты — чистый pandas
+поверх таблиц (STIR и ID — строки).
 
-Настройки окружения:
-  ANTHROPIC_API_KEY      ключ API (обязателен для LLM-части; инструменты работают без него)
-  BIDRIG_LLM_MODEL       модель, по умолчанию ``claude-opus-5-5``
-  BIDRIG_LLM_EFFORT      low | medium | high | xhigh | max, по умолчанию ``medium``
-  BIDRIG_LLM_FALLBACK    1 — серверный fallback при отказе модели (по умолчанию), 0 — выключить
-  OPENROUTER_API_KEY     если задан — запросы идут через OpenRouter (Anthropic-совместимый /api/v1/messages),
-                         модель по умолчанию ``deepseek/deepseek-v4.1-flash`` (BIDRIG_LLM_MODEL — любая модель OpenRouter); можно положить в .env (в .gitignore)
-  BIDRIG_REAL_DATA       папка с таблицами (по умолчанию Uzbek_BRIAS_Data/data/processed)
-  BIDRIG_RISK_ARTIFACTS  папка со скорами риска (по умолчанию artifacts_real)
+Настройки окружения (можно положить в .env в корне, он в .gitignore):
+  BIDRIG_LLM_URL          адрес сервера модели, по умолчанию http://localhost:11434/v1 (Ollama);
+                          LM Studio — http://localhost:1234/v1; домашний сервер — http://192.168.x.x:11434/v1
+  BIDRIG_LLM_MODEL        модель на сервере (например qwen3:8b); по умолчанию — первая, которую он отдаёт
+  BIDRIG_LLM_API_KEY      ключ, если сервер запущен с ним (vLLM --api-key); Ollama и LM Studio без ключа
+  BIDRIG_LLM_ALLOW_REMOTE 1 — разрешить адрес вне локальной сети (только для своего сервера)
+  BIDRIG_LLM_TEMPERATURE, BIDRIG_LLM_MAX_TOKENS, BIDRIG_LLM_TIMEOUT, BIDRIG_LLM_TOOL_CHARS — тонкая настройка
+  BIDRIG_REAL_DATA        папка с таблицами (по умолчанию — те, что пишет пайплайн рядом с баллами)
+  BIDRIG_RISK_ARTIFACTS   папка с баллами (по умолчанию — как у API)
 """
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import math
 import os
+import socket
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator
+from urllib.parse import urlparse
 
+import httpx
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL = "claude-opus-5-5"
 MAX_TURNS = 12
 MAX_ROWS = 50  # ограничение строк в ответе инструмента, чтобы не раздувать контекст
 
 
 class AgentConfigError(RuntimeError):
-    """Агент не может работать: нет ключа API или пакета anthropic."""
+    """Агент не может работать: сервер локальной модели не запущен или адрес не локальный."""
 
 
 # --- данные --------------------------------------------------------------------------------
 
+def _synthetic() -> bool:
+    from app.data import source
+    return source() == "synthetic"
+
+
 def data_dir() -> Path:
-    return Path(os.environ.get("BIDRIG_REAL_DATA", ROOT / "Uzbek_BRIAS_Data" / "data" / "processed"))
+    """synthetic (default): the lot and bid tables the pipeline writes next to the scores (artifacts_synthetic);
+    real: the downloaded tables (data/external/shaffof)."""
+    default = (ROOT / "artifacts_synthetic" if _synthetic()
+               else ROOT / "Uzbek_BRIAS_Data" / "data" / "external" / "shaffof")
+    return Path(os.environ.get("BIDRIG_REAL_DATA", default))
 
 
 def risk_dir() -> Path:
-    return Path(os.environ.get("BIDRIG_RISK_ARTIFACTS", ROOT / "artifacts_real"))
+    from app.data import artifacts_dir
+    return Path(os.environ.get("BIDRIG_RISK_ARTIFACTS", artifacts_dir()))
 
 
 @dataclass
@@ -79,9 +93,22 @@ def store() -> Store:
     read = lambda name: pd.read_csv(d / name, dtype=str, keep_default_na=False, na_values=[""])  # noqa: E731
     tenders = _num(read("tenders.csv"), ["starting_price_uzs", "winning_price_uzs", "portal_bidders"])
     bids = _bool(_num(read("bids.csv"), ["bid_price_uzs"]), ["is_winner", "is_reserve", "is_disqualified"])
-    companies = read("companies.csv")
-    links = _num(read("company_links.csv"), ["joint_tender_count"])
-    features = pd.read_parquet(d / "features.parquet")
+    # Downloaded data (bidrig.sources) has no separate company and link tables: derive them from the bids.
+    companies = (read("companies.csv") if (d / "companies.csv").exists() else
+                 bids.groupby("company_stir", as_index=False).agg(company_name=("company_name", "first")))
+    links = (_num(read("company_links.csv"), ["joint_tender_count"]) if (d / "company_links.csv").exists() else
+             pd.DataFrame(columns=["company_a_stir", "company_b_stir", "link_type", "joint_tender_count"]))
+    features = (pd.read_parquet(d / "features.parquet") if (d / "features.parquet").exists()
+                else pd.DataFrame(columns=["tender_id"]))
+    # Columns of the old snapshot that the downloaded tables do not have: keep the tools working.
+    for col, val in {"protocol_url": None, "cohort": "catalog", "status": None}.items():
+        if col not in tenders:
+            tenders[col] = val
+    if "submitted_date" not in bids and "submitted_at" in bids:
+        bids["submitted_date"] = bids["submitted_at"].str[:10]
+    for col in ("address", "region", "registry_verified"):
+        if col not in companies:
+            companies[col] = None
     names = dict(zip(companies["company_stir"], companies["company_name"]))
     return Store(tenders, bids, companies, links, features, names)
 
@@ -116,8 +143,12 @@ def _norm_tender_id(tid: str) -> str:
     if tid.isdigit():
         s = store()
         hit = s.tenders.loc[s.tenders["lot_number"] == tid, "tender_id"]  # публичный номер лота
+        if not len(hit):  # номер без префикса: MC-293439 или синтетический SYN-001436
+            hit = s.tenders.loc[s.tenders["tender_id"].str.split("-").str[-1] == tid, "tender_id"]
         return hit.iloc[0] if len(hit) else f"MC-{tid}"
-    return tid if tid.startswith("MC-") else f"MC-{tid.removeprefix('MC')}"
+    if tid.startswith(("MC-", "SYN-")):
+        return tid
+    return f"MC-{tid.removeprefix('MC')}"
 
 
 def _company_label(stir: str | None) -> dict:
@@ -361,7 +392,9 @@ def get_risk(tender_id: str | None = None, stirs: list[str] | None = None, group
                 "message": f"Скор риска пока недоступен: артефакты {d.name}/ ещё не построены. "
                            "Отвечай по фактам из таблиц."}
     out: dict[str, Any] = {"available": True, "artifacts": d.name,
-                           "note": "Скор — приоритет для проверки, не доказательство сговора."}
+                           "note": ("Два отдельных балла 0–100: score_during — во время тендера (14 проверок), "
+                                    "score_after — после тендера (4 проверки). Уровней нет. "
+                                    "Балл — приоритет для проверки, не доказательство сговора.")}
     if tender_id:
         tid = _norm_tender_id(tender_id)
         if ts_path.exists():
@@ -371,8 +404,15 @@ def get_risk(tender_id: str | None = None, stirs: list[str] | None = None, group
                 out["tender"] = {"tender_id": tid, "message": "Лот отсутствует в tender_scores.csv"}
             else:
                 r = _clean(row.iloc[0].to_dict())
-                out["tender"] = {k: r.get(k) for k in ("tender_id", "risk_score", "risk_level", "protocol_url",
-                                                       "source_url")}
+                out["tender"] = {k: r.get(k) for k in ("tender_id", "score_during", "score_after", "checks_during",
+                                                       "checks_after", "protocol_url", "source_url")}
+                for k in ("checks_during", "checks_after"):   # пусто = проверки посчитаны, ни одна не сработала
+                    if not out["tender"][k]:
+                        out["tender"][k] = "ни одна проверка не сработала"
+                checks_path = d / "checks.json"
+                if checks_path.exists():
+                    rows = json.loads(checks_path.read_text(encoding="utf-8")).get(tid, [])
+                    out["tender"]["not_computed"] = [c["id"] for c in rows if c.get("status") == "na"]
                 out["tender"]["top_reasons"] = _risk_reasons(r.get("top_reasons"))
         exp_path = d / "explanations.json"
         if exp_path.exists():
@@ -397,7 +437,7 @@ TOOLS: list[dict] = [
         "description": "Карточка лота из tenders.csv (заказчик, регион, стартовая цена, победитель, покрытие данных, "
                        "protocol_url/source_url), все заявки из bids.csv с названиями компаний и скидкой от стартовой "
                        "цены, признаки из features.parquet. data_notes перечисляет пропуски данных. "
-                       "Принимает tender_id вида MC-293439, число 293439 или публичный lot_number.",
+                       "Принимает tender_id вида SYN-001335 (синтетический набор) или MC-293439 (открытые данные), номер без префикса или lot_number.",
         "input_schema": {"type": "object", "properties": {"tender_id": _STR}, "required": ["tender_id"]},
     },
     {
@@ -461,13 +501,46 @@ TOOL_FUNCS = {
 }
 
 
+@lru_cache(maxsize=1)
+def _aliases() -> tuple[dict, dict, dict]:
+    """Public demo: firm tax ID -> pseudonym, and back (the model may ask about F-XXXXXX)."""
+    from bidrig import privacy
+    key = privacy._key()
+    firms = {str(x) for x in store().bids["company_stir"].dropna()}
+    fwd = {f: privacy.pseudonym(f, key) for f in firms}
+    names = {str(n): str(sid) for sid, n in store().names.items() if isinstance(n, str) and len(n) > 3}
+    return fwd, {v: k for k, v in fwd.items()}, names
+
+
+def _mask(result: dict) -> dict:
+    from bidrig import privacy
+    fwd, _, names = _aliases()
+    text = json.dumps(result, ensure_ascii=False, default=str)
+    for name in sorted(names, key=len, reverse=True):          # names first, longest first
+        text = text.replace(json.dumps(name, ensure_ascii=False)[1:-1], fwd.get(names[name], names[name]))
+    for stir, alias in fwd.items():
+        text = text.replace(stir, alias)
+    return json.loads(text)
+
+
+def _unmask(args: dict) -> dict:
+    _, back, _ = _aliases()
+    text = json.dumps(args, ensure_ascii=False)
+    for alias, stir in back.items():
+        text = text.replace(alias, stir)
+    return json.loads(text)
+
+
 def run_tool(name: str, args: dict) -> dict:
+    from bidrig import privacy
     fn = TOOL_FUNCS.get(name)
     if fn is None:
         return {"error": f"Неизвестный инструмент {name}"}
     if not isinstance(args, dict):
         return {"error": "Аргументы должны быть объектом"}
     try:
+        if privacy.enabled():  # public demo: the agent never sees or says real firm names and tax IDs
+            return _mask(fn(**_unmask(args)))
         return fn(**args)
     except TypeError as e:
         return {"error": f"Неверные аргументы: {e}"}
@@ -503,30 +576,35 @@ def summarize_tool(name: str, result: dict) -> str:
 
 # --- системный промпт ----------------------------------------------------------------------
 
+SYNTHETIC_NOTE = ("- СЕЙЧАС ПОДКЛЮЧЁН СИНТЕТИЧЕСКИЙ ДЕМО-НАБОР (data/synthetic): все фирмы, лица и лоты выдуманы "
+                  "(лоты SYN-…, STIR 9…), ссылок на площадку нет. В каждом ответе прямо говори, что данные "
+                  "синтетические. На этом наборе считаются все 18 проверок.\n")
+
+
+def system_prompt() -> str:
+    return SYSTEM_PROMPT.replace("{dataset_note}", SYNTHETIC_NOTE if _synthetic() else "")
+
+
 SYSTEM_PROMPT = """\
 Ты — помощник инспектора Комитета по развитию конкуренции и защите прав потребителей Республики Узбекистан. \
 Помогаешь выбрать государственные строительные закупки (площадка Shaffof Qurilish, tender.mc.uz) для проверки \
 на возможный сговор участников торгов (bid rigging). Решение о проверке принимает инспектор.
 
 Данные, к которым у тебя есть доступ через инструменты:
-- tenders.csv — 5 448 карточек лотов. Полные заявки есть только у 120 дорожных лотов 2026 года \
-(cohort=catalog_2026, bid_coverage=complete) и у одного проверочного лота 2024 года (MC-84311). \
-У остальных bid_coverage=no_result_snapshot: в архиве нет заявок, цен участников и победителя, \
-хотя portal_bidders (число участников по данным площадки) может быть известно.
-- bids.csv — 871 заявка; companies.csv — 104 компании (регион/адрес из публичных каталогов, \
-в госреестре не подтверждены); company_links.csv — пары совместного участия (co_bid); features.parquet — признаки лота.
-- Скоры риска модели — через get_risk; если он сообщает, что скор недоступен, так и скажи.
+- tenders.csv — лоты строительной площадки, скачанные из открытого API (bidrig.sources); у каждого лота \nполный список участников (bids.csv) с ценами и временем подачи заявок.
+- Каждый лот имеет два отдельных балла 0–100 (get_risk): во время тендера (14 проверок) и после тендера \n(4 проверки). Уровней нет: чем выше балл, тем раньше лот проверяется. Если скор недоступен, так и скажи.
 - Меток подтверждённого сговора по Узбекистану нет.
-
+{dataset_note}
 Как отвечать:
 1. Отвечай на языке вопроса: по-русски на русский, по-узбекски (латиница) на узбекский.
 2. Каждое число (цены, количество лотов, победы) бери только из результатов инструментов и подтверждай: \
-назови tender_id/STIR строк, на которые опираешься, и дай ссылку protocol_url (а если её нет — source_url). \
+назови tender_id/STIR строк, на которые опираешься, и дай ссылку protocol_url (а если её нет — source_url; \
+у синтетических лотов ссылок нет, тогда достаточно tender_id/STIR). \
 Не выдумывай и не округляй факты; суммы пиши полностью в сумах, например 7 790 000 сум.
 3. Если данных нет (лот без снимка результатов, пустой регион, нет протокола, скор недоступен) — прямо скажи, \
 чего именно нет и что это значит для вывода. Не заполняй пропуски догадками.
 4. Скидка около 5% от стартовой цены — законный предел скидки (постановление № 46, прил. 2: 5/10/15/20% \
-в зависимости от суммы). Она встречается в 115 из 120 полных лотов и сама по себе не является сигналом. \
+в зависимости от суммы). На реальных лотах tender.mc.uz она встречается почти всегда и сама по себе не является сигналом. \
 Одинаковая цена на пределе — тоже не самостоятельный сигнал.
 5. Сигналы, на которые стоит обращать внимание: повтор одного и того же состава участников у того же заказчика; \
 один и тот же победитель или чередование побед внутри группы; «прикрывающая» ставка ровно на стартовой цене; \
@@ -567,9 +645,16 @@ def explain_prompt(tender_id: str, lang: str = "ru") -> str:
 
 
 # --- клиент и цикл агента ------------------------------------------------------------------
+#
+# Модель работает ЛОКАЛЬНО: на этом компьютере, на домашнем сервере или на сервере Комитета.
+# Протокол — OpenAI-совместимый /v1/chat/completions с инструментами: его понимают Ollama, LM Studio,
+# vLLM и llama.cpp server. Облачных API в коде нет; адрес вне локальной сети отклоняется (см. _check_url).
 
-OPENROUTER_BASE_URL = "https://openrouter.ai/api"
-OPENROUTER_DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
+DEFAULT_LLM_URL = "http://localhost:11434/v1"   # Ollama; LM Studio — http://localhost:1234/v1
+
+
+class LLMError(RuntimeError):
+    """Локальный сервер модели вернул ошибку."""
 
 
 def _load_dotenv() -> None:
@@ -587,60 +672,77 @@ def _load_dotenv() -> None:
 _load_dotenv()
 
 
-def use_openrouter() -> bool:
-    return bool(os.environ.get("OPENROUTER_API_KEY"))
+def llm_url() -> str:
+    return os.environ.get("BIDRIG_LLM_URL", DEFAULT_LLM_URL).rstrip("/")
+
+
+def _headers() -> dict:
+    key = os.environ.get("BIDRIG_LLM_API_KEY")   # vLLM / llama.cpp с --api-key; Ollama и LM Studio без ключа
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
+def _is_local(url: str) -> bool:
+    """localhost, 127.x, 10.x, 172.16–31.x, 192.168.x, *.local и VPN-адреса 100.64/10 (Tailscale)."""
+    host = urlparse(url).hostname or ""
+    if host == "localhost" or host.endswith(".local"):
+        return True
+    try:
+        addrs = {i[4][0] for i in socket.getaddrinfo(host, None)}
+    except OSError:
+        return False
+    cgnat = ipaddress.ip_network("100.64.0.0/10")
+    return bool(addrs) and all(
+        (ip := ipaddress.ip_address(a.split("%")[0])).is_private or ip.is_loopback or ip in cgnat for a in addrs)
+
+
+def _check_url() -> None:
+    if os.environ.get("BIDRIG_LLM_ALLOW_REMOTE") == "1":
+        return
+    if not _is_local(llm_url()):
+        raise AgentConfigError(
+            f"BIDRIG_LLM_URL={llm_url()} — это не локальная сеть. Данные закупок не должны уходить наружу: "
+            "запустите модель на своём сервере (Ollama, LM Studio, vLLM). Если сервер ваш, но с публичным адресом, "
+            "подключитесь через VPN или задайте BIDRIG_LLM_ALLOW_REMOTE=1.")
+
+
+@lru_cache(maxsize=4)
+def _server_models(url: str) -> tuple[str, ...]:
+    r = httpx.get(f"{url}/models", headers=_headers(), timeout=5)
+    r.raise_for_status()
+    return tuple(m["id"] for m in r.json().get("data", []))
 
 
 def model_name() -> str:
-    return os.environ.get("BIDRIG_LLM_MODEL") or (OPENROUTER_DEFAULT_MODEL if use_openrouter() else DEFAULT_MODEL)
+    """BIDRIG_LLM_MODEL, иначе первая языковая модель, которую отдаёт сервер."""
+    name = os.environ.get("BIDRIG_LLM_MODEL")
+    if name:
+        return name
+    try:
+        ids = [m for m in _server_models(llm_url()) if "embed" not in m.lower()]
+    except Exception:  # noqa: BLE001
+        ids = []
+    return ids[0] if ids else "local-model"
 
 
 def ensure_ready() -> None:
-    """Проверяет ключ и SDK до запуска цикла (для понятной ошибки в API/CLI)."""
-    _client()
-
-
-def _has_credentials() -> bool:
-    """SDK сам находит доступ: ключ, OAuth-токен или профиль `ant auth login` (~/.config/anthropic)."""
-    if any(os.environ.get(k) for k in ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
-                                       "ANTHROPIC_PROFILE")):
-        return True
-    cfg = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "anthropic"
-    return cfg.is_dir() and any(cfg.iterdir())
-
-
-def _client():
-    if not _has_credentials():
-        raise AgentConfigError(
-            "Нет доступа к Claude API: выполните `ant auth login` (OAuth-вход, SDK подхватит профиль сам) "
-            "или задайте ANTHROPIC_API_KEY / OPENROUTER_API_KEY (в окружении или в .env; ключи не коммитятся).")
+    """Проверяет до запуска цикла, что сервер модели локальный и отвечает (понятная ошибка в API/CLI)."""
+    _check_url()
+    _server_models.cache_clear()
     try:
-        import anthropic
-    except ImportError as e:
-        raise AgentConfigError("Пакет anthropic не установлен: pip install anthropic") from e
-    if use_openrouter():  # OpenRouter принимает Anthropic Messages API: тот же SDK, другой адрес и Bearer-токен
-        return anthropic.Anthropic(base_url=os.environ.get("OPENROUTER_BASE_URL", OPENROUTER_BASE_URL),
-                                   auth_token=os.environ["OPENROUTER_API_KEY"], api_key=None)
-    return anthropic.Anthropic()
+        ids = _server_models(llm_url())
+    except Exception as e:  # noqa: BLE001
+        raise AgentConfigError(
+            f"Локальная модель не отвечает по адресу {llm_url()}. Запустите сервер модели: "
+            "`ollama serve` (и `ollama pull qwen3:8b`) или LM Studio → Developer → Start server "
+            "(тогда BIDRIG_LLM_URL=http://localhost:1234/v1).") from e
+    want = os.environ.get("BIDRIG_LLM_MODEL")
+    if want and ids and want not in ids:
+        raise AgentConfigError(f"На сервере {llm_url()} нет модели {want}. Есть: {', '.join(ids)}")
 
 
-def _request_params(messages: list) -> dict:
-    tools = [dict(t) for t in TOOLS]
-    params: dict[str, Any] = {
-        "model": model_name(),
-        "max_tokens": 16000,
-        "system": [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-        "tools": tools,
-        "messages": messages,
-        # автокэш последнего блока истории: в цикле инструментов префикс растёт и переиспользуется
-        "cache_control": {"type": "ephemeral"},
-        "output_config": {"effort": os.environ.get("BIDRIG_LLM_EFFORT", "medium")},
-    }
-    # серверный fallback — бета Anthropic API; OpenRouter его не поддерживает
-    if os.environ.get("BIDRIG_LLM_FALLBACK", "1") != "0" and not use_openrouter():
-        params["betas"] = ["server-side-fallback-2026-07-01"]
-        params["fallbacks"] = "default"
-    return params
+def _tools_openai() -> list[dict]:
+    return [{"type": "function", "function": {"name": t["name"], "description": t["description"],
+                                              "parameters": t["input_schema"]}} for t in TOOLS]
 
 
 def _to_api_messages(messages: list[dict]) -> list[dict]:
@@ -661,6 +763,71 @@ def _collect_sources(result: dict, sources: list[str]) -> None:
             sources.append(u)
 
 
+class _HideThinking:
+    """Убирает из потока рассуждения <think>…</think> (Qwen, DeepSeek-R1 и др.)."""
+
+    def __init__(self):
+        self.inside, self.buf = False, ""
+
+    def feed(self, s: str) -> str:
+        self.buf += s
+        out = ""
+        while self.buf:
+            tag = "</think>" if self.inside else "<think>"
+            i = self.buf.find(tag)
+            if i >= 0:
+                if not self.inside:
+                    out += self.buf[:i]
+                self.buf, self.inside = self.buf[i + len(tag):], not self.inside
+                continue
+            keep = next((k for k in range(len(tag) - 1, 0, -1) if self.buf.endswith(tag[:k])), 0)
+            if not self.inside:
+                out += self.buf[:len(self.buf) - keep]
+            self.buf = self.buf[len(self.buf) - keep:]
+            break
+        return out
+
+
+def _stream_turn(history: list[dict]) -> Iterator[dict]:
+    """Один ход модели. События: {"text"} по мере генерации и в конце {"final": text, tool_calls, finish, usage}."""
+    payload = {"model": model_name(), "messages": history, "tools": _tools_openai(), "stream": True,
+               "temperature": float(os.environ.get("BIDRIG_LLM_TEMPERATURE", "0.2")),
+               "max_tokens": int(os.environ.get("BIDRIG_LLM_MAX_TOKENS", "4096")),
+               "stream_options": {"include_usage": True}}
+    text, calls, finish, usage = [], {}, None, {}
+    hide = _HideThinking()
+    timeout = httpx.Timeout(float(os.environ.get("BIDRIG_LLM_TIMEOUT", "600")), connect=10)
+    with httpx.stream("POST", f"{llm_url()}/chat/completions", json=payload, headers=_headers(),
+                      timeout=timeout) as r:
+        if r.status_code >= 400:
+            r.read()
+            raise LLMError(f"Сервер модели ответил {r.status_code}: {r.text[:300]}")
+        for line in r.iter_lines():
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            chunk = json.loads(data)
+            if chunk.get("usage"):
+                usage = chunk["usage"]
+            for ch in chunk.get("choices") or []:
+                d = ch.get("delta") or {}
+                if d.get("content"):
+                    visible = hide.feed(d["content"])
+                    if visible:
+                        text.append(visible)
+                        yield {"text": visible}
+                for tc in d.get("tool_calls") or []:
+                    c = calls.setdefault(tc.get("index", len(calls)), {"id": None, "name": "", "args": ""})
+                    c["id"] = tc.get("id") or c["id"]
+                    fn = tc.get("function") or {}
+                    c["name"] += fn.get("name") or ""
+                    c["args"] += fn.get("arguments") or ""
+                finish = ch.get("finish_reason") or finish
+    yield {"final": "".join(text), "tool_calls": [calls[k] for k in sorted(calls)], "finish": finish, "usage": usage}
+
+
 def chat_stream(messages: list[dict]) -> Iterator[dict]:
     """Цикл агента с потоковой выдачей событий.
 
@@ -668,47 +835,50 @@ def chat_stream(messages: list[dict]) -> Iterator[dict]:
     ``{"type": "tool_call", "name", "input", "summary"}`` — выполнен инструмент;
     ``{"type": "done", "answer", "tool_calls", "sources", "usage"}`` — итог.
     """
-    client = _client()
-    history = _to_api_messages(messages)
+    ensure_ready()
+    history = [{"role": "system", "content": system_prompt()}, *_to_api_messages(messages)]
     tool_calls: list[dict] = []
     sources: list[str] = []
     usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
     answer_parts: list[str] = []
     notice = ""
+    limit = int(os.environ.get("BIDRIG_LLM_TOOL_CHARS", "12000"))   # у локальных моделей контекст меньше
     for _ in range(MAX_TURNS):
-        with client.beta.messages.stream(**_request_params(history)) as stream:
-            for event in stream:
-                if event.type == "text":
-                    yield {"type": "text", "text": event.text}
-            response = stream.get_final_message()
-        for k in usage:
-            usage[k] += getattr(response.usage, k, 0) or 0
-        text = "".join(b.text for b in response.content if b.type == "text")
-        if text:
+        final: dict = {}
+        for ev in _stream_turn(history):
+            if "text" in ev:
+                yield {"type": "text", "text": ev["text"]}
+            else:
+                final = ev
+        usage["input_tokens"] += final["usage"].get("prompt_tokens", 0) or 0
+        usage["output_tokens"] += final["usage"].get("completion_tokens", 0) or 0
+        text = final["final"]
+        if text.strip():
             answer_parts.append(text)
-        if response.stop_reason == "pause_turn":
-            history.append({"role": "assistant", "content": response.content})
-            continue
-        if response.stop_reason == "refusal":
-            notice = "[Модель отказалась отвечать на этот запрос.]"
+        calls = [c for c in final["tool_calls"] if c["name"]]
+        if not calls:
+            if final["finish"] == "length":
+                notice = "[Ответ обрезан по лимиту токенов.]"
             break
-        tool_uses = [b for b in response.content if b.type == "tool_use"]
-        if not tool_uses:
-            break
-        if response.stop_reason == "max_tokens":
-            notice = "[Ответ обрезан по лимиту токенов.]"
-            break
-        history.append({"role": "assistant", "content": response.content})
-        results = []
-        for b in tool_uses:
-            res = _clean(run_tool(b.name, b.input))
+        ids = [c["id"] or f"call_{len(tool_calls) + i}" for i, c in enumerate(calls)]
+        history.append({"role": "assistant", "content": text or None, "tool_calls": [
+            {"id": i, "type": "function", "function": {"name": c["name"], "arguments": c["args"] or "{}"}}
+            for i, c in zip(ids, calls)]})
+        for call_id, c in zip(ids, calls):
+            try:
+                args = json.loads(c["args"] or "{}")
+            except json.JSONDecodeError:
+                args, res = {}, {"error": f"Аргументы не JSON: {c['args'][:200]}"}
+            else:
+                res = _clean(run_tool(c["name"], args if isinstance(args, dict) else {}))
             _collect_sources(res, sources)
-            call = {"name": b.name, "input": b.input, "summary": summarize_tool(b.name, res)}
+            call = {"name": c["name"], "input": args, "summary": summarize_tool(c["name"], res)}
             tool_calls.append(call)
             yield {"type": "tool_call", **call}
-            results.append({"type": "tool_result", "tool_use_id": b.id, "is_error": "error" in res,
-                            "content": json.dumps(res, ensure_ascii=False, default=str)})
-        history.append({"role": "user", "content": results})
+            body = json.dumps(res, ensure_ascii=False, default=str)
+            if len(body) > limit:
+                body = body[:limit] + " …[обрезано: уточните запрос]"
+            history.append({"role": "tool", "tool_call_id": call_id, "content": body})
         if text:
             yield {"type": "text", "text": "\n\n"}
     else:

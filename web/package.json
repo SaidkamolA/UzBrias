@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "dev:mocks": "VITE_USE_MOCKS=1 vite"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/onest": "^5.3.1",

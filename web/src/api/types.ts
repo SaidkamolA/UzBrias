@@ -14,7 +14,7 @@ export interface Health {
   n_tenders: number
   n_companies: number
   n_groups: number
-  source?: 'real' | 'synth' | null
+  source?: 'real' | 'synthetic' | 'synth' | null
   n_scored?: number | null
 }
 
@@ -53,8 +53,52 @@ export interface Coverage {
   coverage_table?: { metric: string; value: string }[]
 }
 
+/** Ставка в списке лотов (для проверок C2, C5 UzBrias Score). */
+export interface LotBid {
+  company_id: string
+  price: number
+  winner?: boolean
+}
+
+/**
+ * Необязательные поля лота для проверок UzBrias Score, которых пока нет в данных.
+ * Когда API начнёт их отдавать, соответствующие проверки включатся без изменений интерфейса.
+ */
+export interface ScoreExtras {
+  /** A2: дней от несостоявшейся процедуры с тем же предметом до присуждения */
+  prior_failed_days?: number | null
+  /** A3: срок подачи заявок, дней, и законный минимум для этой процедуры */
+  submission_days?: number | null
+  legal_min_days?: number | null
+  /** A4: ИИ нашёл требования, подогнанные под одну фирму */
+  spec_tailored?: boolean | null
+  /** A5, B1: вес технической оценки и цены, 0..1 */
+  tech_weight?: number | null
+  price_weight?: number | null
+  /** A6: закупка раздроблена, чтобы остаться ниже порога */
+  split_purchase?: boolean | null
+  /** B3: изменение цены после подписания договора, доля (0,12 = +12%) */
+  contract_price_change?: number | null
+  /** B4: рыночная медиана цены для такого предмета, сум */
+  market_median_price_uzs?: number | null
+  /** C1, C2, C4: связи участников лота из реестров */
+  shared_owner?: boolean | null
+  shared_contact?: boolean | null
+  loser_is_subcontractor?: boolean | null
+  /** D1–D4, D6: сведения о победителе */
+  winner_charter_capital_uzs?: number | null
+  activity_unrelated?: boolean | null
+  winner_dishonest_register?: boolean | null
+  winner_tax_risk?: boolean | null
+  commission_conflict?: boolean | null
+}
+
 /** Строка из GET /tenders */
-export interface TenderShort {
+export interface TenderShort extends ScoreExtras {
+  /** Предел скидки (цена на законном пределе), сум */
+  floor_price_uzs?: number | null
+  /** Допущенные ставки лота (только для лотов с полной книгой заявок) */
+  bids?: LotBid[]
   tender_id: string
   lot_number?: string | null
   title?: string | null
@@ -83,6 +127,29 @@ export interface TenderShort {
   risk_score: number | null
   risk_level: RiskLevel
   top_reasons: string[]
+  /** Балл 1 — во время тендера (0..100, 14 проверок) и балл 2 — после тендера (0..100, 4 проверки) */
+  score_during?: number | null
+  score_after?: number | null
+  /** Сработавшие проверки «ID:баллы;…» */
+  checks_during?: string | null
+  checks_after?: string | null
+  computed_during?: number | null
+  computed_after?: number | null
+}
+
+/** Проверка лота, как её вернул backend (bidrig/rules.py) */
+export interface ApiCheck {
+  id: string
+  phase: 'during' | 'after'
+  status: 'fired' | 'clear' | 'na'
+  points: number
+  max: number
+  title_uz: string
+  title_ru: string
+  law: string
+  source: string
+  reason?: string | null
+  why?: string | null
 }
 
 export interface TenderList {
@@ -169,6 +236,9 @@ export interface TenderDetail {
   winner_name?: string | null
   group?: GroupSummary | null
   insufficient_data?: boolean
+  score_during?: number | null
+  score_after?: number | null
+  checks?: ApiCheck[]
 }
 
 /** Совместный лот группы */
@@ -262,6 +332,9 @@ export interface CompanyShort {
   company_id: string
   name?: string | null
   region?: string | null
+  address?: string | null
+  address_normalized?: string | null
+  registration_date?: string | null
   risk_score?: number | null
   n_bids?: number | null
   n_wins?: number | null
@@ -348,6 +421,8 @@ export interface Metrics {
 /** POST /score */
 export interface ScoredTender extends Record<string, unknown> {
   tender_id: string
+  score_during?: number | null
+  score_after?: number | null
   risk_score: number | null
   risk_level: RiskLevel
   top_reasons: string[]

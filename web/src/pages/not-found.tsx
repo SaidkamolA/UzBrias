@@ -9,7 +9,7 @@ export default function NotFound() {
   const { t } = useI18n()
   return (
     <Page>
-      <section className="rounded-xl bg-card">
+      <section className="rounded-lg border bg-card">
       <EmptyState
         className="py-24"
         icon={<Compass className="size-7" strokeWidth={1.5} />}

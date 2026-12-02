@@ -8,7 +8,8 @@ import { GroupGraphView } from '@/components/app/group-graph'
 import { BigNumber } from '@/components/app/kpi'
 import { ProtocolLink } from '@/components/app/links'
 import { Page, PageHeader, Panel } from '@/components/app/page'
-import { ScoreMeter } from '@/components/app/risk'
+import { useUzScores } from '@/api/use-uzscore'
+import { UzPair } from '@/components/app/uzscore'
 import { Segmented } from '@/components/app/segmented'
 import { ChartSkeleton, EmptyState, ErrorState, TableSkeleton } from '@/components/app/states'
 import { ColumnChart, Legend, RadarChart } from '@/components/app/viz'
@@ -73,7 +74,6 @@ export default function Groups() {
       <PageHeader
         title={t('groups.title')}
         tail={t('groups.tail')}
-        description={t('groups.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <Segmented<TypeFilter>
@@ -103,7 +103,7 @@ export default function Groups() {
       ) : (
         <>
           <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
-            <Panel title={t('groups.graph')} description={t('groups.graph_desc')} className="xl:col-span-2">
+            <Panel title={t('groups.graph')} className="xl:col-span-2">
               {graph.data ? (
                 <>
                   <GroupGraphView
@@ -112,7 +112,6 @@ export default function Groups() {
                     onSelect={(g) => g && set({ g })}
                     edgeTip={(a, b, n) => t('groups.edge_tip', { a, b, n })}
                   />
-                  <p className="mt-3 text-xs text-muted-foreground">{t('groups.graph_hint')}</p>
                 </>
               ) : graph.isError ? (
                 <ErrorState error={graph.error} onRetry={() => graph.refetch()} />
@@ -122,7 +121,7 @@ export default function Groups() {
             </Panel>
             <Panel
               title={t('groups.list')}
-              action={<span className="num-display text-[1.5rem] text-muted-foreground">{fmtInt(list.length, locale)}</span>}
+              action={<span className="tabular rounded border bg-tile px-2 py-0.5 text-xs font-medium text-muted-foreground">{fmtInt(list.length, locale)}</span>}
               contentClassName="min-h-0"
             >
               {!groups.data ? (
@@ -139,7 +138,7 @@ export default function Groups() {
                           aria-pressed={on}
                           className={cn(
                             'flex w-full flex-col gap-1.5 rounded-lg px-3.5 py-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40',
-                            on ? 'bg-foreground text-background' : 'hover:bg-tile',
+                            on ? 'bg-accent text-accent-foreground shadow-[inset_3px_0_0_var(--primary)]' : 'hover:bg-tile',
                           )}
                         >
                           <span className="flex items-center gap-2">
@@ -176,7 +175,7 @@ export default function Groups() {
 }
 
 function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup; all: CartelGroup[] }) {
-  const { t, tx, locale } = useI18n()
+  const { t, tx, locale, dt } = useI18n()
   const navigate = useNavigate()
   const one = useGroup(fromList ? undefined : id)
   const g = fromList ?? one.data
@@ -211,6 +210,7 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
     return rows
   }, [g, t])
 
+  const uz = useUzScores()
   const columns = useMemo<ColumnDef<SharedTender & { roles: ReturnType<typeof rolesFor> }>[]>(
     () => [
       {
@@ -222,7 +222,7 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
             <Link to={`/tenders/${row.original.tender_id}`} onClick={(e) => e.stopPropagation()} className="w-fit font-medium hover:text-primary hover:underline">
               {row.original.tender_id}
             </Link>
-            <span className="line-clamp-1 text-[0.8125rem] whitespace-normal text-muted-foreground">{row.original.title ?? '—'}</span>
+            <span className="line-clamp-1 text-[0.8125rem] whitespace-normal text-muted-foreground">{dt(row.original.title) ?? '—'}</span>
           </div>
         ),
       },
@@ -284,11 +284,13 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
         ),
       },
       {
-        accessorKey: 'risk_score',
-        header: t('risk.score'),
-        meta: { align: 'right' },
-        sortingFn: (a, b) => (a.original.risk_score ?? -1) - (b.original.risk_score ?? -1),
-        cell: ({ row }) => <ScoreMeter score={row.original.risk_score} level={row.original.risk_level} className="justify-end" />,
+        id: 'uz_score',
+        accessorFn: (r) => uz.data?.scores.get(String(r.tender_id))?.total ?? -1,
+        header: t('uz.score'),
+        cell: ({ row }) => {
+          const s = uz.data?.scores.get(String(row.original.tender_id))
+          return <UzPair score={s} />
+        },
       },
       {
         id: 'protocol',
@@ -297,7 +299,7 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
         cell: ({ row }) => <ProtocolLink url={row.original.protocol_url} />,
       },
     ],
-    [t, locale, members.isPending],
+    [t, locale, dt, members.isPending, uz.data],
   )
 
   if (!g) {
@@ -318,7 +320,7 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
           title={
             <span className="flex items-center gap-2">
               {g.group_id}
-              <span className="rounded-full bg-tile px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              <span className="rounded border bg-tile px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                 {g.type === 'triple' ? t('groups.triple') : t('groups.pair')}
                 {g.rank ? ` · ${t('groups.rank', { n: g.rank })}` : ''}
               </span>
@@ -329,11 +331,11 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
             <div className="flex items-end justify-between gap-4">
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-muted-foreground">{t('groups.score')}</span>
-                <BigNumber value={fmtNum(g.score, 2, locale)} tail="/1" className="text-[3rem]" />
+                <BigNumber value={fmtNum(g.score, 2, locale)} tail="/ 1" className="text-[2.25rem]" />
               </div>
               <div className="flex flex-col items-end gap-1">
                 <span className="text-xs text-muted-foreground">{t('groups.shared')}</span>
-                <span className="num-display text-[2rem]">{fmtInt(g.n_shared_tenders, locale)}</span>
+                <span className="num-display text-[1.75rem]">{fmtInt(g.n_shared_tenders, locale)}</span>
               </div>
             </div>
             <ul className="flex flex-col gap-2">
@@ -352,7 +354,7 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
                 {(g.evidence_plain ?? g.evidence).map((e, i) => (
                   <li key={i} className="flex gap-2.5 text-[0.875rem] leading-relaxed">
                     <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                    {e}
+                    {dt(e)}
                   </li>
                 ))}
               </ul>
@@ -360,7 +362,7 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
           </div>
         </Panel>
 
-        <Panel title={t('groups.profile')} description={t('groups.profile_desc')}>
+        <Panel title={t('groups.profile')}>
           <RadarChart
             label={t('groups.profile')}
             axes={RADAR_KEYS.map((k) => ({ key: k, label: tx(`comp.${k}`, k) }))}
@@ -380,14 +382,13 @@ function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup
           />
         </Panel>
 
-        <Panel title={t('groups.rotation')} description={t('groups.rotation_desc')} className="lg:col-span-2 xl:col-span-1">
-          <ColumnChart ariaLabel={t('groups.rotation')} height={320} hatch data={wins} format={(v) => fmtInt(v, locale)} />
+        <Panel title={t('groups.rotation')} className="lg:col-span-2 xl:col-span-1">
+          <ColumnChart ariaLabel={t('groups.rotation')} height={280} data={wins} format={(v) => fmtInt(v, locale)} />
         </Panel>
       </section>
 
       <Panel
         title={t('groups.lots')}
-        description={t('groups.lots_desc')}
         action={<Switch checked={flagged} onChange={setFlagged} label={t('groups.only_flagged')} className="bg-tile" />}
       >
         <DataTable data={lots} columns={columns} pageSize={20} onRowClick={(r) => navigate(`/tenders/${r.tender_id}`)} />

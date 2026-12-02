@@ -10,7 +10,7 @@ const Groups = lazy(() => import('@/pages/groups'))
 const Companies = lazy(() => import('@/pages/companies'))
 const CompanyPage = lazy(() => import('@/pages/company'))
 const Score = lazy(() => import('@/pages/score'))
-const Model = lazy(() => import('@/pages/model'))
+const Methodology = lazy(() => import('@/pages/methodology'))
 const Agent = lazy(() => import('@/pages/agent'))
 const NotFound = lazy(() => import('@/pages/not-found'))
 
@@ -40,7 +40,7 @@ export default function App() {
                 <Route path="companies" element={<Companies />} />
                 <Route path="companies/:id" element={<CompanyPage />} />
                 <Route path="score" element={<Score />} />
-                <Route path="model" element={<Model />} />
+                <Route path="methodology" element={<Methodology />} />
                 <Route path="agent" element={<Agent />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
