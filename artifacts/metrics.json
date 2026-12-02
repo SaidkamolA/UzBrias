@@ -1,0 +1,107 @@
+{
+  "best_model": "gradient_boosting",
+  "selection_metric": "validation average precision",
+  "split": {
+    "train": {
+      "n": 1786,
+      "positives": 395,
+      "prevalence": 0.2211646136618141,
+      "start": "2023-01-05",
+      "end": "2024-08-25"
+    },
+    "validation": {
+      "n": 610,
+      "positives": 137,
+      "prevalence": 0.22459016393442624,
+      "start": "2024-08-26",
+      "end": "2025-03-16"
+    },
+    "test": {
+      "n": 604,
+      "positives": 135,
+      "prevalence": 0.22350993377483444,
+      "start": "2025-03-17",
+      "end": "2025-10-06"
+    }
+  },
+  "validation": {
+    "rule_based": {
+      "roc_auc": 0.8496319501242264,
+      "pr_auc": 0.5947784605589139,
+      "precision_at_50": 0.78,
+      "precision_at_100": 0.65,
+      "f1": 0.6273458445040214,
+      "threshold": 0.3333333333333333
+    },
+    "isolation_forest": {
+      "roc_auc": 0.7446181386089721,
+      "pr_auc": 0.38658505617165934,
+      "precision_at_50": 0.42,
+      "precision_at_100": 0.43,
+      "f1": 0.5139664804469274,
+      "threshold": 0.4385334714428479
+    },
+    "gradient_boosting": {
+      "roc_auc": 0.9467446490023302,
+      "pr_auc": 0.8414483753043485,
+      "precision_at_50": 0.96,
+      "precision_at_100": 0.8,
+      "f1": 0.7514450867052023,
+      "threshold": 0.2747373719006832
+    }
+  },
+  "models": {
+    "rule_based": {
+      "roc_auc": 0.8653715549237938,
+      "pr_auc": 0.6180387418930128,
+      "precision_at_50": 0.76,
+      "precision_at_100": 0.67,
+      "f1": 0.6073298429319371,
+      "threshold": 0.3333333333333333
+    },
+    "isolation_forest": {
+      "roc_auc": 0.7403616836452658,
+      "pr_auc": 0.3806522792733941,
+      "precision_at_50": 0.4,
+      "precision_at_100": 0.4,
+      "f1": 0.4738292011019284,
+      "threshold": 0.4385334714428479
+    },
+    "gradient_boosting": {
+      "roc_auc": 0.9547500592276712,
+      "pr_auc": 0.8650115386273007,
+      "precision_at_50": 0.98,
+      "precision_at_100": 0.81,
+      "f1": 0.729483282674772,
+      "threshold": 0.2747373719006832
+    }
+  },
+  "pr_auc_definition": "average_precision",
+  "precision_at_k_denominator": "min(k, n_test)",
+  "feature_importance": {
+    "max_pair_frequency": 1.1443792578580332,
+    "min_submission_gap_minutes": 0.49596680409702476,
+    "affiliated_share": 0.4832986658984066,
+    "relative_distance": 0.1565285083589603,
+    "winning_price_ratio": 0.09656192712137353,
+    "submission_span_minutes": 0.08316205010521953,
+    "mean_prior_win_rate": 0.04181231998436965,
+    "n_bidders": 0.04036495228351004,
+    "bid_skewness": 0.03987103039694766,
+    "absent_regular_frequency": 0.0230647259442831,
+    "winner_prior_win_rate": 0.021211893550950604,
+    "bid_kurtosis": 0.019045423713953964,
+    "bid_spread": 0.01767554386203195,
+    "first_second_gap": 0.016119227271997733,
+    "shared_director_share": 0.014591500955582972,
+    "shared_address_share": 0.00912822211407392,
+    "shared_phone_share": 0.004275288848965001,
+    "bid_cv": 0.0014195513045822618,
+    "rd_available": 0.0,
+    "price_estimate_available": 0.0,
+    "chronic_loser_share": 0.0,
+    "market_rotation": 0.0
+  },
+  "importance_method": "mean_absolute_TreeSHAP_on_test",
+  "seed": 2026
+}

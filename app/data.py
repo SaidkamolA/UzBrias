@@ -1,0 +1,542 @@
+"""Общий слой доступа к артефактам пайплайна для API и дашборда.
+
+Источник выбирается переменной ``BIDRIG_SOURCE``:
+  real  (по умолчанию) — реальные закупки Shaffof Qurilish: артефакты ``artifacts_real``,
+        исходные таблицы ``Uzbek_BRIAS_Data/data/processed``;
+  synth — синтетика для тестов: ``artifacts`` и ``data``.
+Пути можно переопределить явно:
+  BIDRIG_ARTIFACTS — папка артефактов;
+  BIDRIG_DATA      — папка исходных CSV (ставки, компании, история).
+Относительные пути ищутся сначала от текущей папки, затем от корня репозитория.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _resolve(env: str, default: str) -> Path:
+    p = Path(os.environ.get(env, default)).expanduser()
+    if p.is_absolute() or p.exists():
+        return p
+    return ROOT / p
+
+
+REAL_ROOT = "Uzbek_BRIAS_Data"
+INSUFFICIENT = "insufficient_data"
+URL_RE = r"\s*https?://\S+"
+
+
+def source() -> str:
+    """real (реальные данные, по умолчанию) или synth (синтетика для тестов)."""
+    return "synth" if os.environ.get("BIDRIG_SOURCE", "real").strip().lower() == "synth" else "real"
+
+
+def artifacts_dir() -> Path:
+    return _resolve("BIDRIG_ARTIFACTS", "artifacts_real" if source() == "real" else "artifacts")
+
+
+def data_dir() -> Path:
+    return _resolve("BIDRIG_DATA", f"{REAL_ROOT}/data/processed" if source() == "real" else "data")
+
+
+def evidence_dir() -> Path:
+    return _resolve("BIDRIG_EVIDENCE", f"{REAL_ROOT}/evidence")
+
+
+def _read_csv(path: Path) -> pd.DataFrame | None:
+    if not path.exists():
+        return None
+    return pd.read_csv(path, dtype={c: str for c in ID_COLS})
+
+
+ID_COLS = ["tender_id", "bidder_id", "company_id", "winner_id", "group_id", "cartel_id", "lot_number",
+           "customer_stir", "winner_stir", "company_stir", "company_a_stir", "company_b_stir", "lot_type",
+           "coalition_group_id"]
+
+
+def _read_json(path: Path) -> Any:
+    if not path.exists():
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _normalize_groups(raw: Any) -> list[dict]:
+    if raw is None:
+        return []
+    if isinstance(raw, dict):  # допускаем {group_id: {...}} или {"groups": [...]}
+        raw = raw.get("groups", raw)
+        if isinstance(raw, dict):
+            raw = [{"group_id": k, **v} for k, v in raw.items()]
+    groups = []
+    for g in raw:
+        g = dict(g)
+        g["group_id"] = str(g.get("group_id", ""))
+        g["members"] = [str(m) for m in g.get("members", [])]
+        g.setdefault("score", None)
+        g.setdefault("n_shared_tenders", None)
+        ev = g.get("evidence") or []
+        g["evidence"] = [ev] if isinstance(ev, str) else list(ev)
+        groups.append(g)
+    groups.sort(key=lambda g: -(g["score"] or 0))  # sort стабилен: при равном балле порядок ядра
+    return groups
+
+
+def _normalize_explanations(raw: Any) -> dict[str, list[dict]]:
+    if not raw:
+        return {}
+    if isinstance(raw, list):  # допускаем [{tender_id, items|explanation}]
+        raw = {str(r.get("tender_id")): r.get("items") or r.get("explanation") or [] for r in raw}
+    return {str(k): list(v or []) for k, v in raw.items()}
+
+
+@dataclass
+class Store:
+    path: Path
+    tenders: pd.DataFrame = field(default_factory=pd.DataFrame)
+    companies: pd.DataFrame = field(default_factory=pd.DataFrame)
+    bids: pd.DataFrame | None = None
+    groups: list[dict] = field(default_factory=list)
+    explanations: dict[str, list[dict]] = field(default_factory=dict)
+    metrics: dict = field(default_factory=dict)
+    coverage: dict = field(default_factory=dict)
+    source: str = "synth"
+    ok: bool = False
+
+    @property
+    def is_real(self) -> bool:
+        return self.source == "real"
+
+    @property
+    def scored(self) -> pd.DataFrame:
+        """Тендеры с рассчитанным баллом (без insufficient_data)."""
+        if "risk_score" not in self.tenders:
+            return self.tenders
+        return self.tenders[self.tenders["risk_score"].notna()]
+
+    # --- выборки -------------------------------------------------------------
+    def tender(self, tender_id: str) -> dict | None:
+        row = self.tenders[self.tenders["tender_id"] == str(tender_id)]
+        return None if row.empty else row.iloc[0].to_dict()
+
+    def tender_bids(self, tender_id: str) -> pd.DataFrame:
+        if self.bids is None:
+            return pd.DataFrame()
+        return self.bids[self.bids["tender_id"] == str(tender_id)].sort_values("bid_amount")
+
+    def company(self, company_id: str) -> dict | None:
+        row = self.companies[self.companies["company_id"] == str(company_id)]
+        return None if row.empty else row.iloc[0].to_dict()
+
+    def company_history(self, company_id: str) -> pd.DataFrame:
+        if self.bids is None:
+            return pd.DataFrame()
+        b = self.bids[self.bids["bidder_id"] == str(company_id)]
+        cols = [c for c in ["tender_id", "announce_date", "title", "region", "category", "procuring_entity",
+                            "estimated_price", "risk_score", "risk_level"] if c in self.tenders.columns]
+        cols = [c for c in cols if c == "tender_id" or c not in b.columns]
+        h = b.merge(self.tenders[cols], on="tender_id", how="left")
+        if "announce_date" in h.columns:
+            h = h.sort_values("announce_date")
+        return h
+
+    def group(self, group_id: str) -> dict | None:
+        return next((g for g in self.groups if g["group_id"] == str(group_id)), None)
+
+    def company_groups(self, company_id: str, positive_only: bool = True) -> list[dict]:
+        """Все группы (пары/тройки), куда входит компания, по убыванию балла."""
+        return [g for g in self.groups if str(company_id) in g["members"]
+                and (not positive_only or (g.get("score") or 0) > 0)]
+
+    def shared_tenders(self, group: dict) -> list[dict]:
+        """Совместные лоты группы с названием, заказчиком, победителем и ссылками на протокол/карточку."""
+        items = group.get("shared_tenders")
+        if not items:  # синтетика: восстанавливаем по ставкам
+            gt = self.group_tenders(group["members"], min_members=len(group["members"]))
+            items = [{"tender_id": tid} for tid in gt.get("tender_id", [])]
+        cols = [c for c in ["tender_id", "title", "customer_name", "procuring_entity", "region", "announce_date",
+                            "starting_price_uzs", "estimated_price", "winning_bid", "winner_id", "n_bidders",
+                            "risk_score", "risk_level", "protocol_url", "source_url"] if c in self.tenders.columns]
+        meta = self.tenders[cols].set_index("tender_id")
+        out = []
+        for it in items:
+            row = dict(it)
+            tid = str(row.get("tender_id"))
+            if tid in meta.index:
+                for k, v in meta.loc[tid].to_dict().items():
+                    row.setdefault(k, v)
+            if row.get("winner_id"):
+                row["winner_name"] = self.company_name(row["winner_id"]) if isinstance(row["winner_id"], str) else None
+            out.append(row)
+        return clean(out)
+
+    def company_name(self, company_id: str) -> str:
+        if not hasattr(self, "_names"):
+            self._names = (dict(zip(self.companies["company_id"], self.companies["name"]))
+                           if "name" in self.companies.columns else {})
+        name = self._names.get(str(company_id))
+        return name if isinstance(name, str) and name else str(company_id)
+
+    def co_bidding(self, members: list[str]) -> pd.DataFrame:
+        """Пары участников и число совместных тендеров (только среди members)."""
+        if self.bids is None or not members:
+            return pd.DataFrame(columns=["a", "b", "n"])
+        b = self.bids[self.bids["bidder_id"].isin(members)][["tender_id", "bidder_id"]].drop_duplicates()
+        m = b.merge(b, on="tender_id")
+        m = m[m["bidder_id_x"] < m["bidder_id_y"]]
+        e = m.groupby(["bidder_id_x", "bidder_id_y"]).size().reset_index(name="n")
+        return e.rename(columns={"bidder_id_x": "a", "bidder_id_y": "b"})
+
+    def group_wins(self, members: list[str]) -> pd.DataFrame:
+        if self.bids is None or not members:
+            return pd.DataFrame()
+        w = self.bids[(self.bids["bidder_id"].isin(members)) & (self.bids["is_winner"] == 1)]
+        cols = [c for c in ["tender_id", "announce_date", "region", "category", "procuring_entity",
+                            "risk_score"] if c in self.tenders.columns]
+        w = w.merge(self.tenders[cols], on="tender_id", how="left")
+        return w.sort_values("announce_date") if "announce_date" in w.columns else w
+
+    def group_tenders(self, members: list[str], min_members: int = 2) -> pd.DataFrame:
+        if self.bids is None or not members:
+            return pd.DataFrame()
+        b = self.bids[self.bids["bidder_id"].isin(members)]
+        cnt = b.groupby("tender_id")["bidder_id"].nunique()
+        ids = cnt[cnt >= min_members].index
+        t = self.tenders[self.tenders["tender_id"].isin(ids)].copy()
+        t["group_bidders"] = t["tender_id"].map(cnt)
+        return t.sort_values("risk_score", ascending=False)
+
+
+def _mtime_key(path: Path) -> tuple:
+    files = ["tender_scores.csv", "company_scores.csv", "cartel_groups.json",
+             "explanations.json", "metrics.json", "bids_enriched.csv"]
+    return tuple((path / f).stat().st_mtime if (path / f).exists() else 0 for f in files)
+
+
+_CACHE: dict[tuple, Store] = {}
+
+
+def _flag(series: pd.Series) -> pd.Series:
+    """True/False/1/0 → 0/1."""
+    m = series.astype(str).str.strip().str.lower().map({"true": 1, "1": 1, "1.0": 1, "false": 0, "0": 0, "0.0": 0})
+    return m.fillna(0).astype(int)
+
+
+def _real_bids(art: Path, dat: Path) -> pd.DataFrame | None:
+    """Ставки реальных данных: bids_enriched.csv из артефактов или processed/bids.csv с алиасами."""
+    bids = _read_csv(art / "bids_enriched.csv")
+    if bids is None:
+        bids = _read_csv(dat / "bids.csv")
+        if bids is None:
+            return None
+    aliases = {"company_stir": "bidder_id", "bid_price_uzs": "bid_amount", "company_name": "bidder_name"}
+    for raw, alias in aliases.items():
+        if alias not in bids.columns and raw in bids.columns:
+            bids[alias] = bids[raw]
+    for col in ("is_winner", "is_reserve", "is_disqualified"):
+        if col in bids.columns:
+            bids[col] = _flag(bids[col])
+    for col in ("bid_amount", "starting_price_uzs", "floor_price_uzs", "bid_to_floor"):
+        if col in bids.columns:
+            bids[col] = pd.to_numeric(bids[col], errors="coerce")
+    return bids
+
+
+def _coverage(store: Store, dat: Path) -> dict:
+    """Охват реальных данных: сколько лотов в каталоге и у скольких есть полный комплект заявок."""
+    raw_t = _read_csv(dat / "tenders.csv")
+    t = raw_t if raw_t is not None else store.tenders
+    cohort = t.get("cohort", pd.Series(dtype=str))
+    cov = t.get("bid_coverage", pd.Series(dtype=str))
+    cat26 = cohort == "catalog_2026"
+    complete = cat26 & (cov == "complete")
+    raw_b = _read_csv(dat / "bids.csv")
+    bids = raw_b if raw_b is not None else (store.bids if store.bids is not None else pd.DataFrame())
+    comp = _read_csv(dat / "companies.csv")
+    links = _read_csv(dat / "company_links.csv")
+    sc = store.tenders[store.tenders["risk_score"].notna()] if "risk_score" in store.tenders else pd.DataFrame()
+    disc5 = at_limit = n_disc = None
+    if {"discount", "discount_limit"}.issubset(sc.columns):
+        d = sc[sc["discount"].notna()]
+        n_disc = len(d)
+        disc5 = int(((d["discount"] - 0.05).abs() <= 1e-4).sum())
+        at_limit = int(((d["discount"] - d["discount_limit"]).abs() <= 1e-4).sum())
+    pb = pd.to_numeric(t.loc[cat26, "portal_bidders"], errors="coerce") if "portal_bidders" in t else pd.Series(dtype=float)
+    pub = pd.to_datetime(t.get("published_date"), errors="coerce") if "published_date" in t else pd.Series(dtype="datetime64[ns]")
+    comp_ids = set(t.loc[complete, "tender_id"])
+    n_bids_complete = int(bids["tender_id"].isin(comp_ids).sum()) if "tender_id" in bids else None
+    pos_groups = [g for g in store.groups if (g.get("score") or 0) > 0]
+
+    def rng(mask):
+        x = pub[mask].dropna()
+        return [f"{x.min():%Y-%m-%d}", f"{x.max():%Y-%m-%d}"] if len(x) else None
+
+    levels = store.tenders["risk_level"].value_counts().to_dict() if "risk_level" in store.tenders else {}
+    doc = evidence_dir() / "coverage.md"
+    return clean({
+        "source": "Shaffof Qurilish (tender.mc.uz), Uzbek_BRIAS_Data",
+        "n_catalog": len(t),
+        "n_catalog_2026": int(cat26.sum()),
+        "n_reference_2024": int((cohort == "reference_2024").sum()),
+        "n_complete_bids": int(complete.sum()),
+        "complete_share": float(complete.sum() / max(len(t), 1)),
+        "n_complete_any_cohort": int((cov == "complete").sum()),
+        "n_no_result_snapshot": int((cov == "no_result_snapshot").sum()),
+        "n_scored": len(sc),
+        "n_insufficient_data": int(levels.get(INSUFFICIENT, 0)),
+        "risk_levels": levels,
+        "n_bids": len(bids),
+        "n_bids_complete_2026": n_bids_complete,
+        "n_companies": len(comp) if comp is not None else len(store.companies),
+        "n_companies_registry_verified": int(_flag(comp["registry_verified"]).sum())
+        if comp is not None and "registry_verified" in comp else None,
+        "n_company_pairs": len(links) if links is not None else None,
+        "n_groups": len(store.groups),
+        "n_groups_positive": len(pos_groups),
+        "groups_by_type": pd.Series([g.get("type") for g in store.groups]).value_counts().to_dict() if store.groups else {},
+        "discount_lots": n_disc,
+        "discount_5pct": disc5,
+        "discount_at_legal_limit": at_limit,
+        "single_bidder_lots": int((pb == 1).sum()),
+        "lots_with_bidder_count": int(pb.notna().sum()),
+        "published_range_catalog": rng(cat26),
+        "published_range_complete": rng(complete),
+        "starting_price_sum_2026_uzs": float(pd.to_numeric(t.loc[cat26, "starting_price_uzs"], errors="coerce").sum())
+        if "starting_price_uzs" in t else None,
+        "legal_discount_note": ("Скидка ≈5% — законный предел скидки (постановление № 46, прил. 2, п. 9: 5/10/15/20% "
+                                "в зависимости от стартовой стоимости). Одинаковая цена на пределе сама по себе "
+                                "не является сигналом сговора."),
+        "legal_discount_url": "https://lex.uz/ru/docs/-5844036",
+        "labels_available": False,
+        "note": ("Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность. "
+                 "Полные заявки опубликованы только для 120 дорожных лотов из 5 448."),
+        "coverage_doc": str(doc.relative_to(ROOT)) if doc.exists() and doc.is_relative_to(ROOT) else str(doc),
+        "coverage_table": coverage_md_table(doc),
+    })
+
+
+def coverage_md_table(path: Path) -> list[dict]:
+    """Первая таблица из evidence/coverage.md как [{metric, value}]."""
+    if not path.exists():
+        return []
+    rows, started = [], False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not started:
+                started = True
+                continue
+            if len(cells) >= 2 and not set(cells[0]) <= set("-: "):
+                rows.append({"metric": cells[0], "value": cells[1]})
+        elif started:
+            break
+    return rows
+
+
+def load_store(path: Path | str | None = None, data_path: Path | str | None = None) -> Store:
+    """Загружает (с кэшированием по времени изменения файлов) все артефакты."""
+    art = Path(path) if path else artifacts_dir()
+    dat = Path(data_path) if data_path else data_dir()
+    key = (str(art), str(dat), _mtime_key(art))
+    if key in _CACHE:
+        return _CACHE[key]
+
+    store = Store(path=art)
+    ts = _read_csv(art / "tender_scores.csv")
+    if ts is None:
+        return store
+    ts["tender_id"] = ts["tender_id"].astype(str)
+    store.source = "real" if "bid_coverage" in ts.columns else "synth"
+    real = store.source == "real"
+
+    # Дополняем атрибутами тендера из tenders.csv, если их нет в скорах.
+    raw_t = _read_csv(dat / "tenders.csv")
+    if raw_t is not None:
+        raw_t["tender_id"] = raw_t["tender_id"].astype(str)
+        extra = [c for c in raw_t.columns if c not in ts.columns]
+        if extra:
+            ts = ts.merge(raw_t[["tender_id", *extra]], on="tender_id", how="left")
+    if "risk_level" not in ts.columns:
+        ts["risk_level"] = pd.cut(ts["risk_score"], [-1, 0.4, 0.7, 2], labels=["low", "medium", "high"]).astype(str)
+    ts["risk_level"] = ts["risk_level"].fillna(INSUFFICIENT)
+    if "top_reasons" not in ts.columns:
+        ts["top_reasons"] = ""
+    ts["top_reasons"] = ts["top_reasons"].fillna("")
+    for col in ("announce_date", "published_date", "award_date"):
+        if col in ts.columns:
+            ts[col] = pd.to_datetime(ts[col], errors="coerce")
+    store.tenders = ts.sort_values(["risk_score", "tender_id"], ascending=[False, True],
+                                   na_position="last").reset_index(drop=True)
+
+    cs = _read_csv(art / "company_scores.csv")
+    raw_c = _read_csv(dat / "companies.csv")
+    if raw_c is not None and "company_id" not in raw_c.columns and "company_stir" in raw_c.columns:
+        raw_c = raw_c.rename(columns={"company_stir": "company_id", "company_name": "name"})
+    if cs is None and raw_c is not None:
+        cs = raw_c.copy()
+    if cs is not None:
+        cs["company_id"] = cs["company_id"].astype(str)
+        if raw_c is not None:
+            raw_c["company_id"] = raw_c["company_id"].astype(str)
+            extra = [c for c in raw_c.columns if c not in cs.columns]
+            if extra:
+                cs = cs.merge(raw_c[["company_id", *extra]], on="company_id", how="left")
+        if "group_id" in cs.columns:
+            cs["group_id"] = cs["group_id"].fillna("").astype(str).replace({"nan": ""})
+            cs["group_id"] = cs["group_id"].str.replace(r"\.0$", "", regex=True)
+        if "risk_score" in cs.columns:
+            cs = cs.sort_values("risk_score", ascending=False, na_position="last")
+        store.companies = cs.reset_index(drop=True)
+    else:
+        store.companies = pd.DataFrame(columns=["company_id", "name", "risk_score"])
+
+    bids = _real_bids(art, dat) if real else _read_csv(dat / "bids.csv")
+    if bids is not None:
+        bids["tender_id"] = bids["tender_id"].astype(str)
+        bids["bidder_id"] = bids["bidder_id"].astype(str)
+        if "is_winner" in bids.columns:
+            bids["is_winner"] = _flag(bids["is_winner"])
+        store.bids = bids
+
+    store.groups = _normalize_groups(_read_json(art / "cartel_groups.json"))
+    store.explanations = _normalize_explanations(_read_json(art / "explanations.json"))
+    store.metrics = _read_json(art / "metrics.json") or {}
+    if real:
+        store.coverage = _coverage(store, dat)
+    store.ok = True
+    _CACHE.clear()
+    _CACHE[key] = store
+    return store
+
+
+# --- утилиты -------------------------------------------------------------------
+
+def clean(obj: Any) -> Any:
+    """Приводит numpy/pandas-значения к JSON-совместимым (NaN/inf → None)."""
+    if isinstance(obj, dict):
+        return {str(k): clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple, set)):
+        return [clean(v) for v in obj]
+    if isinstance(obj, np.ndarray):
+        return [clean(v) for v in obj.tolist()]
+    if isinstance(obj, (pd.Timestamp,)):
+        return None if pd.isna(obj) else obj.isoformat()
+    if isinstance(obj, np.generic):
+        obj = obj.item()
+    if isinstance(obj, float) and (math.isnan(obj) or math.isinf(obj)):
+        return None
+    if obj is pd.NaT or obj is pd.NA:
+        return None
+    return obj
+
+
+def records(df: pd.DataFrame) -> list[dict]:
+    return clean(df.to_dict(orient="records"))
+
+
+def strip_urls(text: Any) -> str:
+    """Убирает ссылки из текста причины (ссылка отдаётся отдельным полем)."""
+    import re
+    return re.sub(URL_RE, "", str(text or "")).strip()
+
+
+def first_url(text: Any) -> str | None:
+    import re
+    m = re.search(r"https?://\S+", str(text or ""))
+    return m.group(0) if m else None
+
+
+def amount_col(df: pd.DataFrame) -> str | None:
+    for c in ("estimated_price", "winning_bid"):
+        if c in df.columns:
+            return c
+    return None
+
+
+def fmt_uzs(x: float, bln: str = "млрд", mln: str = "млн", cur: str = "сум") -> str:
+    if x is None or (isinstance(x, float) and math.isnan(x)):
+        return "—"
+    if abs(x) >= 1e9:
+        return f"{x / 1e9:,.1f} {bln} {cur}".replace(",", " ")
+    if abs(x) >= 1e6:
+        return f"{x / 1e6:,.1f} {mln} {cur}".replace(",", " ")
+    return f"{x:,.0f} {cur}".replace(",", " ")
+
+
+# --- метрики ---------------------------------------------------------------------
+
+MODEL_ALIASES = {
+    "ml": "model_ml", "gb": "model_ml", "hgb": "model_ml", "gbm": "model_ml", "gradient_boosting": "model_ml",
+    "hist_gradient_boosting": "model_ml", "histgradientboosting": "model_ml", "boosting": "model_ml",
+    "rules": "model_rules", "rule_based": "model_rules", "rule": "model_rules", "screens": "model_rules",
+    "screening": "model_rules", "rules_screening": "model_rules",
+    "isolation_forest": "model_iforest", "iforest": "model_iforest", "isolationforest": "model_iforest",
+    "if": "model_iforest", "random": "model_random", "baseline_random": "model_random",
+}
+
+
+def metrics_table(metrics: dict) -> pd.DataFrame:
+    """Ищет в metrics.json словари {подход: {метрика: число}} и строит таблицу подход × метрика.
+
+    Поддерживает разные раскладки: плоский {ml: {...}, rules: {...}},
+    вложенный {"models": {...}} / {"test": {...}} / список [{"model": ..., ...}].
+    """
+    def numeric_dict(d: Any) -> dict:
+        return {k: float(v) for k, v in d.items()
+                if isinstance(v, (int, float)) and not isinstance(v, bool)} if isinstance(d, dict) else {}
+
+    def find(node: Any, depth: int = 0) -> dict[str, dict]:
+        if depth > 3:
+            return {}
+        if isinstance(node, list) and node and all(isinstance(x, dict) for x in node):
+            key = next((k for k in ("model", "name", "approach", "method") if k in node[0]), None)
+            if key:
+                return {str(x[key]): numeric_dict(x) for x in node if numeric_dict(x)}
+        if isinstance(node, dict):
+            children = {k: numeric_dict(v) for k, v in node.items() if isinstance(v, dict)}
+            children = {k: v for k, v in children.items() if len(v) >= 2}
+            if len(children) >= 2:
+                return children
+            for k in ("models", "comparison", "benchmark", "test", "results", "holdout"):
+                if k in node:
+                    r = find(node[k], depth + 1)
+                    if r:
+                        return r
+            for v in node.values():
+                r = find(v, depth + 1)
+                if r:
+                    return r
+        return {}
+
+    found = find(metrics)
+    if not found:
+        return pd.DataFrame()
+    df = pd.DataFrame(found).T
+    df.index.name = "model"
+    return df
+
+
+def model_label_key(name: str) -> str | None:
+    n = name.lower().replace("-", "_").replace(" ", "_")
+    if n in MODEL_ALIASES:
+        return MODEL_ALIASES[n]
+    if "isol" in n or "forest" in n:
+        return "model_iforest"
+    if "rule" in n or "screen" in n:
+        return "model_rules"
+    if "random" in n:
+        return "model_random"
+    if "ml" in n or "boost" in n or "gb" in n:
+        return "model_ml"
+    return None
