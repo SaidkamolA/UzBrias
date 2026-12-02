@@ -3,6 +3,9 @@ import { apiGet, apiPostForm } from './client'
 import type {
   CartelGroup,
   CompanyDetail,
+  CompanyList,
+  Coverage,
+  GroupGraph,
   Health,
   Metrics,
   ScoreResult,
@@ -11,7 +14,7 @@ import type {
   TenderQuery,
 } from './types'
 
-/** Все тендеры разом: ~3 000 строк, фильтры/сортировка — на клиенте. */
+/** Все оценённые лоты разом (120 на реальных данных), фильтры/сортировка — на клиенте. */
 export const ALL_TENDERS_LIMIT = 10_000
 
 export const qk = {
@@ -20,7 +23,16 @@ export const qk = {
   tenders: (q: TenderQuery) => ['tenders', q] as const,
   tender: (id: string) => ['tender', id] as const,
   company: (id: string, limit: number) => ['company', id, limit] as const,
-  groups: ['groups'] as const,
+  groups: (p: GroupsQuery) => ['groups', p] as const,
+  group: (id: string) => ['group', id] as const,
+  graph: (p: GroupsQuery) => ['groups-graph', p] as const,
+  coverage: ['coverage'] as const,
+  companies: ['companies'] as const,
+}
+
+export interface GroupsQuery {
+  include_zero?: boolean
+  type?: 'pair' | 'triple'
 }
 
 export function useHealth() {
@@ -85,10 +97,42 @@ export function useCompanies(ids: string[], historyLimit = 5000) {
   })
 }
 
-export function useGroups() {
+export function useGroups(p: GroupsQuery = {}) {
   return useQuery({
-    queryKey: qk.groups,
-    queryFn: ({ signal }) => apiGet<CartelGroup[]>('/groups', undefined, signal),
+    queryKey: qk.groups(p),
+    queryFn: ({ signal }) =>
+      apiGet<CartelGroup[]>('/groups', { include_zero: p.include_zero ? 'true' : undefined, type: p.type, limit: 5000 }, signal),
+  })
+}
+
+export function useGroup(id: string | undefined) {
+  return useQuery({
+    queryKey: qk.group(id ?? ''),
+    queryFn: ({ signal }) => apiGet<CartelGroup>(`/groups/${encodeURIComponent(id!)}`, undefined, signal),
+    enabled: !!id,
+  })
+}
+
+export function useGroupGraph(p: GroupsQuery = {}) {
+  return useQuery({
+    queryKey: qk.graph(p),
+    queryFn: ({ signal }) =>
+      apiGet<GroupGraph>('/groups/graph', { include_zero: p.include_zero ? 'true' : undefined, type: p.type, limit: 5000 }, signal),
+  })
+}
+
+export function useCoverage() {
+  return useQuery({
+    queryKey: qk.coverage,
+    queryFn: ({ signal }) => apiGet<Coverage>('/coverage', undefined, signal),
+  })
+}
+
+/** Все компании (их ~100): поиск и таблицы — на клиенте. */
+export function useCompanyList() {
+  return useQuery({
+    queryKey: qk.companies,
+    queryFn: ({ signal }) => apiGet<CompanyList>('/companies', { limit: 10_000 }, signal),
   })
 }
 

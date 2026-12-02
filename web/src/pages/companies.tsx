@@ -1,201 +1,133 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useDeferredValue, useMemo } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Search } from 'lucide-react'
-import { useAllTenders, useCompanies } from '@/api/hooks'
+import { useCompanyList } from '@/api/hooks'
+import type { CompanyShort } from '@/api/types'
 import { DataTable } from '@/components/app/data-table'
 import { Page, PageHeader, Panel } from '@/components/app/page'
 import { ScoreMeter } from '@/components/app/risk'
-import { ErrorState, TableSkeleton } from '@/components/app/states'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { SearchPill, Segmented } from '@/components/app/segmented'
+import { EmptyState, ErrorState, TableSkeleton } from '@/components/app/states'
 import { useI18n } from '@/i18n'
-import { fmtInt, fmtPct, fmtUzs } from '@/lib/format'
-import { groupColor, useGroupIndex } from '@/lib/groups'
+import { fmtInt, fmtPct } from '@/lib/format'
 
-interface MemberRow {
-  id: string
-  name: string
-  group: string
-  groupIndex: number
-  risk: number | null
-  n_bids: number | null
-  win_rate: number | null
-}
-interface WinnerRow {
-  id: string
-  name: string
-  wins: number
-  sum: number
-}
+type Scope = 'groups' | 'all'
 
 export default function Companies() {
   const { t, locale } = useI18n()
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
-  const gi = useGroupIndex()
-  const members = useMemo(() => gi.groups.flatMap((g) => g.members), [gi.groups])
-  const profiles = useCompanies(members)
-  const tenders = useAllTenders()
+  const [params, setParams] = useSearchParams()
+  const q = useCompanyList()
+  const search = params.get('q') ?? ''
+  const scope = (params.get('scope') === 'groups' ? 'groups' : 'all') as Scope
+  const deferred = useDeferredValue(search)
 
-  const profileMap = useMemo(() => new Map(profiles.data.map((d) => [d.company.company_id, d.company])), [profiles.data])
-
-  const memberRows = useMemo<MemberRow[]>(
-    () =>
-      gi.groups.flatMap((g, i) =>
-        g.members.map((m, j) => {
-          const c = profileMap.get(m)
-          return {
-            id: m,
-            name: c?.name ?? g.member_names?.[j] ?? m,
-            group: g.group_id,
-            groupIndex: i,
-            risk: c?.risk_score ?? null,
-            n_bids: c?.n_bids ?? null,
-            win_rate: c?.win_rate ?? null,
-          }
-        }),
-      ),
-    [gi.groups, profileMap],
-  )
-
-  const winners = useMemo<WinnerRow[]>(() => {
-    const m = new Map<string, WinnerRow>()
-    for (const x of tenders.data?.items ?? []) {
-      if (x.risk_level !== 'high' || !x.winner_id) continue
-      const r = m.get(x.winner_id) ?? { id: x.winner_id, name: gi.names.get(x.winner_id) ?? x.winner_id, wins: 0, sum: 0 }
-      r.wins++
-      r.sum += x.winning_bid ?? x.estimated_price ?? 0
-      m.set(x.winner_id, r)
-    }
-    return [...m.values()].sort((a, b) => b.wins - a.wins).slice(0, 15)
-  }, [tenders.data, gi.names])
-
-  const suggestions = useMemo(() => {
-    const s = query.trim().toLowerCase()
-    if (!s) return []
-    const all = new Map<string, string>()
-    memberRows.forEach((r) => all.set(r.id, r.name))
-    winners.forEach((r) => all.has(r.id) || all.set(r.id, r.name))
-    return [...all.entries()].filter(([id, n]) => id.toLowerCase().includes(s) || n.toLowerCase().includes(s)).slice(0, 6)
-  }, [query, memberRows, winners])
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const id = query.trim()
-    if (!id) return
-    navigate(`/companies/${encodeURIComponent(suggestions.length === 1 ? suggestions[0][0] : id.toUpperCase())}`)
+  const set = (k: string, v: string) => {
+    const next = new URLSearchParams(params)
+    if (v) next.set(k, v)
+    else next.delete(k)
+    setParams(next, { replace: true })
   }
 
-  const memberCols = useMemo<ColumnDef<MemberRow>[]>(
-    () => [
-      {
-        accessorKey: 'name',
-        header: t('field.company'),
-        cell: ({ row }) => (
-          <span className="flex flex-col">
-            <span className="font-medium text-primary">{row.original.name}</span>
-            <span className="text-xs text-muted-foreground">{row.original.id}</span>
-          </span>
-        ),
-      },
-      {
-        accessorKey: 'group',
-        header: t('field.group'),
-        cell: ({ row }) => (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full" style={{ background: groupColor(row.original.groupIndex) }} />
-            {row.original.group}
-          </span>
-        ),
-      },
-      { accessorKey: 'n_bids', header: t('field.n_bids'), meta: { align: 'right' }, cell: ({ getValue }) => fmtInt(getValue<number>(), locale) },
-      { accessorKey: 'win_rate', header: t('field.win_rate'), meta: { align: 'right' }, cell: ({ getValue }) => fmtPct(getValue<number>(), 0, locale) },
-      {
-        accessorKey: 'risk',
-        header: t('risk.score'),
-        meta: { align: 'right' },
-        cell: ({ getValue }) => <ScoreMeter score={getValue<number>()} neutral className="justify-end" />,
-      },
-    ],
-    [t, locale],
-  )
+  const items = q.data?.items
+  const nInGroups = useMemo(() => (items ?? []).filter((c) => (c.n_groups_positive ?? 0) > 0).length, [items])
+  const filtered = useMemo(() => {
+    const s = deferred.trim().toLowerCase()
+    return (items ?? []).filter(
+      (c) =>
+        (scope === 'all' || (c.n_groups_positive ?? 0) > 0) &&
+        (!s || c.company_id.includes(s) || (c.name ?? '').toLowerCase().includes(s)),
+    )
+  }, [items, scope, deferred])
 
-  const winnerCols = useMemo<ColumnDef<WinnerRow>[]>(
+  const columns = useMemo<ColumnDef<CompanyShort>[]>(
     () => [
       {
-        accessorKey: 'name',
+        id: 'name',
+        accessorFn: (c) => c.name ?? c.company_id,
         header: t('field.company'),
+        meta: { className: 'min-w-[16rem]' },
         cell: ({ row }) => (
-          <span className="flex flex-col">
-            <span className="font-medium text-primary">{row.original.name}</span>
-            {row.original.name !== row.original.id && <span className="text-xs text-muted-foreground">{row.original.id}</span>}
-          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Link to={`/companies/${row.original.company_id}`} onClick={(e) => e.stopPropagation()} className="w-fit font-medium hover:text-primary hover:underline">
+              {row.original.name ?? row.original.company_id}
+            </Link>
+            <span className="tabular text-xs text-muted-foreground">
+              {t('field.stir')} {row.original.company_id}
+            </span>
+          </div>
         ),
       },
-      { accessorKey: 'wins', header: t('companies.wins_high'), meta: { align: 'right' } },
-      { accessorKey: 'sum', header: t('field.winning_bid'), meta: { align: 'right' }, cell: ({ getValue }) => fmtUzs(getValue<number>(), t, locale) },
+      { accessorKey: 'region', header: t('field.region'), cell: ({ getValue }) => <span className="whitespace-nowrap">{getValue<string>() ?? '—'}</span> },
+      { accessorKey: 'n_bids', header: t('field.n_bids'), meta: { align: 'right' } },
+      { accessorKey: 'n_wins', header: t('field.n_wins'), meta: { align: 'right' } },
+      {
+        accessorKey: 'win_rate',
+        header: t('field.win_rate'),
+        meta: { align: 'right' },
+        cell: ({ getValue }) => fmtPct(getValue<number>(), 0, locale),
+      },
+      {
+        accessorKey: 'n_groups_positive',
+        header: t('field.groups_positive'),
+        meta: { align: 'right' },
+        cell: ({ getValue }) => {
+          const n = getValue<number>() ?? 0
+          return n > 0 ? (
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-2 text-xs font-semibold text-accent-foreground">{n}</span>
+          ) : (
+            <span className="text-faint">0</span>
+          )
+        },
+      },
+      {
+        accessorKey: 'risk_score',
+        header: t('company.score'),
+        meta: { align: 'right' },
+        sortingFn: (a, b) => (a.original.risk_score ?? -1) - (b.original.risk_score ?? -1),
+        cell: ({ row }) => <ScoreMeter score={row.original.risk_score} level="low" className="justify-end" />,
+      },
     ],
     [t, locale],
   )
 
   return (
     <Page>
-      <PageHeader title={t('companies.title')} description={t('companies.subtitle')} />
-
-      <form onSubmit={submit} className="relative flex max-w-xl gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('companies.search')}
-            className="pl-8"
-            aria-label={t('companies.search')}
+      <PageHeader title={t('companies.title')} tail={t('companies.tail')} description={t('companies.subtitle')} />
+      <Panel
+        title={
+          <span className="flex items-baseline gap-2">
+            {t('nav.companies')}
+            <span className="num-display text-[1.5rem] text-muted-foreground">{fmtInt(filtered.length, locale)}</span>
+          </span>
+        }
+      >
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Segmented<Scope>
+            label={t('nav.companies')}
+            value={scope}
+            onChange={(v) => set('scope', v === 'all' ? '' : v)}
+            options={[
+              { value: 'all', label: t('companies.all'), count: items ? fmtInt(items.length, locale) : undefined },
+              { value: 'groups', label: t('companies.in_groups'), count: items ? fmtInt(nInGroups, locale) : undefined },
+            ]}
           />
-          {suggestions.length > 0 && (
-            <ul className="absolute top-full right-0 left-0 z-10 mt-1 overflow-hidden rounded-md border bg-popover py-1 shadow-md">
-              {suggestions.map(([id, name]) => (
-                <li key={id}>
-                  <Link to={`/companies/${id}`} className="flex gap-2 px-3 py-1.5 text-sm hover:bg-muted">
-                    <span className="font-medium">{id}</span>
-                    {name !== id && <span className="truncate text-muted-foreground">{name}</span>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <SearchPill value={search} onChange={(v) => set('q', v)} placeholder={t('companies.search')} className="sm:w-80" />
         </div>
-        <Button type="submit">{t('companies.go')}</Button>
-      </form>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel title={t('companies.in_groups')}>
-          {gi.error ? (
-            <ErrorState error={gi.error} onRetry={gi.refetch} />
-          ) : gi.isPending ? (
-            <TableSkeleton rows={8} cols={5} />
-          ) : (
-            <DataTable
-              data={memberRows}
-              columns={memberCols}
-              pageSize={12}
-              dense
-              onRowClick={(r) => navigate(`/companies/${r.id}`)}
-              initialSorting={[{ id: 'risk', desc: true }]}
-            />
-          )}
-        </Panel>
-        <Panel title={t('companies.top_winners')}>
-          {tenders.error ? (
-            <ErrorState error={tenders.error} onRetry={() => tenders.refetch()} />
-          ) : tenders.isPending ? (
-            <TableSkeleton rows={8} cols={3} />
-          ) : (
-            <DataTable data={winners} columns={winnerCols} pageSize={null} dense onRowClick={(r) => navigate(`/companies/${r.id}`)} />
-          )}
-        </Panel>
-      </div>
+        {q.isError ? (
+          <ErrorState error={q.error} onRetry={() => q.refetch()} />
+        ) : !q.data ? (
+          <TableSkeleton rows={10} cols={6} />
+        ) : (
+          <DataTable
+            data={filtered}
+            columns={columns}
+            pageSize={25}
+            onRowClick={(c) => navigate(`/companies/${c.company_id}`)}
+            empty={<EmptyState title={t('search.empty')} />}
+          />
+        )}
+      </Panel>
     </Page>
   )
 }

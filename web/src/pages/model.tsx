@@ -1,132 +1,41 @@
-import { useMemo, useState } from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
-import { Gauge } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Fragment, useMemo, useState } from 'react'
+import { BarChart3, Check, Globe2, Layers, Target } from 'lucide-react'
 import { useMetrics } from '@/api/hooks'
-import { axisProps, gridProps, Legend, TipCard } from '@/components/app/chart'
-import { DataTable } from '@/components/app/data-table'
-import { Field, Page, PageHeader, Panel } from '@/components/app/page'
-import { useFeatureLabel } from '@/components/app/shap-bars'
-import { ChartSkeleton, EmptyState, ErrorState, TableSkeleton } from '@/components/app/states'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import type { CountryRow, Metrics } from '@/api/types'
+import { BigNumber, KpiCard } from '@/components/app/kpi'
+import { Page, PageHeader, Panel } from '@/components/app/page'
+import { Segmented } from '@/components/app/segmented'
+import { ChartSkeleton, EmptyState, ErrorState } from '@/components/app/states'
+import { Legend, WeightBar } from '@/components/app/viz'
 import { useI18n } from '@/i18n'
-import { fmtDate, fmtInt, fmtNum, fmtPct } from '@/lib/format'
-import {
-  featureImportance,
-  metricSortKey,
-  modelLabelKey,
-  modelOrder,
-  modelTable,
-  scalarParams,
-  splitParts,
-  type SplitPart,
-} from '@/lib/metrics'
+import { fmtInt, fmtNum, fmtPct, num } from '@/lib/format'
+import { DEFAULT_THRESHOLDS } from '@/lib/risk'
 import { cn } from '@/lib/utils'
+import { LOT_WEIGHTS } from './tender'
 
-/** Метрики, где «больше — лучше» и которые имеет смысл сравнивать на графике. */
-const CHART_METRICS = ['roc_auc', 'pr_auc', 'precision_at_50', 'precision_at_100', 'f1']
+const METRIC_COLS = ['roc_auc', 'pr_auc', 'f1', 'precision_at_50', 'precision_at_100'] as const
+
+function byCountry(rows: CountryRow[] | undefined) {
+  const m = new Map<string, CountryRow[]>()
+  for (const r of rows ?? []) m.set(r.country, [...(m.get(r.country) ?? []), r])
+  return [...m.entries()]
+}
 
 export default function Model() {
   const { t, tx, locale } = useI18n()
   const q = useMetrics()
-  const featureLabel = useFeatureLabel()
-  const [section, setSection] = useState<'models' | 'validation'>('models')
   const m = q.data
-
-  const table = useMemo(() => modelTable(m, section), [m, section])
-  const hasValidation = useMemo(() => Object.keys(modelTable(m, 'validation')).length > 0, [m])
-  const models = useMemo(() => Object.keys(table).sort((a, b) => modelOrder(a) - modelOrder(b)), [table])
-  const metricKeys = useMemo(() => {
-    const s = new Set<string>()
-    models.forEach((k) => Object.keys(table[k]).forEach((x) => s.add(x)))
-    return [...s].sort((a, b) => metricSortKey(a) - metricSortKey(b))
-  }, [models, table])
-  const best = typeof m?.best_model === 'string' ? m.best_model : null
-
-  const modelName = (k: string) => {
-    const key = modelLabelKey(k)
-    return key ? t(key) : k
-  }
-  const metricName = (k: string) => {
-    const at = k.match(/^(precision|recall)_at_(\d+)$/)
-    if (at) return t(at[1] === 'precision' ? 'metric.precision_at' : 'metric.recall_at', { k: at[2] })
-    return tx(`metric.${k}`, k)
-  }
-
-  const rows = models.map((name) => ({ name, ...table[name] }))
-  type Row = (typeof rows)[number]
-  const bestPerMetric = useMemo(() => {
-    const out: Record<string, number> = {}
-    for (const k of metricKeys) {
-      if (k === 'threshold') continue
-      out[k] = Math.max(...models.map((n) => table[n][k] ?? -Infinity))
-    }
-    return out
-  }, [metricKeys, models, table])
-
-  const columns = useMemo<ColumnDef<Row>[]>(
-    () => [
-      {
-        accessorKey: 'name',
-        header: t('model.approach'),
-        cell: ({ row }) => (
-          <span className="inline-flex items-center gap-2 whitespace-nowrap">
-            <span className="size-2.5 rounded-[2px]" style={{ background: `var(--chart-${models.indexOf(row.original.name) + 1})` }} />
-            <span className="font-medium">{modelName(row.original.name)}</span>
-            {row.original.name === best && (
-              <span className="rounded-sm bg-accent px-1.5 py-0.5 text-[0.6875rem] font-medium text-accent-foreground">{t('model.best')}</span>
-            )}
-          </span>
-        ),
-      },
-      ...metricKeys.map<ColumnDef<Row>>((k) => ({
-        id: k,
-        accessorFn: (r) => (r as unknown as Record<string, number>)[k],
-        header: metricName(k),
-        meta: { align: 'right' },
-        cell: ({ getValue }) => {
-          const v = getValue<number | undefined>()
-          const isBest = k !== 'threshold' && v !== undefined && v === bestPerMetric[k]
-          return <span className={cn(isBest ? 'font-semibold' : 'text-muted-foreground')}>{v === undefined ? '—' : fmtNum(v, 3, locale)}</span>
-        },
-      })),
-    ],
-    [metricKeys, models, best, bestPerMetric, locale, t],
-  )
-
-  const chartData = CHART_METRICS.filter((k) => metricKeys.includes(k)).map((k) => ({
-    metric: metricName(k),
-    ...Object.fromEntries(models.map((n) => [n, table[n][k]])),
-  }))
-
-  const importance = useMemo(() => featureImportance(m).filter((r) => r.value > 0).slice(0, 15), [m])
-  const parts = splitParts(m)
-  const params = scalarParams(m)
-
-  const splitCols = useMemo<ColumnDef<SplitPart>[]>(
-    () => [
-      { accessorKey: 'name', header: t('model.part'), cell: ({ getValue }) => <span className="font-medium">{tx(`split.${getValue<string>()}`, getValue<string>())}</span> },
-      { accessorKey: 'n', header: t('model.n'), meta: { align: 'right' }, cell: ({ getValue }) => fmtInt(getValue<number>(), locale) },
-      { accessorKey: 'positives', header: t('model.positives'), meta: { align: 'right' }, cell: ({ getValue }) => fmtInt(getValue<number>(), locale) },
-      { accessorKey: 'prevalence', header: t('model.prevalence'), meta: { align: 'right' }, cell: ({ getValue }) => fmtPct(getValue<number>(), 1, locale) },
-      {
-        id: 'period',
-        header: t('model.period'),
-        enableSorting: false,
-        cell: ({ row }) => (
-          <span className="whitespace-nowrap">
-            {fmtDate(row.original.start, locale)} — {fmtDate(row.original.end, locale)}
-          </span>
-        ),
-      },
-    ],
-    [t, tx, locale],
-  )
+  const deployed = m?.deployment_model ?? m?.best_model ?? 'gradient_boosting'
+  const loco = useMemo(() => byCountry(m?.benchmark_by_country), [m])
+  const gkf = useMemo(() => byCountry(m?.group_kfold_by_country), [m])
+  const dep = m?.models?.[deployed]
+  const nTest = loco.reduce((s, [, rows]) => s + (num(rows[0]?.n_test) ?? 0), 0)
+  const method = (k: string | null | undefined) => (k ? tx(`method.${k}`, k) : '—')
 
   if (q.isError) {
     return (
       <Page>
-        <PageHeader title={t('model.title')} description={t('model.subtitle')} />
+        <PageHeader title={t('model.title')} tail={t('model.tail')} />
         <Panel>
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
         </Panel>
@@ -134,12 +43,12 @@ export default function Model() {
     )
   }
 
-  if (m && !models.length) {
+  if (m && !m.benchmark_by_country?.length) {
     return (
       <Page>
-        <PageHeader title={t('model.title')} description={t('model.subtitle')} />
+        <PageHeader title={t('model.title')} tail={t('model.tail')} description={t('model.subtitle')} />
         <Panel>
-          <EmptyState icon={<Gauge className="size-6" strokeWidth={1.5} />} title={t('model.empty')} hint={t('model.empty_hint')} />
+          <EmptyState title={t('model.empty')} hint={t('model.empty_hint')} />
         </Panel>
       </Page>
     )
@@ -147,102 +56,299 @@ export default function Model() {
 
   return (
     <Page>
-      <PageHeader
-        title={t('model.title')}
-        description={t('model.subtitle')}
-        actions={
-          hasValidation && (
-            <ToggleGroup type="single" variant="outline" size="sm" value={section} onValueChange={(v) => v && setSection(v as typeof section)}>
-              <ToggleGroupItem value="models">{t('model.on_test')}</ToggleGroupItem>
-              <ToggleGroupItem value="validation">{t('model.on_validation')}</ToggleGroupItem>
-            </ToggleGroup>
-          )
-        }
-      />
+      <PageHeader title={t('model.title')} tail={t('model.tail')} description={t('model.subtitle')} />
 
-      <Panel title={t('model.compare')} description={t('model.compare_desc')}>
-        {q.isPending ? <TableSkeleton rows={3} cols={7} /> : <DataTable data={rows} columns={columns} pageSize={null} />}
+      <section className="grid grid-cols-2 gap-3 md:gap-5 xl:grid-cols-4">
+        <KpiCard
+          accent
+          icon={Target}
+          label={t('model.kpi_prauc')}
+          value={dep ? fmtNum(dep.pr_auc, 2, locale) : '—'}
+          tail="/1"
+          badge={method(deployed)}
+          foot={t('model.kpi_prauc_foot')}
+          loading={!m}
+        />
+        <KpiCard icon={BarChart3} label={t('model.kpi_rocauc')} value={dep ? fmtNum(dep.roc_auc, 2, locale) : '—'} tail="/1" loading={!m} />
+        <KpiCard
+          icon={Globe2}
+          label={t('model.kpi_countries')}
+          value={fmtInt(loco.length || 3, locale)}
+          foot={loco.map(([c]) => tx(`country.${c}`, c)).join(' · ')}
+          loading={!m}
+        />
+        <KpiCard icon={Layers} label={t('model.kpi_coalitions')} value={fmtInt(nTest, locale)} foot={t('model.kpi_coalitions_foot')} loading={!m} />
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
+        <Panel title={t('model.loco')} description={t('model.loco_desc')} className="xl:col-span-2">
+          {m ? <CountryTable groups={loco} deployed={deployed} /> : <ChartSkeleton height={360} />}
+        </Panel>
+        <Panel title={t('model.chart')} description={t('model.chart_desc')}>
+          {m ? <PrAucChart groups={loco} deployed={deployed} /> : <ChartSkeleton height={360} />}
+        </Panel>
+      </section>
+
+      <Panel title={t('model.gkf')} description={m?.group_kfold_method ? `${t('model.gkf_desc')} ${m.group_kfold_method}` : t('model.gkf_desc')}>
+        {m ? <CountryTable groups={gkf} deployed={deployed} /> : <ChartSkeleton height={300} />}
       </Panel>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Panel title={t('model.chart')}>
-          {q.isPending ? (
-            <ChartSkeleton height={280} />
-          ) : (
-            <>
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
-                    <CartesianGrid {...gridProps} />
-                    <XAxis dataKey="metric" {...axisProps} interval={0} />
-                    <YAxis {...axisProps} domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} width={44} />
-                    <Tooltip
-                      cursor={{ fill: 'var(--muted)', opacity: 0.6 }}
-                      content={({ active, payload, label }) =>
-                        active && payload?.length ? (
-                          <TipCard
-                            title={String(label)}
-                            rows={payload.map((p) => ({
-                              label: modelName(String(p.dataKey)),
-                              value: fmtNum(Number(p.value), 3, locale),
-                              color: String(p.color),
-                              shape: 'square' as const,
-                            }))}
-                          />
-                        ) : null
-                      }
-                    />
-                    {models.map((n, i) => (
-                      <Bar isAnimationActive={false} key={n} dataKey={n} fill={`var(--chart-${i + 1})`} radius={[3, 3, 0, 0]} maxBarSize={22} />
-                    ))}
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <Legend items={models.map((n, i) => ({ label: modelName(n), color: `var(--chart-${i + 1})` }))} />
-            </>
-          )}
-        </Panel>
-
+      <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-2">
         <Panel
-          title={t('model.importance')}
-          description={typeof m?.importance_method === 'string' ? `${t('model.importance_desc')} (${m.importance_method})` : t('model.importance_desc')}
+          title={t('model.uz_formula')}
+          description={t('model.uz_formula_desc', {
+            medium: fmtNum((m?.uzbekistan?.thresholds ?? DEFAULT_THRESHOLDS).medium, 2, locale),
+            high: fmtNum((m?.uzbekistan?.thresholds ?? DEFAULT_THRESHOLDS).high, 2, locale),
+          })}
         >
-          {q.isPending ? (
-            <ChartSkeleton height={280} />
-          ) : importance.length ? (
-            <ul className="flex flex-col gap-1.5">
-              {importance.map((r) => (
-                <li key={r.feature} className="grid grid-cols-[minmax(0,14rem)_1fr_3.5rem] items-center gap-3 text-[0.8125rem]">
-                  <span className="truncate" title={r.feature}>
-                    {featureLabel(r.feature)}
-                  </span>
-                  <div className="h-3 rounded-r-[3px] bg-muted">
-                    <div className="h-full rounded-r-[3px]" style={{ width: `${(r.value / importance[0].value) * 100}%`, background: 'var(--seq-1)' }} />
-                  </div>
-                  <span className="tabular text-right text-muted-foreground">{fmtNum(r.value, 3, locale)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState title={t('model.importance_empty')} />
-          )}
+          <Weights weights={m?.uzbekistan?.weights ?? LOT_WEIGHTS} />
+          <p className="mt-5 rounded-lg bg-tile p-4 text-[0.8125rem] leading-relaxed text-muted-foreground">{t('model.uz_group_formula')}</p>
         </Panel>
-      </div>
+        <Panel title={t('model.why_ml')}>
+          {m ? <WhyMl m={m} /> : <ChartSkeleton height={300} />}
+        </Panel>
+      </section>
 
-      {(parts.length > 0 || params.length > 0) && (
-        <Panel title={t('model.split')} description={parts.length ? t('model.split_desc') : undefined}>
-          {parts.length > 0 && <DataTable data={parts} columns={splitCols} pageSize={null} dense />}
-          {params.length > 0 && (
-            <dl className="grid grid-cols-1 gap-x-8 gap-y-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-3">
-              {params.map(([k, v]) => (
-                <Field key={k} label={tx(`param.${k}`, k)}>
-                  {k === 'best_model' ? modelName(v) : v}
-                </Field>
-              ))}
-            </dl>
-          )}
-        </Panel>
+      <section className="grid grid-cols-1 gap-6 rounded-xl bg-accent p-6 text-accent-foreground md:p-8 lg:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col gap-3">
+          <h2 className="text-[1.5rem] leading-tight font-medium tracking-[-0.02em]">{t('model.need_cases')}</h2>
+          <p className="max-w-[62ch] text-[0.9375rem] leading-relaxed text-foreground/80">{t('model.need_cases_body')}</p>
+          {m?.uzbekistan?.note && <p className="text-[0.8125rem] text-foreground/60">{m.uzbekistan.note}</p>}
+        </div>
+        <ul className="flex flex-col gap-2.5 self-center">
+          {(['model.need_1', 'model.need_2', 'model.need_3'] as const).map((k) => (
+            <li key={k} className="flex items-center gap-3 rounded-lg bg-card px-4 py-3 text-[0.875rem] text-foreground">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <Check className="size-3.5" />
+              </span>
+              {t(k)}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {m?.source && (
+        <p className="px-1 text-xs text-muted-foreground">
+          {t('model.source')}:{' '}
+          <a href={m.source} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+            {m.source}
+          </a>
+        </p>
       )}
     </Page>
+  )
+}
+
+function CountryTable({ groups, deployed }: { groups: [string, CountryRow[]][]; deployed: string }) {
+  const { t, tx, locale } = useI18n()
+  return (
+    <div className="overflow-x-auto">
+      <table className="tabular w-full min-w-[720px] border-separate border-spacing-0 text-sm">
+        <thead>
+          <tr className="text-xs text-muted-foreground">
+            {[t('model.country'), t('model.method'), ...METRIC_COLS.map((c) => t(`metric.${c}`))].map((h, i) => (
+              <th
+                key={i}
+                className={cn('h-10 bg-tile px-3 font-medium whitespace-nowrap first:rounded-l-xl first:pl-4 last:rounded-r-xl last:pr-4', i < 2 ? 'text-left' : 'text-right')}
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map(([country, rows], gi) => {
+            const evaluated = rows.filter((r) => r.method && r.status !== 'not_evaluated')
+            const best = Object.fromEntries(
+              METRIC_COLS.map((c) => [c, Math.max(...evaluated.map((r) => num(r[c]) ?? -1))]),
+            ) as Record<(typeof METRIC_COLS)[number], number>
+            const head = rows[0]
+            return (
+              <Fragment key={country}>
+                {rows.map((r, i) => (
+                  <tr key={`${country}-${r.method ?? i}`} className={cn(gi > 0 && i === 0 && '[&>td]:border-t')}>
+                    {i === 0 && (
+                      <td rowSpan={rows.length} className="py-3 pr-3 pl-4 align-top">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-medium">{tx(`country.${country}`, head.country_ru ?? country)}</span>
+                          <span className="text-xs whitespace-nowrap text-muted-foreground">
+                            {t('model.n_test')} {fmtInt(head.n_test, locale)} · {t('model.positives')} {fmtInt(head.positives, locale)} ({fmtPct(head.prevalence, 0, locale)})
+                          </span>
+                        </div>
+                      </td>
+                    )}
+                    {!r.method || r.status === 'not_evaluated' ? (
+                      <td colSpan={1 + METRIC_COLS.length} className="px-3 py-3 text-[0.8125rem] text-muted-foreground">
+                        {r.method ? `${tx(`method.${r.method}`, r.method)}: ` : ''}
+                        {t('model.no_eval')}
+                        {r.reason ? ` — ${r.reason}` : ''}
+                      </td>
+                    ) : (
+                      <>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          {tx(`method.${r.method}`, r.method_ru ?? r.method)}
+                          {r.method === deployed && (
+                            <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[0.6875rem] font-medium text-accent-foreground">{t('model.deployed')}</span>
+                          )}
+                        </td>
+                        {METRIC_COLS.map((c) => {
+                          const v = num(r[c])
+                          const isBest = v !== null && v === best[c] && evaluated.length > 1
+                          return (
+                            <td key={c} className={cn('px-3 py-3 text-right last:pr-4', isBest ? 'font-semibold text-primary' : '')}>
+                              {fmtNum(v, 2, locale)}
+                            </td>
+                          )
+                        })}
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </Fragment>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** Сгруппированные столбцы PR-AUC: развёрнутая модель — синяя, остальные — серые; пунктир — доля картелей (уровень случайного угадывания). */
+function PrAucChart({ groups, deployed }: { groups: [string, CountryRow[]][]; deployed: string }) {
+  const { t, tx, locale } = useI18n()
+  const methods = [...new Set(groups.flatMap(([, rows]) => rows.map((r) => r.method).filter(Boolean) as string[]))]
+  methods.sort((a, b) => (a === deployed ? -1 : b === deployed ? 1 : a.localeCompare(b)))
+  const H = 240
+  const tone = (mth: string, i: number) => (mth === deployed ? 'bg-primary' : i === 1 ? 'bg-bar-strong' : 'bg-bar')
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex gap-3" style={{ height: H + 28 }}>
+        <div className="relative w-7 shrink-0" style={{ height: H }} aria-hidden>
+          {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+            <span key={v} className="tabular absolute right-0 -translate-y-1/2 text-[0.6875rem] text-faint" style={{ top: `${(1 - v) * 100}%` }}>
+              {fmtNum(v, 2, locale)}
+            </span>
+          ))}
+        </div>
+        <div className="relative flex flex-1 gap-4">
+          <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: H }} aria-hidden>
+            {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+              <div key={v} className="absolute inset-x-0 border-t border-dashed border-border" style={{ top: `${(1 - v) * 100}%` }} />
+            ))}
+          </div>
+          {groups.map(([country, rows]) => {
+            const prev = num(rows[0]?.prevalence)
+            return (
+              <div key={country} className="relative flex flex-1 flex-col items-center">
+                <div className="relative flex w-full items-end justify-center gap-1.5" style={{ height: H }}>
+                  {methods.map((mth, i) => {
+                    const r = rows.find((x) => x.method === mth)
+                    const v = num(r?.pr_auc)
+                    return (
+                      <div
+                        key={mth}
+                        className={cn('w-full max-w-7 rounded-t-[8px] rounded-b-[3px]', tone(mth, i))}
+                        style={{ height: v !== null ? Math.max(3, v * H) : 0 }}
+                        title={`${tx(`country.${country}`, country)} · ${tx(`method.${mth}`, mth)}: ${fmtNum(v, 3, locale)}`}
+                      />
+                    )
+                  })}
+                  {prev !== null && (
+                    <div className="absolute inset-x-0 border-t-2 border-dashed border-foreground/40" style={{ bottom: prev * H }} title={`${t('model.prevalence')}: ${fmtPct(prev, 1, locale)}`} />
+                  )}
+                </div>
+                <span className="mt-2 text-[0.75rem] text-muted-foreground">{tx(`country.${country}`, country)}</span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      <Legend
+        items={[
+          ...methods.map((mth, i) => ({
+            label: tx(`method.${mth}`, mth),
+            color: mth === deployed ? 'var(--primary)' : i === 1 ? 'var(--bar-strong)' : 'var(--bar)',
+          })),
+          { label: t('model.prevalence'), color: 'var(--muted-foreground)', shape: 'dash' as const },
+        ]}
+      />
+    </div>
+  )
+}
+
+function Weights({ weights }: { weights: Record<string, number> }) {
+  const { tx, locale } = useI18n()
+  const entries = Object.entries(weights).sort((a, b) => b[1] - a[1])
+  const max = Math.max(...entries.map(([, w]) => w))
+  return (
+    <ul className="flex flex-col gap-3.5">
+      {entries.map(([f, w]) => (
+        <li key={f} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,15rem)_1fr_auto]">
+          <span className="text-[0.875rem]">{tx(`feat.${f}`, f)}</span>
+          <WeightBar value={w} max={w} scaleMax={max} className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1" />
+          <span className="tabular text-right text-[0.875rem] font-semibold">{fmtNum(w, 2, locale)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function WhyMl({ m }: { m: Metrics }) {
+  const { t, tx, locale } = useI18n()
+  const shift = m.distribution_shift ?? {}
+  const countries = Object.keys(shift)
+  const [country, setCountry] = useState(countries[0] ?? '')
+  const rows = Object.entries(shift[country] ?? {}).slice(0, 6)
+  const ksMedian = useMemo(() => {
+    const all = Object.values(shift).flatMap((c) => Object.values(c).map((v) => num(v.ks)).filter((x): x is number => x !== null))
+    all.sort((a, b) => a - b)
+    return all.length ? all[Math.floor(all.length / 2)] : null
+  }, [shift])
+  return (
+    <div className="flex flex-col gap-5">
+      <p className="text-[0.875rem] leading-relaxed">{m.uzbekistan_ml_note}</p>
+      {ksMedian !== null && (
+        <div className="flex items-end gap-3">
+          <BigNumber value={fmtNum(ksMedian, 3, locale)} tail=" KS" className="text-[2.5rem]" />
+          <span className="mb-1 text-xs text-muted-foreground">{t('model.shift')}</span>
+        </div>
+      )}
+      {countries.length > 0 && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-muted-foreground">{t('model.shift_desc')}</span>
+            <Segmented
+              label={t('model.country')}
+              value={country}
+              onChange={setCountry}
+              options={countries.map((c) => ({ value: c, label: tx(`country.${c}`, c) }))}
+            />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="tabular w-full min-w-[420px] border-separate border-spacing-0 text-[0.8125rem]">
+              <thead>
+                <tr className="text-xs text-muted-foreground">
+                  {[t('model.feature'), t('model.ref_median', { country: tx(`country.${country}`, country) }), t('model.uz_median'), 'KS'].map((h, i) => (
+                    <th key={i} className={cn('h-9 bg-tile px-3 font-medium first:rounded-l-xl first:pl-4 last:rounded-r-xl last:pr-4', i ? 'text-right' : 'text-left')}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(([f, v]) => (
+                  <tr key={f} className="[&:not(:last-child)>td]:border-b">
+                    <td className="py-2.5 pr-3 pl-4 font-medium">{f}</td>
+                    <td className="px-3 py-2.5 text-right">{fmtNum(v.reference_median, 3, locale)}</td>
+                    <td className="px-3 py-2.5 text-right">{fmtNum(v.uz_median, 3, locale)}</td>
+                    <td className="py-2.5 pr-4 pl-3 text-right font-semibold">{fmtNum(v.ks, 3, locale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

@@ -9,6 +9,8 @@
   BIDRIG_LLM_MODEL       модель, по умолчанию ``claude-opus-5-5``
   BIDRIG_LLM_EFFORT      low | medium | high | xhigh | max, по умолчанию ``medium``
   BIDRIG_LLM_FALLBACK    1 — серверный fallback при отказе модели (по умолчанию), 0 — выключить
+  OPENROUTER_API_KEY     если задан — запросы идут через OpenRouter (Anthropic-совместимый /api/v1/messages),
+                         модель по умолчанию ``deepseek/deepseek-v4.1-flash`` (BIDRIG_LLM_MODEL — любая модель OpenRouter); можно положить в .env (в .gitignore)
   BIDRIG_REAL_DATA       папка с таблицами (по умолчанию Uzbek_BRIAS_Data/data/processed)
   BIDRIG_RISK_ARTIFACTS  папка со скорами риска (по умолчанию artifacts_real)
 """
@@ -536,10 +538,61 @@ SYSTEM_PROMPT = """\
 """
 
 
+# --- «Объяснить лот» — готовый запрос для кнопки в карточке лота --------------------------
+
+_EXPLAIN_PROMPTS = {
+    "ru": ("Объясни простыми словами, без терминов машинного обучения, почему лот {tid} попал в очередь проверки. "
+           "Сначала вызови get_risk и get_lot для {tid}. Ответ строго в таком формате:\n"
+           "**Коротко:** одно предложение — главный вывод.\n"
+           "**Почему:** 3–5 пунктов. Каждый — что именно необычно в торгах (кто участвовал, кто выиграл, какие "
+           "цены), с конкретными числами, STIR/названиями компаний и ссылкой на протокол.\n"
+           "**Что проверить:** 2–3 конкретных шага для инспектора.\n"
+           "**Ограничения:** каких данных не хватает (одной строкой) и напоминание, что это повод для проверки, "
+           "а не доказательство сговора."),
+    "uz": ("{tid} loti nima uchun tekshiruv navbatiga tushganini oddiy so‘zlar bilan, mashinaviy o‘qitish "
+           "atamalarisiz, o‘zbek tilida (lotin yozuvida) tushuntir. Avval {tid} uchun get_risk va get_lot ni chaqir. "
+           "Javob formati:\n"
+           "**Qisqacha:** bitta gap — asosiy xulosa.\n"
+           "**Nima uchun:** 3–5 band. Har biri — savdoda aynan nima g‘ayrioddiy (kim qatnashgan, kim yutgan, "
+           "qanday narxlar), aniq raqamlar, STIR/kompaniya nomlari va bayonnoma havolasi bilan.\n"
+           "**Nimani tekshirish kerak:** inspektor uchun 2–3 aniq qadam.\n"
+           "**Cheklovlar:** qaysi ma’lumotlar yetishmaydi (bir qatorda) va bu til biriktirish isboti emas, "
+           "balki tekshiruv uchun asos ekanini eslat."),
+}
+
+
+def explain_prompt(tender_id: str, lang: str = "ru") -> str:
+    """Запрос агенту «объясни, почему лот в очереди» — для кнопки в дашборде и для API/CLI."""
+    return _EXPLAIN_PROMPTS.get(lang, _EXPLAIN_PROMPTS["ru"]).format(tid=_norm_tender_id(tender_id))
+
+
 # --- клиент и цикл агента ------------------------------------------------------------------
 
+OPENROUTER_BASE_URL = "https://openrouter.ai/api"
+OPENROUTER_DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
+
+
+def _load_dotenv() -> None:
+    """Читает KEY=VALUE из .env в корне проекта; уже заданные переменные окружения не перезаписывает."""
+    path = ROOT / ".env"
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
+
+
+def use_openrouter() -> bool:
+    return bool(os.environ.get("OPENROUTER_API_KEY"))
+
+
 def model_name() -> str:
-    return os.environ.get("BIDRIG_LLM_MODEL", DEFAULT_MODEL)
+    return os.environ.get("BIDRIG_LLM_MODEL") or (OPENROUTER_DEFAULT_MODEL if use_openrouter() else DEFAULT_MODEL)
 
 
 def ensure_ready() -> None:
@@ -547,15 +600,27 @@ def ensure_ready() -> None:
     _client()
 
 
+def _has_credentials() -> bool:
+    """SDK сам находит доступ: ключ, OAuth-токен или профиль `ant auth login` (~/.config/anthropic)."""
+    if any(os.environ.get(k) for k in ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
+                                       "ANTHROPIC_PROFILE")):
+        return True
+    cfg = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "anthropic"
+    return cfg.is_dir() and any(cfg.iterdir())
+
+
 def _client():
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    if not _has_credentials():
         raise AgentConfigError(
-            "Не задан ANTHROPIC_API_KEY. Экспортируйте ключ в окружение перед запуском: "
-            "export ANTHROPIC_API_KEY=... (ключ не хранится в репозитории).")
+            "Нет доступа к Claude API: выполните `ant auth login` (OAuth-вход, SDK подхватит профиль сам) "
+            "или задайте ANTHROPIC_API_KEY / OPENROUTER_API_KEY (в окружении или в .env; ключи не коммитятся).")
     try:
         import anthropic
     except ImportError as e:
         raise AgentConfigError("Пакет anthropic не установлен: pip install anthropic") from e
+    if use_openrouter():  # OpenRouter принимает Anthropic Messages API: тот же SDK, другой адрес и Bearer-токен
+        return anthropic.Anthropic(base_url=os.environ.get("OPENROUTER_BASE_URL", OPENROUTER_BASE_URL),
+                                   auth_token=os.environ["OPENROUTER_API_KEY"], api_key=None)
     return anthropic.Anthropic()
 
 
@@ -571,7 +636,8 @@ def _request_params(messages: list) -> dict:
         "cache_control": {"type": "ephemeral"},
         "output_config": {"effort": os.environ.get("BIDRIG_LLM_EFFORT", "medium")},
     }
-    if os.environ.get("BIDRIG_LLM_FALLBACK", "1") != "0":
+    # серверный fallback — бета Anthropic API; OpenRouter его не поддерживает
+    if os.environ.get("BIDRIG_LLM_FALLBACK", "1") != "0" and not use_openrouter():
         params["betas"] = ["server-side-fallback-2026-07-01"]
         params["fallbacks"] = "default"
     return params

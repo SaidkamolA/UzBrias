@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
 from app.data import INSUFFICIENT, artifacts_dir, clean, first_url, load_store, records, strip_urls
@@ -35,6 +36,7 @@ app = FastAPI(
     version="0.2.0",
     openapi_tags=TAGS,
 )
+app.add_middleware(GZipMiddleware, minimum_size=1024)  # список лотов и группы — сотни КБ JSON
 
 TENDER_LIST_COLS = ["tender_id", "lot_number", "title", "customer_name", "customer_stir", "procuring_entity",
                     "region", "category", "announce_date", "published_date", "award_date",
@@ -293,6 +295,39 @@ def tender(tender_id: str):
     })
 
 
+COMPANY_LIST_COLS = ["company_id", "name", "region", "risk_score", "n_bids", "n_wins", "n_scored", "win_rate",
+                     "group_id"]
+
+
+@app.get("/companies", tags=["Компании"], summary="Список компаний",
+         description="Компании для поиска и таблиц: ИНН, название, регион, балл, заявки и победы. "
+                     "Сортировка — по убыванию балла. `q` ищет по ИНН и названию.")
+def companies(
+    q: str | None = Query(None, description="Поиск по ИНН/ID или названию"),
+    limit: int = Query(500, ge=1, le=10_000, description="Максимум записей"),
+    offset: int = Query(0, ge=0, description="Смещение"),
+):
+    s = _store()
+    df = s.companies
+    if q:
+        mask = df["company_id"].astype(str).str.contains(q, case=False, na=False, regex=False)
+        if "name" in df.columns:
+            mask |= df["name"].astype(str).str.contains(q, case=False, na=False, regex=False)
+        df = df[mask]
+    if "risk_score" in df.columns:
+        df = df.sort_values(["risk_score", "company_id"], ascending=[False, True], na_position="last")
+    page = df.iloc[offset: offset + limit]
+    items = records(page[[c for c in COMPANY_LIST_COLS if c in page.columns]])
+    n_groups: dict[str, int] = {}
+    for g in s.groups:
+        if (g.get("score") or 0) > 0:
+            for m in g["members"]:
+                n_groups[m] = n_groups.get(m, 0) + 1
+    for it in items:
+        it["n_groups_positive"] = n_groups.get(str(it["company_id"]), 0)
+    return clean({"total": len(df), "items": items})
+
+
 @app.get("/companies/{company_id}", tags=["Компании"], summary="Профиль компании",
          description="Балл компании, группы (пары/тройки) с положительным баллом, история участия со ссылками.")
 def company(company_id: str, history_limit: int = Query(200, ge=0, le=5000, description="Максимум записей истории")):
@@ -344,6 +379,44 @@ def groups(
             continue
         sel.append((rank, g))
     return clean([_group_out(s, g, rank) for rank, g in sel[offset: offset + limit]])
+
+
+@app.get("/groups/graph", tags=["Группы"], summary="Граф совместного участия",
+         description=("Узлы (компании из выбранных групп) и рёбра co-bidding одним запросом: `weight` — число "
+                      "лотов, где обе компании подали допущенные заявки, `groups` — группы, в которые пара входит "
+                      "вместе. Фильтры те же, что у `/groups`; по умолчанию — группы с баллом > 0."))
+def groups_graph(
+    include_zero: bool = Query(False, description="Включить группы с нулевым баллом"),
+    type: Literal["pair", "triple"] | None = Query(None, description="Только пары или только тройки"),  # noqa: A002
+    limit: int = Query(200, ge=1, le=5000, description="Максимум групп"),
+):
+    s = _store()
+    sel = [(rank, g) for rank, g in enumerate(s.groups, start=1)
+           if (include_zero or (g.get("score") or 0) > 0) and (not type or g.get("type") == type)][:limit]
+    member_groups: dict[str, list[str]] = {}
+    for _, g in sel:
+        for m in g["members"]:
+            member_groups.setdefault(m, []).append(g["group_id"])
+    nodes = []
+    for m, gids in member_groups.items():
+        c = s.company(m) or {}
+        nodes.append({"id": m, "name": s.company_name(m), "region": c.get("region"),
+                      "risk_score": c.get("risk_score"), "n_bids": c.get("n_bids"), "n_wins": c.get("n_wins"),
+                      "groups": gids, "top_group": gids[0]})
+    pair_groups: dict[tuple[str, str], list[str]] = {}
+    for _, g in sel:
+        ms = sorted(g["members"])
+        for i in range(len(ms)):
+            for j in range(i + 1, len(ms)):
+                pair_groups.setdefault((ms[i], ms[j]), []).append(g["group_id"])
+    edges = []
+    co = s.co_bidding(list(member_groups))
+    for a, b, n in co[["a", "b", "n"]].itertuples(index=False):
+        key = (min(a, b), max(a, b))
+        edges.append({"source": key[0], "target": key[1], "weight": int(n), "groups": pair_groups.get(key, [])})
+    groups_out = [{"group_id": g["group_id"], "rank": rank, "type": g.get("type"), "score": g.get("score"),
+                   "members": g["members"], "n_shared_tenders": g.get("n_shared_tenders")} for rank, g in sel]
+    return clean({"groups": groups_out, "nodes": nodes, "edges": edges})
 
 
 @app.get("/groups/{group_id}", tags=["Группы"], summary="Карточка группы",

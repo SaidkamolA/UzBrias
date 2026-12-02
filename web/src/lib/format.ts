@@ -72,13 +72,6 @@ export function monthKey(s: string | null | undefined) {
   return s ? s.slice(0, 7) : ''
 }
 
-export function fmtMinutes(min: number, t: TFunc, locale = 'ru-RU') {
-  if (min < 120) return `${fmtInt(min, locale)} ${t('unit.min')}`
-  const h = min / 60
-  if (h < 48) return `${fmtNum(h, 1, locale)} ${t('unit.hour')}`
-  return `${fmtNum(h / 24, 1, locale)} ${t('unit.day')}`
-}
-
 /** Число из произвольного значения API (строки «0.5» тоже). */
 export function num(v: unknown): number | null {
   if (typeof v === 'number') return Number.isFinite(v) ? v : null
@@ -94,4 +87,34 @@ export function fmtDateTimeShort(s: string | null | undefined, locale = 'ru-RU')
   return new Intl.DateTimeFormat(intl(locale), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
     .format(d)
     .replace(',', '')
+}
+
+/** Сумма для крупного числа: «8,2» + « млн сум» (хвост — серым). */
+export function uzsParts(n: number | null | undefined, t: TFunc, locale = 'ru-RU'): { value: string; tail: string } {
+  if (n === null || n === undefined || Number.isNaN(n)) return { value: '—', tail: '' }
+  const abs = Math.abs(n)
+  const f = (x: number) => new Intl.NumberFormat(intl(locale), { maximumFractionDigits: 1 }).format(x)
+  if (abs >= 1e12) return { value: f(n / 1e12), tail: ` ${t('unit.trln')}` }
+  if (abs >= 1e9) return { value: f(n / 1e9), tail: ` ${t('unit.bln')}` }
+  if (abs >= 1e6) return { value: f(n / 1e6), tail: ` ${t('unit.mln')}` }
+  return { value: fmtInt(n, locale), tail: '' }
+}
+
+/** Балл «0,72»: целая часть и дробь для крупного числа. */
+export function scoreParts(n: number | null | undefined, locale = 'ru-RU'): { value: string; tail: string } {
+  if (n === null || n === undefined || Number.isNaN(n)) return { value: '—', tail: '' }
+  const s = new Intl.NumberFormat(intl(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
+  return { value: s.slice(0, -1), tail: s.slice(-1) }
+}
+
+/** Короткое название региона: «Хорезмская область» → «Хорезмская». */
+export function shortRegion(s: string | null | undefined) {
+  if (!s) return '—'
+  return s.replace(/\s+(область|viloyati)$/i, '').replace(/^город\s+/i, '')
+}
+
+/** Название компании без кавычек-ёлочек и правовой формы в конце — для узких мест. */
+export function shortName(s: string | null | undefined) {
+  if (!s) return '—'
+  return s.replace(/["«»]/g, '').replace(/\s+(MCHJ|XK|DM|OK|AJ|QK|XT|MChJ|ООО)$/i, '').trim()
 }

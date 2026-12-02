@@ -11,14 +11,15 @@ const Companies = lazy(() => import('@/pages/companies'))
 const CompanyPage = lazy(() => import('@/pages/company'))
 const Score = lazy(() => import('@/pages/score'))
 const Model = lazy(() => import('@/pages/model'))
+const Agent = lazy(() => import('@/pages/agent'))
 const NotFound = lazy(() => import('@/pages/not-found'))
 
 function PageFallback() {
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 md:px-8">
-      <Skeleton className="h-8 w-72" />
-      <Skeleton className="h-4 w-96" />
-      <Skeleton className="h-64 w-full" />
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-3 pt-8 md:px-6">
+      <Skeleton className="h-10 w-80 rounded-xl" />
+      <Skeleton className="h-4 w-96 max-w-full" />
+      <Skeleton className="h-72 w-full rounded-xl" />
     </div>
   )
 }
@@ -40,6 +41,7 @@ export default function App() {
                 <Route path="companies/:id" element={<CompanyPage />} />
                 <Route path="score" element={<Score />} />
                 <Route path="model" element={<Model />} />
+                <Route path="agent" element={<Agent />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

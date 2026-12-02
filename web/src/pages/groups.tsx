@@ -1,359 +1,410 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ColumnDef } from '@tanstack/react-table'
-import { Network, X } from 'lucide-react'
-import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from 'recharts'
-import { useCompanies } from '@/api/hooks'
-import type { CartelGroup, Company } from '@/api/types'
-import { CartelGraph, type GraphNode } from '@/components/app/cartel-graph'
-import { axisProps, categoryTick, Legend, TipCard } from '@/components/app/chart'
+import { useCompanies, useGroup, useGroupGraph, useGroups } from '@/api/hooks'
+import type { CartelGroup, CompanyDetail, SharedTender } from '@/api/types'
 import { DataTable } from '@/components/app/data-table'
+import { GroupGraphView } from '@/components/app/group-graph'
+import { BigNumber } from '@/components/app/kpi'
+import { ProtocolLink } from '@/components/app/links'
 import { Page, PageHeader, Panel } from '@/components/app/page'
 import { ScoreMeter } from '@/components/app/risk'
-import { ChartSkeleton, EmptyState, ErrorState } from '@/components/app/states'
-import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Segmented } from '@/components/app/segmented'
+import { ChartSkeleton, EmptyState, ErrorState, TableSkeleton } from '@/components/app/states'
+import { ColumnChart, Legend, RadarChart } from '@/components/app/viz'
+import { Switch } from '@/components/app/switch'
 import { useI18n } from '@/i18n'
-import { coBidding, groupWins } from '@/lib/cobid'
-import { fmtDate, fmtInt, fmtPct, fmtScore, fmtUzs } from '@/lib/format'
-import { groupColor, useGroupIndex } from '@/lib/groups'
+import { fmtDate, fmtInt, fmtNum, fmtUzs, num, shortName } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { GROUP_WEIGHTS, Tag } from './tender'
 
-function GroupCard({
-  g,
-  index,
-  active,
-  onSelect,
-}: {
-  g: CartelGroup
-  index: number
-  active: boolean
-  onSelect: () => void
-}) {
-  const { t, locale } = useI18n()
-  const [open, setOpen] = useState(false)
-  const evidence = open ? g.evidence : g.evidence.slice(0, 2)
-  return (
-    <li
-      ref={(el) => {
-        if (el && active) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-      }}
-      className={cn(
-        'relative flex flex-col gap-3 rounded-lg border bg-card p-4 transition-colors',
-        active ? 'border-foreground/30 ring-1 ring-foreground/15' : 'hover:border-foreground/20',
-      )}
-    >
-      <span className="absolute inset-y-3 left-0 w-1 rounded-r-full" style={{ background: groupColor(index) }} />
-      <div className="flex items-start justify-between gap-3">
-        <button type="button" onClick={onSelect} className="text-left outline-none after:absolute after:inset-0 focus-visible:underline">
-          <span className="text-[0.9375rem] font-semibold">{g.group_id}</span>
-          <span className="ml-2 text-sm text-muted-foreground">{t('groups.n_members', { n: g.members.length })}</span>
-        </button>
-        <div className="relative flex flex-col items-end gap-0.5">
-          <span className="text-[0.6875rem] text-muted-foreground">{t('groups.score')}</span>
-          <ScoreMeter score={g.score ?? 0} neutral />
-        </div>
-      </div>
-      <dl className="relative flex gap-6 text-sm">
-        <div>
-          <dt className="text-xs text-muted-foreground">{t('groups.shared')}</dt>
-          <dd className="tabular font-medium">{fmtInt(g.n_shared_tenders, locale)}</dd>
-        </div>
-      </dl>
-      <div className="relative flex flex-wrap gap-1.5">
-        {g.members.map((m, j) => (
-          <Link
-            key={m}
-            to={`/companies/${m}`}
-            className="rounded-sm border bg-background px-1.5 py-0.5 text-xs hover:border-foreground/30 hover:bg-muted"
-            title={g.member_names?.[j] ?? m}
-          >
-            {m}
-          </Link>
-        ))}
-      </div>
-      {g.evidence.length > 0 && (
-        <div className="relative">
-          <h4 className="mb-1.5 text-xs text-muted-foreground">{t('groups.evidence')}</h4>
-          <ul className="flex flex-col gap-1.5 text-[0.8125rem] leading-snug">
-            {evidence.map((e, i) => (
-              <li key={i} className="flex gap-2">
-                <span className="mt-[0.45rem] size-1 shrink-0 rounded-full bg-foreground/50" />
-                <span>{e}</span>
-              </li>
-            ))}
-          </ul>
-          {g.evidence.length > 2 && (
-            <button type="button" onClick={() => setOpen((o) => !o)} className="mt-1.5 text-xs font-medium text-primary hover:underline">
-              {open ? t('common.collapse') : t('common.more', { n: g.evidence.length - 2 })}
-            </button>
-          )}
-        </div>
-      )}
-    </li>
+type TypeFilter = 'all' | 'pair' | 'triple'
+type Role = 'win' | 'start' | 'reserve' | 'bid'
+
+const RADAR_KEYS = ['directed_cover', 'exact_buyer', 'exact_winner', 'ml', 'rotation'] as const
+
+/** Доли от максимального веса компонентов + ротация побед (разные победители среди участников). */
+function profile(g: CartelGroup): number[] {
+  const c = g.components ?? {}
+  const winners = new Set((g.shared_tenders ?? []).map((s) => s.winner_id).filter((w) => w && g.members.includes(w)))
+  return RADAR_KEYS.map((k) =>
+    k === 'rotation' ? (g.members.length ? winners.size / g.members.length : 0) : Math.min(1, (num(c[k]) ?? 0) / GROUP_WEIGHTS[k]),
   )
+}
+
+/** Роль каждого участника группы в совместном лоте — по историям заявок участников. */
+function rolesFor(details: CompanyDetail[], tenderId: string): { id: string; name: string; role: Role }[] {
+  const out: { id: string; name: string; role: Role }[] = []
+  for (const d of details) {
+    const h = d.history.find((x) => x.tender_id === tenderId)
+    if (!h) continue
+    const start = num(h.starting_price_uzs) ?? num(h.estimated_price)
+    const role: Role =
+      h.is_winner === 1 ? 'win' : start !== null && Math.abs(h.bid_amount - start) <= 0.01 ? 'start' : h.is_reserve === 1 ? 'reserve' : 'bid'
+    out.push({ id: d.company.company_id, name: d.company.name ?? d.company.company_id, role })
+  }
+  const order: Record<Role, number> = { win: 0, start: 1, reserve: 2, bid: 3 }
+  return out.sort((a, b) => order[a.role] - order[b.role])
 }
 
 export default function Groups() {
   const { t, locale } = useI18n()
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const gi = useGroupIndex()
-  const allMembers = useMemo(() => gi.groups.flatMap((g) => g.members), [gi.groups])
-  const profiles = useCompanies(allMembers)
-  const [focused, setFocused] = useState<GraphNode | null>(null)
+  const type = (['pair', 'triple'].includes(params.get('type') ?? '') ? params.get('type') : 'all') as TypeFilter
+  const zero = params.get('zero') === '1'
+  const filter = { include_zero: zero, type: type === 'all' ? undefined : type }
+  const groups = useGroups(filter)
+  const graph = useGroupGraph(filter)
+  const list = groups.data ?? []
+  const selectedId = params.get('g') ?? list[0]?.group_id ?? null
+  const [shown, setShown] = useState(60)
 
-  const selected = params.get('g') ?? gi.groups[0]?.group_id ?? null
-  const select = (id: string | null) => {
+  const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
-    if (id) next.set('g', id)
-    else next.delete('g')
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
     setParams(next, { replace: true })
-  }
-
-  const companies = useMemo(() => new Map<string, Company>(profiles.data.map((d) => [d.company.company_id, d.company])), [profiles.data])
-  const edges = useMemo(() => (profiles.isPending ? [] : coBidding(profiles.data, 2)), [profiles.data, profiles.isPending])
-  const selGroup = gi.groups.find((g) => g.group_id === selected) ?? null
-  const selIndex = selGroup ? gi.groups.indexOf(selGroup) : -1
-
-  const wins = useMemo(
-    () => (selGroup && !profiles.isPending ? groupWins(profiles.data, selGroup.members) : []),
-    [selGroup, profiles.data, profiles.isPending],
-  )
-  const memberRows = useMemo(
-    () =>
-      (selGroup?.members ?? []).map((m) => {
-        const c = companies.get(m)
-        return {
-          id: m,
-          name: c?.name ?? m,
-          n_bids: c?.n_bids ?? null,
-          n_wins: c?.n_wins ?? null,
-          win_rate: c?.win_rate ?? null,
-          shared_wins: wins.filter((w) => w.bidder_id === m).length,
-          risk: c?.risk_score ?? null,
-        }
-      }),
-    [selGroup, companies, wins],
-  )
-  type MemberRow = (typeof memberRows)[number]
-  const memberCols = useMemo<ColumnDef<MemberRow>[]>(
-    () => [
-      {
-        accessorKey: 'name',
-        header: t('field.company'),
-        cell: ({ row }) => (
-          <Link to={`/companies/${row.original.id}`} className="flex flex-col underline-offset-2 hover:underline">
-            <span className="font-medium text-primary">{row.original.name}</span>
-            <span className="text-xs text-muted-foreground">{row.original.id}</span>
-          </Link>
-        ),
-      },
-      { accessorKey: 'n_bids', header: t('field.n_bids'), meta: { align: 'right' } },
-      { accessorKey: 'shared_wins', header: t('groups.shared_wins'), meta: { align: 'right' } },
-      {
-        accessorKey: 'win_rate',
-        header: t('field.win_rate'),
-        meta: { align: 'right' },
-        cell: ({ getValue }) => fmtPct(getValue<number>(), 0, locale),
-      },
-    ],
-    [t, locale],
-  )
-
-  const memberOrder = selGroup?.members.map((m) => companies.get(m)?.name ?? m) ?? []
-  const scatter = wins.map((w) => ({
-    x: Date.parse(String(w.announce_date)),
-    y: memberOrder.indexOf(w.name),
-    name: w.name,
-    tender: w.tender_id,
-    amount: w.bid_amount,
-    date: w.announce_date,
-  }))
-
-  if (gi.error) {
-    return (
-      <Page>
-        <PageHeader title={t('groups.title')} description={t('groups.subtitle')} />
-        <Panel>
-          <ErrorState error={gi.error} onRetry={gi.refetch} />
-        </Panel>
-      </Page>
-    )
-  }
-
-  if (!gi.isPending && gi.groups.length === 0) {
-    return (
-      <Page>
-        <PageHeader title={t('groups.title')} description={t('groups.subtitle')} />
-        <Panel>
-          <EmptyState icon={<Network className="size-6" strokeWidth={1.5} />} title={t('groups.empty')} hint={t('groups.empty_hint')} />
-        </Panel>
-      </Page>
-    )
   }
 
   return (
     <Page>
-      <PageHeader title={t('groups.title')} description={t('groups.subtitle')} />
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <Panel
-          title={t('groups.graph')}
-          description={t('groups.graph_desc')}
-          action={
-            selected && (
-              <Button variant="ghost" size="sm" onClick={() => (select(null), setFocused(null))}>
-                <X /> {t('common.reset')}
-              </Button>
-            )
-          }
-        >
-          {gi.isPending || profiles.isPending ? (
-            <div className="flex h-[460px] flex-col items-center justify-center gap-3 rounded-md bg-muted/40 lg:h-[560px]">
-              <span className="text-sm text-muted-foreground">
-                {t('groups.graph_loading', { n: profiles.loaded, total: profiles.total || '…' })}
-              </span>
-              <Progress value={profiles.total ? (profiles.loaded / profiles.total) * 100 : 5} className="w-56" />
-            </div>
-          ) : (
-            <div className="relative">
-              <CartelGraph
-                groups={gi.groups}
-                companies={companies}
-                edges={edges}
-                selected={selected}
-                focused={focused?.id ?? null}
-                onSelectNode={(n) => {
-                  setFocused(n)
-                  if (n) select(n.groupId)
-                }}
-                edgeTip={(a, b, n) => t('groups.edge_tip', { a, b, n })}
-              />
-              {focused && (
-                <div className="absolute top-3 left-3 flex max-w-72 flex-col gap-1 rounded-md border bg-popover p-3 text-sm shadow-md">
-                  <span className="font-semibold">{focused.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {focused.id}, {t('field.group').toLowerCase()} {focused.groupId}
-                  </span>
-                  <span className="text-xs">
-                    {t('risk.score')}: <span className="tabular font-medium">{fmtScore(focused.risk)}</span>
-                  </span>
-                  <Button asChild size="sm" variant="outline" className="mt-1.5 w-fit">
-                    <Link to={`/companies/${focused.id}`}>{t('companies.go')}</Link>
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-          <div className="flex flex-col gap-2">
-            <Legend
-              items={gi.groups.map((g, i) => ({
-                label: g.group_id,
-                color: groupColor(i),
-                shape: 'dot' as const,
-              }))}
+      <PageHeader
+        title={t('groups.title')}
+        tail={t('groups.tail')}
+        description={t('groups.subtitle')}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <Segmented<TypeFilter>
+              label={t('groups.title')}
+              className="bg-card"
+              value={type}
+              onChange={(v) => set({ type: v === 'all' ? null : v, g: null })}
+              options={[
+                { value: 'all', label: t('groups.filter_all') },
+                { value: 'pair', label: t('groups.filter_pair') },
+                { value: 'triple', label: t('groups.filter_triple') },
+              ]}
             />
-            <p className="text-xs text-muted-foreground">{t('groups.graph_hint')}</p>
+            <Switch checked={zero} onChange={(v) => set({ zero: v ? '1' : null, g: null })} label={t('groups.with_zero')} />
           </div>
+        }
+      />
+
+      {groups.isError ? (
+        <Panel>
+          <ErrorState error={groups.error} onRetry={() => groups.refetch()} />
         </Panel>
+      ) : groups.data && !list.length ? (
+        <Panel>
+          <EmptyState title={t('groups.empty')} hint={t('groups.empty_hint')} />
+        </Panel>
+      ) : (
+        <>
+          <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
+            <Panel title={t('groups.graph')} description={t('groups.graph_desc')} className="xl:col-span-2">
+              {graph.data ? (
+                <>
+                  <GroupGraphView
+                    graph={graph.data}
+                    selected={selectedId}
+                    onSelect={(g) => g && set({ g })}
+                    edgeTip={(a, b, n) => t('groups.edge_tip', { a, b, n })}
+                  />
+                  <p className="mt-3 text-xs text-muted-foreground">{t('groups.graph_hint')}</p>
+                </>
+              ) : graph.isError ? (
+                <ErrorState error={graph.error} onRetry={() => graph.refetch()} />
+              ) : (
+                <ChartSkeleton height={480} />
+              )}
+            </Panel>
+            <Panel
+              title={t('groups.list')}
+              action={<span className="num-display text-[1.5rem] text-muted-foreground">{fmtInt(list.length, locale)}</span>}
+              contentClassName="min-h-0"
+            >
+              {!groups.data ? (
+                <TableSkeleton rows={8} cols={2} />
+              ) : (
+                <ul className="-mx-2 flex max-h-[560px] flex-col gap-1 overflow-y-auto px-2">
+                  {list.slice(0, shown).map((g) => {
+                    const on = g.group_id === selectedId
+                    return (
+                      <li key={g.group_id}>
+                        <button
+                          type="button"
+                          onClick={() => set({ g: g.group_id })}
+                          aria-pressed={on}
+                          className={cn(
+                            'flex w-full flex-col gap-1.5 rounded-lg px-3.5 py-3 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40',
+                            on ? 'bg-foreground text-background' : 'hover:bg-tile',
+                          )}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className="text-sm font-semibold">{g.group_id}</span>
+                            <span className={cn('text-xs', on ? 'opacity-70' : 'text-muted-foreground')}>
+                              {g.type === 'triple' ? t('groups.triple') : t('groups.pair')} · {fmtInt(g.n_shared_tenders, locale)} {t('unit.lots')}
+                            </span>
+                            <span className="tabular ml-auto text-sm font-medium">{fmtNum(g.score, 2, locale)}</span>
+                          </span>
+                          <span className={cn('line-clamp-1 text-[0.8125rem]', on ? 'opacity-80' : 'text-muted-foreground')}>
+                            {(g.member_names ?? g.members).map(shortName).join(' · ')}
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                  {list.length > shown && (
+                    <li>
+                      <button type="button" onClick={() => setShown((n) => n + 200)} className="w-full rounded-lg py-2.5 text-sm font-medium text-primary hover:bg-tile">
+                        {t('common.more', { n: fmtInt(Math.min(200, list.length - shown), locale) })}
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </Panel>
+          </section>
 
-        <section className="flex flex-col gap-3" aria-label={t('groups.list')}>
-          <h2 className="text-[0.9375rem] font-semibold">{t('groups.list')}</h2>
-          {gi.isPending ? (
-            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44 w-full" />)
-          ) : (
-            <ul className="flex flex-col gap-3 xl:max-h-[640px] xl:overflow-y-auto xl:pr-1">
-              {gi.groups.map((g, i) => (
-                <GroupCard key={g.group_id} g={g} index={i} active={g.group_id === selected} onSelect={() => select(g.group_id)} />
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      {selGroup && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <Panel
-            title={
-              <span className="inline-flex items-center gap-2">
-                <span className="size-2.5 rounded-full" style={{ background: groupColor(selIndex) }} />
-                {t('groups.rotation')}: {selGroup.group_id}
-              </span>
-            }
-            description={t('groups.rotation_desc')}
-          >
-            {profiles.isPending ? (
-              <ChartSkeleton height={260} />
-            ) : scatter.length ? (
-              <div style={{ height: Math.max(200, memberOrder.length * 44 + 48) }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <ScatterChart margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-                    <CartesianGrid stroke="var(--grid)" horizontal vertical={false} />
-                    <XAxis
-                      type="number"
-                      dataKey="x"
-                      domain={['dataMin', 'dataMax']}
-                      {...axisProps}
-                      tickFormatter={(v: number) => fmtDate(new Date(v).toISOString(), locale).slice(3)}
-                      tickCount={8}
-                    />
-                    <YAxis
-                      type="number"
-                      dataKey="y"
-                      domain={[-0.5, memberOrder.length - 0.5]}
-                      ticks={memberOrder.map((_, i) => i)}
-                      {...axisProps}
-                      tick={categoryTick(24, (i) => memberOrder[Number(i)] ?? '')}
-                      width={170}
-                      reversed
-                    />
-                    <ZAxis range={[60, 60]} />
-                    <Tooltip
-                      cursor={{ stroke: 'var(--border)' }}
-                      content={({ active, payload }) => {
-                        if (!active || !payload?.length) return null
-                        const p = payload[0].payload as (typeof scatter)[number]
-                        return (
-                          <TipCard
-                            title={p.name}
-                            rows={[
-                              { label: t('field.tender_id'), value: p.tender },
-                              { label: t('field.announce_date'), value: fmtDate(String(p.date), locale) },
-                              { label: t('field.winning_bid'), value: fmtUzs(p.amount, t, locale) },
-                            ]}
-                          />
-                        )
-                      }}
-                    />
-                    <Scatter isAnimationActive={false}
-                      data={scatter}
-                      fill={groupColor(selIndex)}
-                      stroke="var(--card)"
-                      strokeWidth={1.5}
-                      onClick={(p: { payload?: { tender?: string } }) => {
-                        if (p?.payload?.tender) navigate(`/tenders/${p.payload.tender}`)
-                      }}
-                      className="cursor-pointer"
-                    />
-                  </ScatterChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
-              <EmptyState title={t('groups.rotation_none')} />
-            )}
-          </Panel>
-
-          <Panel title={t('groups.members')}>
-            {profiles.isPending ? (
-              <ChartSkeleton height={200} />
-            ) : (
-              <DataTable data={memberRows} columns={memberCols} pageSize={null} dense initialSorting={[{ id: 'shared_wins', desc: true }]} />
-            )}
-          </Panel>
-        </div>
+          {selectedId && <GroupDetail id={selectedId} fromList={list.find((g) => g.group_id === selectedId)} all={list} />}
+        </>
       )}
     </Page>
   )
+}
+
+function GroupDetail({ id, fromList, all }: { id: string; fromList?: CartelGroup; all: CartelGroup[] }) {
+  const { t, tx, locale } = useI18n()
+  const navigate = useNavigate()
+  const one = useGroup(fromList ? undefined : id)
+  const g = fromList ?? one.data
+  const members = useCompanies(g?.members ?? [])
+  const [flagged, setFlagged] = useState(false)
+
+  const avg = useMemo(() => {
+    const pos = all.filter((x) => (x.score ?? 0) > 0)
+    if (!pos.length) return null
+    const ps = pos.map(profile)
+    return RADAR_KEYS.map((_, i) => ps.reduce((s, p) => s + p[i], 0) / ps.length)
+  }, [all])
+
+  const lots = useMemo(() => {
+    const items = g?.shared_tenders ?? []
+    return items
+      .map((s) => ({ ...s, roles: rolesFor(members.data, s.tender_id) }))
+      .filter((s) => !flagged || s.directed_cover || s.exact_field)
+  }, [g, members.data, flagged])
+
+  const wins = useMemo(() => {
+    if (!g) return []
+    const counts = new Map<string, number>(g.members.map((m) => [m, 0]))
+    let outside = 0
+    for (const s of g.shared_tenders ?? []) {
+      if (s.winner_id && counts.has(s.winner_id)) counts.set(s.winner_id, (counts.get(s.winner_id) ?? 0) + 1)
+      else if (s.winner_id) outside++
+    }
+    const names = new Map(g.members.map((m, i) => [m, g.member_names?.[i] ?? m]))
+    const rows = [...counts.entries()].map(([m, n]) => ({ key: m, label: shortName(names.get(m)).slice(0, 14), title: names.get(m), value: n }))
+    if (outside) rows.push({ key: '_outside', label: t('groups.others'), title: t('groups.outside_win'), value: outside })
+    return rows
+  }, [g, t])
+
+  const columns = useMemo<ColumnDef<SharedTender & { roles: ReturnType<typeof rolesFor> }>[]>(
+    () => [
+      {
+        accessorKey: 'tender_id',
+        header: t('field.tender_id'),
+        meta: { className: 'min-w-[15rem] max-w-[22rem]' },
+        cell: ({ row }) => (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Link to={`/tenders/${row.original.tender_id}`} onClick={(e) => e.stopPropagation()} className="w-fit font-medium hover:text-primary hover:underline">
+              {row.original.tender_id}
+            </Link>
+            <span className="line-clamp-1 text-[0.8125rem] whitespace-normal text-muted-foreground">{row.original.title ?? '—'}</span>
+          </div>
+        ),
+      },
+      {
+        id: 'date',
+        accessorFn: (r) => r.announce_date ?? '',
+        header: t('field.date'),
+        cell: ({ getValue }) => <span className="whitespace-nowrap">{fmtDate(getValue<string>(), locale)}</span>,
+      },
+      {
+        id: 'start',
+        accessorFn: (r) => r.starting_price_uzs ?? r.estimated_price ?? null,
+        header: t('field.start_price'),
+        meta: { align: 'right' },
+        cell: ({ getValue }) => <span className="whitespace-nowrap">{fmtUzs(getValue<number>(), t, locale)}</span>,
+      },
+      {
+        id: 'roles',
+        header: t('groups.roles'),
+        enableSorting: false,
+        meta: { className: 'min-w-[14rem]' },
+        cell: ({ row }) => {
+          const r = row.original.roles
+          if (!r.length)
+            return members.isPending ? (
+              <span className="inline-block h-4 w-32 animate-pulse rounded bg-tile" />
+            ) : (
+              <span className="text-[0.8125rem] text-muted-foreground">{shortName(row.original.winner_name)}</span>
+            )
+          return (
+            <div className="flex flex-col gap-1">
+              {r.map((x) => (
+                <span key={x.id} className="flex items-center gap-2 text-[0.8125rem]">
+                  <RoleDot role={x.role} />
+                  <span className="truncate">{shortName(x.name)}</span>
+                  <span className="text-xs text-muted-foreground">{tx(`groups.role_${x.role}`)}</span>
+                </span>
+              ))}
+              {row.original.winner_id && !r.some((x) => x.role === 'win') && (
+                <span className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                  <span className="size-2 shrink-0 rounded-full border border-faint" />
+                  <span className="truncate">{shortName(row.original.winner_name)}</span>
+                  <span className="text-xs">{t('groups.role_win')}</span>
+                </span>
+              )}
+            </div>
+          )
+        },
+      },
+      {
+        id: 'flags',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="flex flex-col items-start gap-1">
+            {row.original.directed_cover && <Tag tone="primary">{t('groups.flag_cover')}</Tag>}
+            {row.original.exact_field && <Tag>{t('groups.flag_exact')}</Tag>}
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'risk_score',
+        header: t('risk.score'),
+        meta: { align: 'right' },
+        sortingFn: (a, b) => (a.original.risk_score ?? -1) - (b.original.risk_score ?? -1),
+        cell: ({ row }) => <ScoreMeter score={row.original.risk_score} level={row.original.risk_level} className="justify-end" />,
+      },
+      {
+        id: 'protocol',
+        header: t('common.protocol'),
+        enableSorting: false,
+        cell: ({ row }) => <ProtocolLink url={row.original.protocol_url} />,
+      },
+    ],
+    [t, locale, members.isPending],
+  )
+
+  if (!g) {
+    return one.isError ? (
+      <Panel>
+        <ErrorState error={one.error} onRetry={() => one.refetch()} />
+      </Panel>
+    ) : (
+      <ChartSkeleton height={320} />
+    )
+  }
+
+  const values = profile(g)
+  return (
+    <>
+      <section className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <Panel
+          title={
+            <span className="flex items-center gap-2">
+              {g.group_id}
+              <span className="rounded-full bg-tile px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                {g.type === 'triple' ? t('groups.triple') : t('groups.pair')}
+                {g.rank ? ` · ${t('groups.rank', { n: g.rank })}` : ''}
+              </span>
+            </span>
+          }
+        >
+          <div className="flex flex-col gap-5">
+            <div className="flex items-end justify-between gap-4">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-muted-foreground">{t('groups.score')}</span>
+                <BigNumber value={fmtNum(g.score, 2, locale)} tail="/1" className="text-[3rem]" />
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-xs text-muted-foreground">{t('groups.shared')}</span>
+                <span className="num-display text-[2rem]">{fmtInt(g.n_shared_tenders, locale)}</span>
+              </div>
+            </div>
+            <ul className="flex flex-col gap-2">
+              {(g.members_info ?? g.members.map((m, i) => ({ company_id: m, name: g.member_names?.[i] ?? m, region: null }))).map((m) => (
+                <li key={m.company_id}>
+                  <Link to={`/companies/${m.company_id}`} className="flex items-center justify-between gap-3 rounded-lg bg-tile px-3.5 py-2.5 text-sm hover:bg-bar">
+                    <span className="truncate font-medium">{m.name}</span>
+                    <span className="tabular shrink-0 text-xs text-muted-foreground">{m.company_id}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-col gap-2.5">
+              <span className="text-xs text-muted-foreground">{t('groups.evidence')}</span>
+              <ul className="flex flex-col gap-2.5">
+                {(g.evidence_plain ?? g.evidence).map((e, i) => (
+                  <li key={i} className="flex gap-2.5 text-[0.875rem] leading-relaxed">
+                    <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
+                    {e}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title={t('groups.profile')} description={t('groups.profile_desc')}>
+          <RadarChart
+            label={t('groups.profile')}
+            axes={RADAR_KEYS.map((k) => ({ key: k, label: tx(`comp.${k}`, k) }))}
+            series={[
+              ...(avg ? [{ name: t('groups.avg'), values: avg, tone: 'muted' as const }] : []),
+              { name: g.group_id, values, tone: 'primary' as const },
+            ]}
+            format={(v) => fmtNum(v, 2, locale)}
+            className="mx-auto max-w-[460px]"
+          />
+          <Legend
+            className="mt-2 justify-center"
+            items={[
+              { label: g.group_id, color: 'var(--primary)' },
+              ...(avg ? [{ label: t('groups.avg'), color: 'var(--faint)', shape: 'dash' as const }] : []),
+            ]}
+          />
+        </Panel>
+
+        <Panel title={t('groups.rotation')} description={t('groups.rotation_desc')} className="lg:col-span-2 xl:col-span-1">
+          <ColumnChart ariaLabel={t('groups.rotation')} height={320} hatch data={wins} format={(v) => fmtInt(v, locale)} />
+        </Panel>
+      </section>
+
+      <Panel
+        title={t('groups.lots')}
+        description={t('groups.lots_desc')}
+        action={<Switch checked={flagged} onChange={setFlagged} label={t('groups.only_flagged')} className="bg-tile" />}
+      >
+        <DataTable data={lots} columns={columns} pageSize={20} onRowClick={(r) => navigate(`/tenders/${r.tender_id}`)} />
+        <Legend
+          className="mt-4"
+          items={[
+            { label: t('groups.role_win'), color: 'var(--primary)' },
+            { label: t('groups.role_start'), color: 'var(--risk-medium)' },
+            { label: t('groups.role_reserve'), color: 'var(--bar-strong)' },
+          ]}
+        />
+      </Panel>
+    </>
+  )
+}
+
+function RoleDot({ role }: { role: Role }) {
+  const color = role === 'win' ? 'bg-primary' : role === 'start' ? 'bg-risk-medium' : role === 'reserve' ? 'bg-bar-strong' : 'bg-bar'
+  return <span className={cn('size-2 shrink-0 rounded-full', color)} />
 }

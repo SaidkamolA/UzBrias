@@ -62,6 +62,11 @@ def risk_text(level: str) -> str:  # без иконки — для подпис
     return t(RISK_KEYS[level]) if level in RISK_KEYS else str(level)
 
 
+def md(x) -> str:
+    """Экранирует обратные кавычки (в узбекских названиях: YO`L) — иначе markdown рисует их как код."""
+    return str(x).replace("`", "\\`")
+
+
 def money(x) -> str:
     return fmt_uzs(x, t("bln"), t("mln"), t("sum_uzs"))
 
@@ -198,7 +203,7 @@ def page_overview(s):
         st.markdown(f"### {t('queue_title')}")
         st.caption(t("queue_hint"))
         q = s.tenders[s.tenders["risk_level"].isin(["high", "medium"])]
-        queue_table(q, "queue_table")
+        queue_table(q, "queue_table", height=40 + 35 * min(len(q), 15))
         st.markdown(t("legal_limit", d5=cv.get("discount_5pct"), n=cv.get("discount_lots"),
                       dl=cv.get("discount_at_legal_limit")) + f" [{t('legal_link')}]({cv.get('legal_discount_url')})")
         st.write("")
@@ -297,17 +302,107 @@ def page_overview(s):
         chart(style(fig, 300, t("chart_timeline")))
 
 
+def offline_explanation(s, tid: str, tr: dict, g: dict | None) -> str:
+    """Объяснение без LLM: шаблон из причин модели — работает и без ключа API, ничего не додумывает."""
+    lines = [t("ex_head", tid=tid, level=risk_text(tr["risk_level"]).lower(),
+                score=f"{tr['risk_score']:.2f}" if pd.notna(tr.get("risk_score")) else "—")]
+    expl = sorted(s.explanations.get(tid, []), key=lambda d: -(d.get("contribution") or 0))
+    items = [strip_urls(e.get("text") or feature_label(e.get("feature", ""))) for e in expl
+             if (e.get("contribution") or 0) > 0]
+    if not items:
+        items = [strip_urls(r) for r in str(tr.get("top_reasons", "")).split("|") if r.strip()]
+    if items:
+        lines.append(f"**{t('ex_why')}**")
+        lines += [f"{i}. {md(x)}" for i, x in enumerate(items[:5], 1)]
+    if g and (g.get("score") or 0) > 0:
+        lines.append(t("ex_group", gid=g.get("group_id", ""), n=len(g.get("members", []))))
+    lines.append(f"**{t('ex_check')}** {t('ex_check_steps')}")
+    lines.append(f"_{t('disclaimer')}_")
+    return "\n\n".join(lines)
+
+
+def _api_error_text(e: Exception) -> str:
+    """Короткая причина сбоя Claude API без трассировки (нет кредитов, лимит, сеть)."""
+    body = getattr(e, "body", None)
+    if isinstance(body, dict) and isinstance(body.get("error"), dict):
+        return body["error"].get("message") or type(e).__name__
+    return f"{type(e).__name__}: {e}"
+
+
+def explain_box(s, tid: str, tr: dict, g: dict | None):
+    """Кнопка «Объяснить простыми словами»: Claude-агент по реальным данным, без ключа — шаблон из причин."""
+    lang = st.session_state.lang
+    cache = st.session_state.setdefault("lot_explain", {})
+    key = (tid, lang)
+    llm_ok = False
+    if s.is_real:
+        try:
+            from app import agent
+            agent.ensure_ready()
+            llm_ok = True
+        except Exception:  # noqa: BLE001 — нет ключа или SDK: показываем шаблонное объяснение
+            pass
+    with st.container(border=True):
+        c1, c2 = st.columns([3, 1])
+        c1.markdown(f"#### 🤖 {t('ex_title')}")
+        clicked = c2.button(t("ex_button") if key not in cache else t("ex_again"), key=f"ex_btn_{tid}",
+                            type="primary" if key not in cache else "secondary", width="stretch")
+        if clicked and not llm_ok:
+            cache[key] = {"answer": offline_explanation(s, tid, tr, g), "sources": [], "offline": True}
+            st.rerun()
+        elif clicked:
+            prompt = agent.explain_prompt(tid, lang)
+            status = st.status(t("agent_working"), expanded=False)
+            final: dict = {}
+
+            def text_events():
+                for ev in agent.chat_stream([{"role": "user", "content": prompt}]):
+                    if ev["type"] == "text":
+                        yield ev["text"]
+                    elif ev["type"] == "tool_call":
+                        status.write(f"🔧 `{ev['name']}` — {ev.get('summary', '')}")
+                    elif ev["type"] == "done":
+                        final.update(ev)
+            try:
+                st.write_stream(text_events())
+                status.update(state="complete")
+                cache[key] = {"answer": final.get("answer", ""), "sources": final.get("sources", []),
+                              "prompt": prompt}
+            except Exception as e:  # noqa: BLE001 — сбой API: откатываемся на шаблон
+                status.update(state="error")
+                cache[key] = {"answer": offline_explanation(s, tid, tr, g), "sources": [], "offline": True,
+                              "error": _api_error_text(e)}
+            st.rerun()
+        res = cache.get(key)
+        if res is None:
+            st.caption(t("ex_hint_llm") if llm_ok else t("ex_hint_offline"))
+            return
+        if res.get("error"):
+            st.warning(t("agent_error", err=res["error"]))
+        if res.get("offline"):
+            st.caption(t("ex_offline_note"))
+        st.markdown(res["answer"] if res.get("offline") else md(res["answer"]))  # YO`LI — не код
+        for u in res.get("sources", [])[:6]:
+            st.caption(f"[{u}]({u})")
+        if res.get("prompt") and st.button(t("ex_continue"), key=f"ex_chat_{tid}"):
+            st.session_state.agent_msgs = [{"role": "user", "content": res["prompt"]},
+                                           {"role": "assistant", "content": res["answer"],
+                                            "sources": res.get("sources", [])}]
+            st.session_state.goto_page = "page_agent"
+            st.rerun()
+
+
 def tender_card(s, tid: str):
     tr = s.tender(tid)
     if tr is None:
         return
     st.markdown(f"### {t('tender_card', tid=tid)} &nbsp; {badge(tr['risk_level'])}", unsafe_allow_html=True)
     if isinstance(tr.get("title"), str):
-        st.markdown(f"**{tr['title']}**")
+        st.markdown(f"**{md(tr['title'])}**")
     links = [(t("open_protocol"), tr.get("protocol_url")), (t("open_source"), tr.get("source_url"))]
     links = [(lbl, u) for lbl, u in links if isinstance(u, str) and u]
     if links:
-        for col, (lbl, u) in zip(st.columns([1, 1, 3])[:len(links)], links):
+        for col, (lbl, u) in zip(st.columns([1, 1, 2])[:len(links)], links):
             col.link_button(lbl, u, type="primary" if "protocol" in u else "secondary", width="stretch")
     elif s.is_real:
         st.caption(t("no_protocol"))
@@ -329,7 +424,7 @@ def tender_card(s, tid: str):
             kpi(label, value, small=True)
     st.write("")
     ent = "customer_name" if "customer_name" in tr else "procuring_entity"
-    meta = [f"**{t(k)}:** {tr[col]}" for k, col in
+    meta = [f"**{t(k)}:** {md(tr[col])}" for k, col in
             (("procuring_entity", ent), ("region", "region"), ("category", "category"))
             if col in tr and pd.notna(tr[col])]
     if pd.notna(tr.get("announce_date")):
@@ -339,7 +434,9 @@ def tender_card(s, tid: str):
     g = s.group(gid) if isinstance(gid, str) and gid else None
     if g and (g.get("score") or 0) > 0:
         st.markdown(t("group_of_lot", gid=gid, score=g["score"],
-                      members=", ".join(f"{s.company_name(m)} ({m})" for m in g["members"])))
+                      members=", ".join(f"{md(s.company_name(m))} ({m})" for m in g["members"])))
+    if tr["risk_level"] != INSUFFICIENT:
+        explain_box(s, tid, tr, g)
 
     left, right = st.columns([1, 1])
     with left:
@@ -414,12 +511,12 @@ def tender_card(s, tid: str):
             if pd.notna(start):
                 fig.add_vline(x=start, line_dash="dash", line_color=INK2,
                               annotation_text=t("starting_price") if s.is_real else t("est_price_line"),
-                              annotation_position="top")
+                              annotation_position="top right")
             lo = b["bid_amount"].min() * 0.9
             hi = max(b["bid_amount"].max(), start if pd.notna(start) else 0) * 1.12
             fig.update_xaxes(title=t("bid_amount"), range=[lo, hi], tickformat=",.0f")
             fig.update_yaxes(autorange="reversed")
-            chart(style(fig, 120 + 38 * len(b), t("bids_chart")))
+            chart(style(fig, 170 + 46 * len(b), t("bids_chart")))
             with st.expander(t("bids_table"), expanded=s.is_real):
                 cols = [c for c in ["bidder_id", "name", "bid_amount", "is_winner", "is_reserve", "is_disqualified",
                                     "is_start_price", "discount", "submitted_date", "submit_time"] if c in b.columns]
@@ -553,7 +650,17 @@ def groups_map_figure(s, groups: list[dict]) -> go.Figure:
                 G.add_edge(m[i], m[j], weight=max(w, g["score"] or 0))
     if not G.nodes:
         return go.Figure()
-    pos = nx.spring_layout(G, seed=11, weight="weight", k=1.2 / max(len(G), 1) ** 0.5, iterations=300)
+    # компоненты связности — рядом, слева направо по максимальному баллу группы (G0001 — первой)
+    comps = sorted(nx.connected_components(G), key=lambda c: -max(d["weight"] for *_, d in G.subgraph(c).edges(data=True)))
+    pos, x0 = {}, 0.0
+    for comp in comps:
+        sub = G.subgraph(comp)
+        lay = nx.kamada_kawai_layout(sub, weight=None) if len(sub) > 2 else dict(zip(sub.nodes, [(-0.5, 0.0), (0.5, 0.0)]))
+        xs = [p[0] for p in lay.values()]
+        w = max(max(xs) - min(xs), 0.6)
+        for n, (x, y) in lay.items():
+            pos[n] = (x0 + (x - min(xs)), y)
+        x0 += w + 0.7
     smax = max((g["score"] or 0) for g in groups) or 1
     fig = go.Figure()
     top_id = groups[0]["group_id"]
@@ -567,10 +674,20 @@ def groups_map_figure(s, groups: list[dict]) -> go.Figure:
             opacity=0.9 if top else 0.6,
             hovertemplate=f"<b>{g['group_id']}</b> · {t(g.get('type', 'pair'))} · {t('group_score').lower()} "
                           f"{(g['score'] or 0):.3f}<br>{t('group_shared')}: {g.get('n_shared_tenders')}<extra></extra>"))
+    seen = set()
+    for g in groups:  # подпись группы — у центра её участников
+        if g["group_id"] in seen:
+            continue
+        seen.add(g["group_id"])
+        cx = sum(pos[m][0] for m in g["members"]) / len(g["members"])
+        cy = sum(pos[m][1] for m in g["members"]) / len(g["members"])
+        fig.add_annotation(x=cx, y=cy, text=f"{g['group_id']} · {(g['score'] or 0):.2f}", showarrow=False,
+                           yshift=-14 if g.get("type") == "pair" else 0, font=dict(size=10, color=INK2),
+                           bgcolor="rgba(255,255,255,.8)")
     nodes = list(G.nodes)
     fig.add_trace(go.Scatter(
         x=[pos[n][0] for n in nodes], y=[pos[n][1] for n in nodes], mode="markers+text", showlegend=False,
-        text=[codes.get(n, n) for n in nodes], textposition="top center", textfont=dict(color=INK, size=12),
+        text=[codes.get(n, n) for n in nodes], textposition="middle right", textfont=dict(color=INK, size=12),
         marker=dict(size=20, color="#0d366b", line=dict(color="#fff", width=2)),
         customdata=[[n, s.company_name(n)] for n in nodes],
         hovertemplate="<b>%{customdata[1]}</b><br>ИНН %{customdata[0]}<extra></extra>"))
@@ -650,6 +767,8 @@ def page_groups(s):
 
     if s.is_real:
         shared = pd.DataFrame(s.shared_tenders(g))
+        if "announce_date" in shared.columns:
+            shared["announce_date"] = pd.to_datetime(shared["announce_date"], errors="coerce")
         if not shared.empty:
             st.markdown(f"#### {t('shared_lots')} ({len(shared)})")
             shared = shared.sort_values(["directed_cover", "tender_id"], ascending=[False, True]) \
@@ -661,7 +780,7 @@ def page_groups(s):
                 "tender_id": "ID", "directed_cover": st.column_config.CheckboxColumn(t("directed_cover")),
                 "exact_field": st.column_config.CheckboxColumn(t("exact_field")),
                 "title": st.column_config.TextColumn(t("title"), width="medium"), "customer_name": t("customer"),
-                "announce_date": t("announce_date"),
+                "announce_date": st.column_config.DateColumn(t("announce_date"), format="DD.MM.YYYY"),
                 "starting_price_uzs": st.column_config.NumberColumn(t("starting_price"), format="%,.0f"),
                 "winning_bid": st.column_config.NumberColumn(t("winning_bid"), format="%,.0f"),
                 "winner_name": t("winner"), "n_bidders": t("n_bidders"),
@@ -717,7 +836,7 @@ def page_company(s):
     pct = rank / len(comp) if rank else 1
     lvl = "high" if pct <= 0.1 else "medium" if pct <= 0.3 else "low"
     rank_txt = t("company_rank", rank=rank, n=len(comp)) if rank else ""
-    st.markdown(f"### {s.company_name(cid)} &nbsp; {badge(lvl)} &nbsp; <span style='color:{INK2};font-size:1rem'>"
+    st.markdown(f"### {md(s.company_name(cid))} &nbsp; {badge(lvl)} &nbsp; <span style='color:{INK2};font-size:1rem'>"
                 f"{rank_txt}</span>", unsafe_allow_html=True)
     cols = st.columns(5)
     cols[0].metric(t("risk_score"), f"{risk:.3f}" if risk is not None and pd.notna(risk) else "—")
@@ -725,7 +844,7 @@ def page_company(s):
     cols[2].metric(t("n_wins"), int(c["n_wins"]) if pd.notna(c.get("n_wins")) else "—")
     cols[3].metric(t("win_rate"), f"{c['win_rate']:.0%}" if pd.notna(c.get("win_rate")) else "—")
     cols[4].metric(t("group_id"), c.get("group_id") or t("no_group"))
-    info = [f"**{t(k)}:** {c[k]}" for k in ("director", "address", "phone", "location_status") if pd.notna(c.get(k))]
+    info = [f"**{t(k)}:** {md(c[k])}" for k in ("director", "address", "phone", "location_status") if pd.notna(c.get(k))]
     if pd.notna(c.get("registration_date")):
         info.append(f"**{t('reg_date')}:** {c['registration_date']}")
     if pd.notna(c.get("region")):
@@ -907,7 +1026,11 @@ def country_table(section: dict) -> pd.DataFrame:
             rows.append({**base, t("q_method"): METHOD_KEYS.get(method, method),
                          "ROC-AUC": v.get("roc_auc"), "AP": v.get("pr_auc"), "P@50": v.get("precision_at_50"),
                          "P@100": v.get("precision_at_100"), "F1": v.get("f1")})
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    for c in ("ROC-AUC", "AP", "P@50", "P@100", "F1"):
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+    return df
 
 
 def page_quality_real(s, m: dict):
@@ -1048,14 +1171,17 @@ def page_agent(s):
     msgs = st.session_state.setdefault("agent_msgs", [])
     st.markdown(f"#### {t('agent_examples')}")
     picked = None
-    cols = st.columns(len(AGENT_EXAMPLES))
-    for i, (col, q) in enumerate(zip(cols, AGENT_EXAMPLES)):
-        if col.button(q, key=f"agent_ex_{i}", width="stretch", disabled=not ready):
-            picked = q
+    if ready:
+        for i, q in enumerate(AGENT_EXAMPLES):
+            if st.button(q, key=f"agent_ex_{i}"):
+                picked = q
+    else:
+        st.markdown("\n".join(f"- {q}" for q in AGENT_EXAMPLES))
 
     if not ready:
         st.warning(t("agent_no_key"))
-        st.caption(why)
+        if "ANTHROPIC_API_KEY" not in why:  # другая причина (нет SDK) — показываем как есть
+            st.caption(why)
         with st.container(border=True):
             st.markdown(f"#### {t('agent_tools')}")
             presets = {
@@ -1088,7 +1214,7 @@ def page_agent(s):
         st.session_state.agent_msgs = msgs = []
     for msg in msgs:
         with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
+            st.markdown(md(msg["content"]))
             for u in msg.get("sources", [])[:8]:
                 st.caption(f"[{u}]({u})")
     prompt = st.chat_input(t("agent_input")) or picked
@@ -1147,6 +1273,10 @@ def main():
             st.selectbox(t("lang"), langs, key="lang", format_func=str.upper)
         keys = list(PAGES)
         labels = [t(k) for k in keys]
+        goto = st.session_state.pop("goto_page", None)  # переход из карточки лота в чат агента
+        if goto in PAGES:
+            st.query_params["page"] = goto
+            st.session_state[f"nav_{st.session_state.lang}"] = t(goto)
         qp = st.query_params.get("page")
         label = st.radio(t("nav_header"), labels, index=keys.index(qp) if qp in PAGES else 0,
                          key=f"nav_{st.session_state.lang}")

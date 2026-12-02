@@ -58,8 +58,8 @@ export function DataTable<T>({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <Table className="tabular">
-        <TableHeader>
+      <Table className="tabular border-separate border-spacing-0">
+        <TableHeader className="[&_tr]:border-b-0">
           {table.getHeaderGroups().map((hg) => (
             <TableRow key={hg.id} className="hover:bg-transparent">
               {hg.headers.map((h) => {
@@ -70,7 +70,7 @@ export function DataTable<T>({
                   <TableHead
                     key={h.id}
                     className={cn(
-                      'h-9 text-xs font-medium text-muted-foreground',
+                      'h-10 bg-tile px-3 text-xs font-medium whitespace-nowrap text-muted-foreground first:rounded-l-xl first:pl-4 last:rounded-r-xl last:pr-4',
                       meta?.align === 'right' && 'text-right',
                       meta?.className,
                     )}
@@ -111,7 +111,11 @@ export function DataTable<T>({
               return (
                 <TableRow
                   key={row.id}
-                  className={cn(clickable && 'cursor-pointer', getRowClassName?.(row.original))}
+                  className={cn(
+                    'border-0 hover:bg-tile/60 [&:not(:last-child)>td]:border-b [&>td]:border-border',
+                    clickable && 'cursor-pointer outline-none focus-visible:bg-accent',
+                    getRowClassName?.(row.original),
+                  )}
                   onClick={clickable ? () => onRowClick?.(row.original) : undefined}
                   tabIndex={clickable ? 0 : undefined}
                   onKeyDown={
@@ -127,7 +131,12 @@ export function DataTable<T>({
                     return (
                       <TableCell
                         key={cell.id}
-                        className={cn(dense ? 'py-1.5' : 'py-2.5', meta?.align === 'right' && 'text-right', meta?.className)}
+                        className={cn(
+                          'px-3 first:pl-4 last:pr-4',
+                          dense ? 'py-2' : 'py-3.5',
+                          meta?.align === 'right' && 'text-right',
+                          meta?.className,
+                        )}
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
@@ -146,14 +155,14 @@ export function DataTable<T>({
         </TableBody>
       </Table>
       {pageSize && pages > 1 && (
-        <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 px-1 text-sm text-muted-foreground">
           <span className="tabular">{t('common.rows', { n: fmtInt(data.length, locale) })}</span>
           <div className="flex items-center gap-2">
             <span className="tabular">
               {t('common.page', { page: table.getState().pagination.pageIndex + 1, pages })}
             </span>
             <Button
-              variant="outline"
+              variant="secondary"
               size="icon-sm"
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
@@ -162,7 +171,7 @@ export function DataTable<T>({
               <ChevronLeft />
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="icon-sm"
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}

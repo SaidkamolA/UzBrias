@@ -27,6 +27,11 @@ DEMO_LOTS = {"MC-291884", "MC-293441", "MC-293435", "MC-293433", "MC-293439"}
 failures: list[str] = []
 
 
+
+def _agent_has_credentials() -> bool:
+    from app.agent import _has_credentials
+    return _has_credentials()
+
 def check(name: str, cond: bool, detail: str = ""):
     print(f"[{'OK' if cond else 'FAIL'}] {name}{' — ' + detail if detail else ''}")
     if not cond:
@@ -172,7 +177,7 @@ def test_dashboard():
             check("обзор: охват 120 из 5 448 и предел скидки", "120" in text and "5 448" in text and "46" in text)
         if real and page == "page_groups":
             check("группы: G0001 выбрана первой", at.selectbox(key="group_pick").value.startswith("G0001"))
-        if page == "page_agent" and not os.environ.get("ANTHROPIC_API_KEY"):
+        if page == "page_agent" and not _agent_has_credentials():
             check("агент без ключа: понятное сообщение", any("ANTHROPIC_API_KEY" in w.value for w in at.warning))
             at.button(key="agent_tool_run").click().run()
             ok("агент без ключа: инструмент get_lot", at, "")

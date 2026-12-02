@@ -1,36 +1,35 @@
 import { useDeferredValue, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Search, X } from 'lucide-react'
-import { useAllTenders } from '@/api/hooks'
-import type { RiskLevel } from '@/api/types'
+import { Download } from 'lucide-react'
+import { useAllTenders, useTenders } from '@/api/hooks'
 import { DataTable } from '@/components/app/data-table'
 import { Page, PageHeader, Panel } from '@/components/app/page'
-import { RiskGlyph } from '@/components/app/risk'
+import { SearchPill, Segmented } from '@/components/app/segmented'
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/app/states'
 import { tenderColumns } from '@/components/app/tender-columns'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useI18n } from '@/i18n'
 import { downloadCsv } from '@/lib/download'
 import { fmtInt } from '@/lib/format'
-import { riskKey, RISK_LEVELS } from '@/lib/risk'
+import { inQueue } from '@/lib/risk'
 
 const ALL = '__all__'
+type Scope = 'queue' | 'scored' | 'none'
 
 export default function Tenders() {
   const i18n = useI18n()
   const { t, locale } = i18n
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const q = useAllTenders()
-
+  const scope = (['queue', 'scored', 'none'].includes(params.get('scope') ?? '') ? params.get('scope') : 'queue') as Scope
   const search = params.get('q') ?? ''
-  const level = (params.get('level') ?? '') as RiskLevel | ''
   const region = params.get('region') ?? ''
-  const category = params.get('category') ?? ''
-  const deferredSearch = useDeferredValue(search)
+  const deferred = useDeferredValue(search)
+
+  const scored = useAllTenders()
+  const none = useTenders(scope === 'none' ? { risk_level: 'insufficient_data', limit: 10_000 } : { limit: 1, risk_level: 'insufficient_data' })
+  const q = scope === 'none' ? none : scored
 
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -40,88 +39,70 @@ export default function Tenders() {
   }
 
   const items = q.data?.items
-  const { regions, categories } = useMemo(() => {
-    const r = new Set<string>()
-    const c = new Set<string>()
-    for (const x of items ?? []) {
-      if (x.region) r.add(x.region)
-      if (x.category) c.add(x.category)
+  const regions = useMemo(() => [...new Set((items ?? []).map((x) => x.region).filter(Boolean) as string[])].sort(), [items])
+  const counts = useMemo(() => {
+    const all = scored.data?.items ?? []
+    return {
+      queue: all.filter((x) => inQueue(x.risk_level)).length,
+      scored: all.length,
+      none: scored.data?.hidden_insufficient ?? none.data?.total,
     }
-    return { regions: [...r].sort(), categories: [...c].sort() }
-  }, [items])
+  }, [scored.data, none.data])
 
   const filtered = useMemo(() => {
-    const s = deferredSearch.trim().toLowerCase()
+    const s = deferred.trim().toLowerCase()
     return (items ?? []).filter(
       (x) =>
-        (!level || x.risk_level === level) &&
+        (scope !== 'queue' || inQueue(x.risk_level)) &&
         (!region || x.region === region) &&
-        (!category || x.category === category) &&
         (!s ||
           x.tender_id.toLowerCase().includes(s) ||
-          (x.procuring_entity ?? '').toLowerCase().includes(s) ||
-          (x.winner_id ?? '').toLowerCase().includes(s)),
+          (x.lot_number ?? '').includes(s) ||
+          (x.title ?? '').toLowerCase().includes(s) ||
+          (x.customer_name ?? x.procuring_entity ?? '').toLowerCase().includes(s) ||
+          (x.winner_name ?? '').toLowerCase().includes(s)),
     )
-  }, [items, deferredSearch, level, region, category])
+  }, [items, scope, region, deferred])
 
   const columns = useMemo(() => tenderColumns(i18n), [i18n])
-  const hasFilters = !!(search || level || region || category)
 
   return (
     <Page>
-      <PageHeader
-        title={t('tenders.title')}
-        description={t('tenders.subtitle')}
-        actions={
+      <PageHeader title={t('tenders.title')} tail={t('tenders.tail')} description={t('tenders.subtitle')} />
+
+      <Panel
+        title={
+          <span className="flex items-baseline gap-2">
+            {t('nav.tenders')}
+            <span className="num-display text-[1.5rem] text-muted-foreground">{fmtInt(filtered.length, locale)}</span>
+          </span>
+        }
+        action={
           <Button
-            variant="outline"
-            size="sm"
+            variant="secondary"
+            className="h-10 px-4"
             disabled={!filtered.length}
-            onClick={() => downloadCsv('uzbrias_tenders.csv', filtered as unknown as Record<string, unknown>[])}
+            onClick={() => downloadCsv(`uzbrias-lots-${scope}.csv`, filtered as unknown as Record<string, unknown>[])}
           >
-            {t('common.download_csv')}
+            <Download /> {t('common.download_csv')}
           </Button>
         }
-      />
-
-      <Panel contentClassName="gap-4">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-          <div className="relative w-full max-w-md">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => set('q', e.target.value)}
-              placeholder={t('tenders.search')}
-              className="pl-8"
-              aria-label={t('tenders.search')}
-            />
-          </div>
-          <span className="tabular ml-auto shrink-0 text-sm text-muted-foreground">
-            {q.data ? t('tenders.found', { n: fmtInt(filtered.length, locale) }) : ''}
-          </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            value={level || ALL}
-            onValueChange={(v) => set('level', v === ALL ? '' : v)}
-            aria-label={t('risk.level')}
-          >
-            <ToggleGroupItem value={ALL}>{t('common.all')}</ToggleGroupItem>
-            {RISK_LEVELS.map((l) => (
-              <ToggleGroupItem key={l} value={l} className="gap-1.5">
-                <span style={{ color: `var(--risk-${l})` }} className="inline-flex">
-                  <RiskGlyph level={l} />
-                </span>
-                {t(riskKey[l])}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+      >
+        <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
+          <Segmented<Scope>
+            label={t('risk.level')}
+            value={scope}
+            onChange={(v) => set('scope', v === 'queue' ? '' : v)}
+            options={[
+              { value: 'queue', label: t('tenders.scope_queue'), count: fmtInt(counts.queue, locale) },
+              { value: 'scored', label: t('tenders.scope_scored'), count: fmtInt(counts.scored, locale) },
+              { value: 'none', label: t('tenders.scope_none'), count: counts.none !== undefined ? fmtInt(counts.none, locale) : undefined },
+            ]}
+          />
+          <div className="flex flex-1 flex-col gap-3 sm:flex-row lg:justify-end">
+            <SearchPill value={search} onChange={(v) => set('q', v)} placeholder={t('tenders.search')} className="sm:w-80" />
             <Select value={region || ALL} onValueChange={(v) => set('region', v === ALL ? '' : v)}>
-              <SelectTrigger size="sm" className="w-52" aria-label={t('field.region')}>
+              <SelectTrigger className="h-10! w-full border-0 bg-tile sm:w-56" aria-label={t('field.region')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -133,31 +114,14 @@ export default function Tenders() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={category || ALL} onValueChange={(v) => set('category', v === ALL ? '' : v)}>
-              <SelectTrigger size="sm" className="w-48" aria-label={t('field.category')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>{t('tenders.all_categories')}</SelectItem>
-                {categories.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {hasFilters && (
-              <Button variant="ghost" size="sm" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
-                <X /> {t('common.reset')}
-              </Button>
-            )}
           </div>
         </div>
+        {scope === 'none' && <p className="mb-4 rounded-lg bg-tile px-4 py-3 text-[0.8125rem] text-muted-foreground">{t('tenders.none_hint')}</p>}
 
         {q.isError ? (
           <ErrorState error={q.error} onRetry={() => q.refetch()} />
-        ) : q.isPending ? (
-          <TableSkeleton rows={12} cols={9} />
+        ) : !q.data ? (
+          <TableSkeleton rows={10} cols={8} />
         ) : (
           <DataTable
             data={filtered}
@@ -169,11 +133,9 @@ export default function Tenders() {
                 title={t('tenders.empty')}
                 hint={t('tenders.empty_hint')}
                 action={
-                  hasFilters && (
-                    <Button variant="outline" size="sm" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
-                      {t('common.reset')}
-                    </Button>
-                  )
+                  <Button variant="secondary" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
+                    {t('common.reset')}
+                  </Button>
                 }
               />
             }

@@ -181,8 +181,9 @@ def main() -> int:
         return rc
 
     print(f"\n2) Вопросы к LLM ({agent.model_name()})")
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("  ПРОПУЩЕНО: нет ANTHROPIC_API_KEY. Запуск: export ANTHROPIC_API_KEY=... && python -m app.agent_eval")
+    from app.agent import _has_credentials
+    if not _has_credentials():
+        print("  ПРОПУЩЕНО: нет доступа к Claude API. Запуск: `ant auth login` или export ANTHROPIC_API_KEY=... && python -m app.agent_eval")
         return rc
     graded = llm_eval(args.out)
     n_pass = sum(g["passed"] for g in graded)
