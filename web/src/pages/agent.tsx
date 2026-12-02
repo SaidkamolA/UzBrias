@@ -356,7 +356,7 @@ function NoKey({ detail }: { detail: string }) {
       <div className="flex flex-col gap-2">
         <span className="text-xs font-medium text-muted-foreground">{t('agent.nokey_how')}</span>
         <pre className="overflow-x-auto rounded-lg bg-tile p-4 text-[0.8125rem] leading-relaxed">
-          {'export ANTHROPIC_API_KEY=…\n.venv/bin/uvicorn app.api:app --port 8000'}
+          {'ollama serve           # или LM Studio → Developer → Start server\nollama pull qwen3:8b\n# адрес модели: BIDRIG_LLM_URL в .env (по умолчанию http://localhost:11434/v1)'}
         </pre>
         <p className="text-xs text-muted-foreground">{detail}</p>
       </div>
@@ -364,9 +364,9 @@ function NoKey({ detail }: { detail: string }) {
         <span className="text-xs font-medium text-muted-foreground">{t('agent.nokey_meanwhile')}</span>
         <div className="flex flex-wrap gap-2">
           {[
-            { to: '/tenders/MC-293439', label: 'MC-293439' },
-            { to: '/groups?g=G0001', label: 'G0001' },
-            { to: '/companies/310795589', label: 'IPAK YO‘LI LOYIXA' },
+            { to: '/tenders/SYN-001335', label: 'SYN-001335' },
+            { to: '/groups?g=P0001', label: 'P0001' },
+            { to: '/companies/917665995', label: 'SHAMOL ARXITEKT MAX MCHJ' },
           ].map((l) => (
             <Link key={l.to} to={l.to} className="inline-flex items-center gap-1.5 rounded-md border bg-card px-3 py-2 text-sm font-medium hover:border-primary/50 hover:text-primary">
               {l.label} <ArrowUpRight className="size-3.5" />

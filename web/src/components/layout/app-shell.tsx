@@ -39,7 +39,6 @@ const NAV: { section: DictKey; items: NavItem[] }[] = [
     section: 'nav.section_tools',
     items: [
       { to: '/agent', label: 'nav.agent', icon: MessagesSquare },
-      { to: '/model', label: 'nav.model', icon: Gauge },
       { to: '/score', label: 'nav.score', icon: Upload },
     ],
   },
@@ -119,6 +118,17 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
+function SyntheticBanner() {
+  const { t } = useI18n()
+  const health = useHealth()
+  if (health.data?.source !== 'synthetic') return null
+  return (
+    <div role="note" className="border-b border-risk-medium/40 bg-risk-medium/10 px-4 py-2 text-center text-sm font-medium">
+      {t('status.synthetic_banner')}
+    </div>
+  )
+}
+
 function ApiStatus({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n()
   const health = useHealth()
@@ -129,7 +139,7 @@ function ApiStatus({ compact = false }: { compact?: boolean }) {
     label = t('status.offline')
   } else if (health.data?.status === 'ok') {
     tone = 'bg-risk-low'
-    label = health.data.source === 'synth' ? t('status.ok_synth') : t('status.ok')
+    label = health.data.source === 'synth' || health.data.source === 'synthetic' ? t('status.ok_synth') : t('status.ok')
   } else if (health.data) {
     tone = 'bg-risk-medium'
     label = t('status.no_artifacts')
@@ -265,6 +275,7 @@ export function AppShell() {
           )}
         </header>
         <main id="main" className="min-w-0 flex-1">
+          <SyntheticBanner />
           <Outlet />
         </main>
       </div>

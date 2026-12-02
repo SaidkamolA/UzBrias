@@ -194,7 +194,15 @@ def pairs(bids, tenders):
 def build(out="artifacts_real", root=SHAFFOF, metrics_extra=None, registers=EXTERNAL):
     tenders, bids, risky, facts = load_inputs(root, registers)
     lots = to_lots(tenders, bids, facts)
-    results = rules.score_lots(lots, risky=risky)
+    return write_artifacts(out, tenders, bids, lots, risky=risky, metrics_extra=metrics_extra,
+                           dataset="real", registers={"tax_risk": risky is not None, "company_cards": len(facts)},
+                           source="Shaffof Qurilish (tender.mc.uz) + реестры xarid.uzex.uz, data/external")
+
+
+def write_artifacts(out, tenders, bids, lots, risky=None, decisions=None, metrics_extra=None, dataset="real",
+                    registers=None, source=None):
+    """Score the lots and write the artifacts the API serves. dataset: "real" or "synthetic"."""
+    results = rules.score_lots(lots, risky=risky, decisions=decisions)
     rows, expl, checks = [], {}, {}
     for t, res in zip(tenders.to_dict("records"), results):
         d, a = res[rules.DURING], res[rules.AFTER]
@@ -247,10 +255,12 @@ def build(out="artifacts_real", root=SHAFFOF, metrics_extra=None, registers=EXTE
             for c in res[phase]["computed"]:
                 computed_counts[c] += 1
     metrics = {**(metrics_extra or {}), "uzbekistan": {
+        "dataset": dataset, "source": source,
         "labels_available": False, "scale": "two scores 0-100 (during / after the tender), no levels",
-        "note": "Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность.",
+        "note": ("Синтетический демо-набор: все фирмы, лица и лоты выдуманы." if dataset == "synthetic" else
+                 "Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность."),
         "n_catalog": len(scores), "n_bids": len(bids), "n_companies": len(firms), "n_groups": len(groups),
-        "registers": {"tax_risk": risky is not None, "company_cards": len(facts)},
+        "registers": registers or {},
         "checks": {c: {"phase": rules.CHECKS[c].phase, "points": rules.CHECKS[c].points,
                        "computed": computed_counts[c], "fired": fired_counts[c],
                        "rate": round(fired_counts[c] / computed_counts[c], 4) if computed_counts[c] else None}
@@ -292,7 +302,11 @@ def score_upload(bids, tenders=None):
     t["winner_stir"] = t.winner_stir.fillna(t.tender_id.map(win.groupby("tender_id").company_stir.first()))
     t["winning_price_uzs"] = t.winning_price_uzs.fillna(t.tender_id.map(win.groupby("tender_id").bid_price_uzs.first()))
     t["portal_bidders"] = t.portal_bidders.fillna(t.tender_id.map(b.groupby("tender_id").size()))
-    _, _, risky, firms = load_inputs()
+    import os
+    if os.environ.get("BIDRIG_SOURCE", "synthetic").strip().lower() == "real":   # registers of the open data
+        _, _, risky, firms = load_inputs()
+    else:   # synthetic demo: never touch the downloaded registers (they hold real names and personal data)
+        risky, firms = None, {}
     results = rules.score_lots(to_lots(t, b, firms), risky=risky)
     out = []
     for tid, r in zip(t.tender_id, results):

@@ -24,7 +24,7 @@ pnpm install
 
 ### С реальным API
 
-Из корня репозитория (нужны `artifacts_real/` и `Uzbek_BRIAS_Data/`):
+Из корня репозитория, после `python -m bidrig.pipeline` (синтетический набор → `artifacts_synthetic/`):
 
 ```bash
 .venv/bin/uvicorn app.api:app --port 8000   # терминал 1, корень репозитория

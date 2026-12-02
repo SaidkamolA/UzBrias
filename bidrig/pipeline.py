@@ -1,4 +1,9 @@
-"""Build the artifacts the API and the web app serve (real data: bidrig.uzbrias; synthetic: tests)."""
+"""Build the artifacts the API and the web app serve.
+
+    python -m bidrig.pipeline                  # synthetic demo set data/synthetic -> artifacts_synthetic/ (default)
+    python -m bidrig.pipeline --source real    # downloaded open data (data/external) -> artifacts_real/
+    python -m bidrig.pipeline --source synth   # old ML generator for tests -> artifacts/
+"""
 import argparse
 import json
 from pathlib import Path
@@ -57,7 +62,7 @@ def run_pipeline(data="data", out="artifacts", regen=False, n_tenders=3000, n_co
 def run_real_pipeline(data="Uzbek_BRIAS_Data", out="artifacts_real", seed=DEFAULT_SEED):
     """Score the downloaded public data (bidrig.sources -> data/external) with the presentation's two
     0-100 scores. The cartel benchmark (Swiss/Japanese/Italian public research data) is kept only for the
-    model-quality page; it is not used for the Uzbek scores."""
+    /metrics endpoint; it is not used for the Uzbek scores."""
     from . import benchmark, uzbrias
 
     extra = {}
@@ -68,21 +73,36 @@ def run_real_pipeline(data="Uzbek_BRIAS_Data", out="artifacts_real", seed=DEFAUL
     return uzbrias.build(out, metrics_extra=extra)
 
 
+def run_synthetic_pipeline(data=None, out="artifacts_synthetic", seed=DEFAULT_SEED):
+    """Score the synthetic demo set (all 18 checks); the cartel benchmark metrics stay in /metrics (no page in the UI)."""
+    from . import benchmark, synthetic
+
+    extra = {}
+    bench = Path("Uzbek_BRIAS_Data") / "data/raw/benchmark"
+    if bench.exists():
+        _, extra = benchmark.train_benchmark(benchmark.load_benchmark(bench), seed)
+    return synthetic.build(out, data or synthetic.DATA, metrics_extra=extra)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", choices=["real", "synth"], default="real")
+    parser.add_argument("--source", choices=["synthetic", "real", "synth"], default="synthetic")
     parser.add_argument("--data", help="Корень Uzbek_BRIAS_Data либо папка синтетических CSV")
-    parser.add_argument("--out", help="Для real по умолчанию artifacts_real, для synth — artifacts")
+    parser.add_argument("--out", help="По умолчанию artifacts_synthetic / artifacts_real / artifacts")
     parser.add_argument("--regen", action="store_true")
     parser.add_argument("--n-tenders", type=int, default=3000)
     parser.add_argument("--n-companies", type=int, default=150)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--mapping", type=Path, help="JSON со словарями имён колонок исходных CSV")
     args = vars(parser.parse_args())
-    if args.pop("source") == "real":
+    src = args.pop("source")
+    if src in ("real", "synthetic"):
         if args["regen"] or args["mapping"]:
             parser.error("--regen и --mapping применяются только с --source synth")
-        metrics = run_real_pipeline(args["data"] or "Uzbek_BRIAS_Data", args["out"] or "artifacts_real", args["seed"])
+        if src == "real":
+            metrics = run_real_pipeline(args["data"] or "Uzbek_BRIAS_Data", args["out"] or "artifacts_real", args["seed"])
+        else:
+            metrics = run_synthetic_pipeline(args["data"], args["out"] or "artifacts_synthetic", args["seed"])
         for country, row in metrics.get("leave_one_country_out", {}).items():
             print(f"Leave-one-country-out {country}: ROC-AUC {row['models']['gradient_boosting']['roc_auc']:.3f}")
         uz = metrics["uzbekistan"]

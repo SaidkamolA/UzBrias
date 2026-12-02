@@ -85,7 +85,7 @@ def test_company_cards_turn_on_c1_c2_d1_d2(tmp_path):
     reg = tmp_path / "reg"
     reg.mkdir()
     cards = [
-        {"inn": "300000001", "found": True, "registered": "01.03.2026", "charter_capital": "10 000 000,00",
+        {"inn": "300000001", "found": True, "registered": "01.03.2026", "charter_capital": "900 000 000,00",
          "oked": "47110 -", "phone": "901234567", "address": "Toshkent sh., Chilonzor 5-uy",
          "director": "KARIMOV ALISHER", "founders": [{"name": "KARIMOV ALISHER", "share": "100.00 %"}]},
         {"inn": "300000002", "found": True, "registered": "01.01.2015", "charter_capital": "1 000 000 000,00",
@@ -101,5 +101,5 @@ def test_company_cards_turn_on_c1_c2_d1_d2(tmp_path):
     assert t1["C2"] == "8"              # same phone, written differently
     assert "D1" not in t1               # registered after this award: data error, not a new firm
     t5 = dict(x.split(":") for x in s.loc["T-5"].checks_during.split(";"))
-    assert t5["D1"] == "8"              # 2.5 months old, contract far above charter capital
+    assert t5["D1"] == "8"              # 2.5 months old, charter capital >= half of the starting price
     assert t5["D2"] == "4"              # OKED 47 (retail) on a construction lot

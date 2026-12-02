@@ -124,10 +124,10 @@ class ScoreRequest(BaseModel):
         description=("Заявки: tender_id, bidder_id (или company_stir), bid_amount (или bid_price_uzs), is_winner; "
                      "для реальных данных также is_reserve, is_disqualified"),
         json_schema_extra={"example": [
-            {"tender_id": "MC-293439", "bidder_id": "310795589", "bid_amount": 7_790_000, "is_winner": True,
-             "is_reserve": False, "is_disqualified": False},
-            {"tender_id": "MC-293439", "bidder_id": "306587809", "bid_amount": 8_200_000, "is_winner": False,
-             "is_reserve": True, "is_disqualified": False},
+            {"tender_id": "SYN-001335", "bidder_id": "917665995", "bid_amount": 2_093_693_000, "is_winner": True,
+             "is_reserve": False, "is_disqualified": False, "submitted_at": "2026-08-11 13:10:27"},
+            {"tender_id": "SYN-001335", "bidder_id": "964535352", "bid_amount": 2_148_000_000, "is_winner": False,
+             "is_reserve": True, "is_disqualified": False, "submitted_at": "2026-08-11 13:13:06"},
         ]},
     )
     tenders: list[dict[str, Any]] | None = Field(None, description="Лоты (необязательно), колонки как в tenders.csv")
@@ -195,9 +195,8 @@ def metrics():
 
 
 @app.get("/coverage", tags=["Служебное"], summary="Охват данных",
-         description=("Сколько лотов в каталоге и у скольких есть полный комплект заявок (по "
-                      "`Uzbek_BRIAS_Data/evidence/coverage.md` и таблицам processed/): 5 448 лотов, 120 с полными "
-                      "заявками, 871 заявка, 104 компании, скидка на законном пределе и т. д."))
+         description=("Сколько лотов, заявок и фирм в подключённом наборе (по умолчанию синтетический "
+                      "data/synthetic), какие из 18 проверок посчитаны и сколько раз сработали."))
 def coverage():
     s = _store()
     if s.coverage:

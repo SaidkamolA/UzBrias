@@ -27,12 +27,13 @@ interface Parsed {
   sample: Record<string, string>[]
 }
 
-/** Шаблон — реальные заявки демо-лотов MC-293439 и MC-293433 (tender.mc.uz). */
+/** Шаблон — заявки двух лотов синтетического демо-набора (data/synthetic, все фирмы выдуманы). */
 const TEMPLATE = [
-  { tender_id: 'MC-293439', company_stir: '310795589', bid_price_uzs: 7790000, is_winner: 1, is_reserve: 0, is_disqualified: 0 },
-  { tender_id: 'MC-293439', company_stir: '306587809', bid_price_uzs: 8200000, is_winner: 0, is_reserve: 1, is_disqualified: 0 },
-  { tender_id: 'MC-293433', company_stir: '310795589', bid_price_uzs: 5415000, is_winner: 1, is_reserve: 0, is_disqualified: 0 },
-  { tender_id: 'MC-293433', company_stir: '306587809', bid_price_uzs: 5700000, is_winner: 0, is_reserve: 1, is_disqualified: 0 },
+  { tender_id: 'SYN-001335', company_stir: '917665995', bid_price_uzs: 2093693000, is_winner: 1, is_reserve: 0, is_disqualified: 0, submitted_at: '2026-08-11 13:10:27' },
+  { tender_id: 'SYN-001335', company_stir: '964535352', bid_price_uzs: 2148000000, is_winner: 0, is_reserve: 1, is_disqualified: 0, submitted_at: '2026-08-11 13:13:06' },
+  { tender_id: 'SYN-001335', company_stir: '981971967', bid_price_uzs: 2148000000, is_winner: 0, is_reserve: 0, is_disqualified: 0, submitted_at: '2026-08-11 13:14:55' },
+  { tender_id: 'SYN-001436', company_stir: '945146154', bid_price_uzs: 910644000, is_winner: 1, is_reserve: 0, is_disqualified: 0, submitted_at: '2026-09-11 16:22:28' },
+  { tender_id: 'SYN-001436', company_stir: '970938632', bid_price_uzs: 933482000, is_winner: 0, is_reserve: 1, is_disqualified: 0, submitted_at: '2026-09-14 16:21:19' },
 ]
 
 function parseCsv(file: File): Promise<Parsed> {

@@ -52,7 +52,10 @@ def tool_checks() -> list[tuple[str, bool, str]]:
     check(f"{f['tid']}: стартовая цена {f['start']:,.0f}", float(lot["lot"]["starting_price_uzs"]) == f["start"])
     check(f"{f['tid']}: все заявки и цены", prices == f["prices"], str(prices))
     check(f"{f['tid']}: победитель {f['winner']}", len(winner) == 1 and str(lot["lot"]["winner_stir"]) == f["winner"])
-    check(f"{f['tid']}: есть ссылка на источник", bool(lot["lot"].get("source_url") or lot["lot"].get("protocol_url")))
+    if agent._synthetic():
+        check(f"{f['tid']}: синтетический лот (SYN-…)", f["tid"].startswith("SYN-"))
+    else:
+        check(f"{f['tid']}: есть ссылка на источник", bool(lot["lot"].get("source_url") or lot["lot"].get("protocol_url")))
     check("get_lot принимает номер без префикса", agent.get_lot(f["num"])["lot"]["tender_id"] == f["tid"])
     check("Несуществующий лот", agent.get_lot("MC-1")["found"] is False)
     comp = agent.get_company(f["winner"])
@@ -66,7 +69,7 @@ def tool_checks() -> list[tuple[str, bool, str]]:
         check("get_risk: два балла лота", {"score_during", "score_after"} <= set(risk.get("tender", {})),
               json.dumps(risk, ensure_ascii=False)[:200])
     else:
-        check("get_risk: без artifacts_real — «скор пока недоступен»", "недоступен" in risk["message"])
+        check("get_risk: без артефактов — «скор пока недоступен»", "недоступен" in risk["message"])
     check("Ошибка аргументов уходит как error", "error" in agent.run_tool("get_lot", {"x": 1}))
     return out
 
@@ -134,7 +137,7 @@ def llm_eval(out_path: Path | None) -> list[dict]:
 def main() -> int:
     p = argparse.ArgumentParser(description="Eval агента инспектора")
     p.add_argument("--tools-only", action="store_true", help="Только проверка инструментов без LLM")
-    p.add_argument("--out", type=Path, default=Path("orchestra/work/agent_eval_results.json"),
+    p.add_argument("--out", type=Path, default=Path("artifacts_synthetic/agent_eval_results.json"),
                    help="Куда сохранить ответы LLM")
     args = p.parse_args()
 
@@ -149,9 +152,10 @@ def main() -> int:
         return rc
 
     print(f"\n2) Вопросы к LLM ({agent.model_name()})")
-    from app.agent import _has_credentials
-    if not _has_credentials():
-        print("  ПРОПУЩЕНО: нет доступа к Claude API. Запуск: `ant auth login` или export ANTHROPIC_API_KEY=... && python -m app.agent_eval")
+    try:
+        agent.ensure_ready()
+    except agent.AgentConfigError as e:
+        print(f"  ПРОПУЩЕНО: {e}")
         return rc
     graded = llm_eval(args.out)
     n_pass = sum(g["passed"] for g in graded)

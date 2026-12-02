@@ -1,0 +1,85 @@
+scenario_id,entity_type,entity_id,expected_fired,expected_not_fired,expected_level,note,is_synthetic
+S1,tender,SYN-000147,C1;C2;C6;C7,,urgent,лот 1 из 13 в ротации,true
+S1,tender,SYN-000267,C1;C2;C6;C7;D8,,urgent,лот 2 из 13 в ротации; D8=4,true
+S1,tender,SYN-000364,C1;C2;C6;C7;D8,,urgent,лот 3 из 13 в ротации; D8=4,true
+S1,tender,SYN-000463,C1;C2;C6;C7;D8,,urgent,лот 4 из 13 в ротации; D8=4,true
+S1,tender,SYN-000554,C1;C2;C6;C7;D8,,urgent,лот 5 из 13 в ротации; D8=4,true
+S1,tender,SYN-000664,C1;C2;C6;C7;D8,,urgent,лот 6 из 13 в ротации; D8=4,true
+S1,tender,SYN-000748,C1;C2;C6;C7;D5;D8,,urgent,лот 7 из 13 в ротации; D8=4,true
+S1,tender,SYN-000842,C1;C2;C6;C7;D8,,urgent,лот 8 из 13 в ротации; D8=4,true
+S1,tender,SYN-000927,C1;C2;C6;C7;D8,,urgent,лот 9 из 13 в ротации; D8=4,true
+S1,tender,SYN-001028,C1;C2;C6;C7;D5;D8,,urgent,лот 10 из 13 в ротации; D8=4,true
+S1,tender,SYN-001144,C1;C2;C6;C7;D8,,urgent,лот 11 из 13 в ротации; D8=4,true
+S1,tender,SYN-001248,C1;C2;C6;C7;D8,,urgent,лот 12 из 13 в ротации; D8=4,true
+S1,tender,SYN-001335,C1;C2;C6;C7;D5;D8,,urgent,лот 13 из 13 в ротации; D8=4,true
+S1,contract,SYN-C-001144,C8,,medium,20+ контактов между участниками (ответ оператора),true
+S1,contract,SYN-C-001248,C8,,medium,20+ контактов между участниками (ответ оператора),true
+S1,contract,SYN-C-001335,C8,,medium,20+ контактов между участниками (ответ оператора),true
+S1,company,917665995,C1;C2;C6;C7;C8,,urgent,"лидер картеля, общий учредитель с B, берёт крупные лоты",true
+S1,company,964535352,C1;C2;C6;C7;C8,,urgent,общий учредитель с A,true
+S1,company,981971967,C1;C2;C6;C7;C8,,urgent,третий участник ротации,true
+S2,tender,SYN-001436,C1;A4;A1;A3,,urgent,член комиссии = директор победителя; 6 рабочих дней,true
+S2,company,945146154,C1;A4;A1;A3,,urgent,"победитель, директор входит в комиссию заказчика",true
+S3,tender,SYN-001274,D1;D2;D7;D4,,low,"D1=8; фирме 4 мес., фонд 2 млрд при лоте 3 млрд, ОКЭД 46.73",true
+S3,company,906207315,D1;D2;D7;D4,,low,"однодневка, в налоговом списке с 2026-05-15",true
+S4,tender,SYN-000519,B4,,low,"старт в 1,7 раза выше рынка",true
+S4,contract,SYN-C-000519,C4;B3;B5,,high,"3 допсоглашения, +18%, срок продлён; субподряд 35% проигравшему",true
+S4,company,958461321,B4;C4;B3;B5,,high,победитель с раздутой ценой,true
+S4,company,997984965,C4,,high,"проигравший, получил субподряд 35%",true
+S5,tender,SYN-000311,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-000387,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-000483,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-000556,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-000642,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-001030,D7;D5,,low,"выручка 2025 = 2 млрд, активных договоров 5 на 9 млрд",true
+S5,company,904810853,D7;D5,,low,выручка упала с 12 до 2 млрд,true
+S6,tender,SYN-000088,C2;C7,,low,"лот 2025 г., по нему решение confirmed (CASE-0001)",true
+S6,tender,SYN-001183,D8;D1,,low,D8=8 (наследование через директора); D1=4,true
+S6,company,925714204,C2;C7,,low,ликвидирована 2025-09-30 после решения confirmed,true
+S6,company,988949860,D8;D1,,low,новая фирма с тем же директором,true
+S7,tender,SYN-000738,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-000801,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-000862,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-000994,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001073,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001151,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001287,D5,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001349,D5,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001409,D5,,low,лот постоянного победителя у заказчика,true
+S7,company,910907192,D5,,low,≈80% закупок заказчика за последние 12 мес.,true
+T1,tender,SYN-000621,,A1;A3;A4;B4;D1;D2;D8;C1;C2;C6;C7;D4;D7;D5,low,"4 фирмы в одном бизнес-центре, разные офисы",true
+T2,tender,SYN-000926,,A1;A3;A4;B4;D1;D2;D8;C1;C2;C6;C7;D4;D7;D5,low,две заявки в последний день с разницей 3 часа,true
+T3,contract,SYN-C-000378,,B3;C4;C8;B5,low,одно допсоглашение +6%,true
+T4,tender,SYN-001049,D1,A1;A3;A4;B4;D2;D8;C1;C2;C6;C7;D4;D7;D5,low,"D1=4; фирме 5 мес., лот 45 млн, фонд 10 млн",true
+T5,contract,SYN-C-000900,,B3;C4;C8;B5,low,пары участников с 0–2 контактами,true
+T5,contract,SYN-C-001178,,B3;C4;C8;B5,low,пары участников с 0–2 контактами,true
+T6,tender,SYN-000747,,A1;A3;A4;B4;D1;D2;D8;C1;C2;C6;C7;D4;D7;D5,low,две одинаковые цены ровно на пределе скидки 5%,true
+BG,tender,SYN-000209,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000518,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-001237,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-001140,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000339,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000198,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000307,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000308,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-001312,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000103,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000763,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000243,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000731,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000857,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001109,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001105,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000113,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000327,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000104,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001093,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000610,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000448,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000582,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001119,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000038,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001035,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001254,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001268,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000454,,A4,low,"нормальные требования, фон",true

@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY_FILE = ROOT / ".pseudonym_key"
-STIR = re.compile(r"\b[2-7]\d{8}\b")  # Uzbek legal-entity tax ID (9 digits)
+STIR = re.compile(r"\b[2-9]\d{8}\b")  # tax ID (9 digits); 8xx / 9xx are the synthetic set's buyers and firms
 
 
 def enabled():

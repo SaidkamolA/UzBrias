@@ -70,10 +70,13 @@ def test_c2_shared_phone():
 
 
 def test_d1_steps():
-    lot = {"award_date": "2026-06-01", "winner_registered": "2026-03-01", "win_price": 10, "winner_charter_capital": 1}
+    # under 6 months and charter capital >= half of the starting price -> 8; under 12 months -> 4
+    lot = {"award_date": "2026-06-01", "winner_registered": "2026-03-01", "start_price": 100, "winner_charter_capital": 50}
     assert R.score_lot(lot, only={"D1"})[R.DURING]["score"] == 8
-    lot["winner_charter_capital"] = 100
+    lot["winner_charter_capital"] = 10
     assert R.score_lot(lot, only={"D1"})[R.DURING]["score"] == 4
+    lot["winner_registered"] = "2025-05-01"
+    assert R.score_lot(lot, only={"D1"})[R.DURING]["score"] == 0
 
 
 def _lots(winners, buyer="B"):
@@ -95,15 +98,26 @@ def test_d7_capacity():
     for lot in lots:
         lot["winner_capacity"] = 250
     res = R.score_lots(lots)
-    assert "D7" not in fired(res[1]) and "D7" in fired(res[2])
+    assert "D7" not in fired(res[1]) and "D7" in fired(res[2])          # 12-month wins 300 > 250
+    lot = {"winner_id": "W", "win_price": 100, "winner_capacity": 250, "winner_open_load": 200}
+    assert fired(R.score_lot(lot, only={"D7"})) == {"D7"}               # this lot + unpaid active contracts
 
 
-def test_d8_reputation_uses_only_earlier_tenders():
+def test_d8_reputation_from_earlier_lots_without_d8():
     lots = _lots("WWW")
-    lots[0].update(contract_price_final=200, n_agreements=3)     # after-tender score 45 for the first lot
+    lots[0]["flags"] = {"C1": True, "A4": True, "C6": True}            # 28 points on the first lot
     res = R.score_lots(lots)
     assert "D8" in res[0][R.DURING]["not_computable"]
-    assert {f["id"]: f["points"] for f in res[1][R.DURING]["fired"]}.get("D8") == 4    # average 45 -> 4
+    assert {f["id"]: f["points"] for f in res[1][R.DURING]["fired"]}.get("D8") == 4    # average 28 -> 4
+    lots[2]["winner_linked"] = {"V"}
+    res = R.score_lots(lots, decisions=[("V", "2026-01-05")])           # confirmed case of a linked firm
+    assert {f["id"]: f["points"] for f in res[2][R.DURING]["fired"]}.get("D8") == 8
+
+
+def test_d4_register_with_dates():
+    ctx = R.build_context([], risky={"W": [("2026-01-01", "2026-03-01")]})
+    assert fired(R.score_lot({"winner_id": "W", "award_date": "2026-02-01"}, ctx, only={"D4"})) == {"D4"}
+    assert fired(R.score_lot({"winner_id": "W", "award_date": "2026-04-01"}, ctx, only={"D4"})) == set()
 
 
 def test_d4_register():

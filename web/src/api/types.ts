@@ -14,7 +14,7 @@ export interface Health {
   n_tenders: number
   n_companies: number
   n_groups: number
-  source?: 'real' | 'synth' | null
+  source?: 'real' | 'synthetic' | 'synth' | null
   n_scored?: number | null
 }
 

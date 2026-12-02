@@ -17,10 +17,16 @@ A lot is a plain dict; every field is optional (missing -> the check is "na"):
     bids: [{"bidder_id", "price", "is_winner", "is_disqualified", "submitted_at" (datetime)}],
     winner_registered (date), winner_charter_capital, winner_capacity (soum the firm can carry),
     market_price, contract_price_final, n_agreements, term_extended (bool),
-    contacts: {bidder_id: {"phone", "address", "email", "ip"}},
+    winner_open_load (unpaid part of the firm's other active contracts), contract_price,
+    persons: {bidder_id: set of founder/director ids}, commission: set of commission member ids,
+    winner_linked: set of firms sharing a founder or director with the winner (D8),
+    contacts: {bidder_id: {"phone", "address", "email", "ip": value or list}},
+    documents: {bidder_id: [(file_author, text_simhash hex)]}, subcontractors: [firm ids],
+    communications: [{"a", "b", "from", "to", "n"}] (operator answers within a lawful investigation),
     flags: {"A4"|"B4"|"C1"|"C4"|"C6"|"C8"|"D2": bool}, flag_reasons: {id: text}
-Batch context (build_context): earlier lots of each buyer and winner, the two public registers,
-and the reputation (D8) built from earlier scores.
+Batch context (build_context): lots of each buyer and winner, the tax risk list (with dates when known),
+inspector decisions, and the reputation (D8): the average during-tender score, without D8, of the lots
+the firm or its linked firms bid on in the 24 months before.
 """
 from __future__ import annotations
 
@@ -92,10 +98,12 @@ D5_SHARE, D5_DAYS, D5_MIN_LOTS = .70, 365, 5
 D7_DAYS = 365                 # contracts won in the last 12 months count as the current load
 D8_DAYS, D8_STEPS = 730, ((50, 8), (25, 4))
 B3_RISE = .10
+B4_MARKUP = 1.5              # starting price at least 1.5 x market price
+C6_SIMHASH_BITS = 3          # documents of two bidders: same author, or text simhash within 3 bits
+C8_MIN_CONTACTS = 10         # calls + messages between two bidders over the lot period
 # Minimum working days for bids. The law sets them for tender/selection/auction; construction tenders on
 # tender.mc.uz have their own rules, so there only an unrealistic period (< 5 working days) fires.
 MIN_WORKING_DAYS = {"tender": 12, "selection": 5, "auction": 5, "construction": 5}
-FIXED_HOLIDAYS = ((1, 1), (3, 8), (3, 21), (5, 9), (9, 1), (10, 1), (12, 8))
 
 
 # ------------------------------------------------------------------------------------------ helpers
@@ -139,12 +147,21 @@ def _present(v):
     return v is not None and not (isinstance(v, float) and np.isnan(v)) and str(v) not in ("", "nan", "None")
 
 
-def working_days(start, end, extra_holidays=()):
-    """Working days from start (exclusive) to end (inclusive), Mon-Fri minus holidays."""
-    start, end = _date(start), _date(end)
-    years = range(start.year, end.year + 1)
-    holidays = [dt.date(y, m, d) for y in years for m, d in FIXED_HOLIDAYS] + [_date(h) for h in extra_holidays]
-    return int(np.busday_count(start + dt.timedelta(days=1), end + dt.timedelta(days=1), holidays=holidays))
+def working_days(start, end, holidays=()):
+    """Working days (Mon-Fri) from the announcement day (inclusive) to the deadline day (exclusive)."""
+    return int(np.busday_count(_date(start), _date(end), holidays=[_date(h) for h in holidays]))
+
+
+def add_months(day, months):
+    y, m = day.year + (day.month - 1 + months) // 12, (day.month - 1 + months) % 12 + 1
+    last = [31, 29 if y % 4 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+    return dt.date(y, m, min(day.day, last))
+
+
+def _values(v):
+    if isinstance(v, (list, tuple, set, frozenset)):
+        return [x for x in v if _present(x)]
+    return [v] if _present(v) else []
 
 
 def _fired(cid, reason, evidence=None, points=None):
@@ -176,24 +193,37 @@ def _flag(cid, lot):
 class Context:
     by_buyer: dict = field(default_factory=lambda: defaultdict(list))
     by_winner: dict = field(default_factory=lambda: defaultdict(list))
-    risky: set = field(default_factory=set)
+    risky: dict = field(default_factory=dict)     # firm -> [(listed_from, listed_to)], None = no dates known
     has_risky: bool = False
-    reputation: dict = field(default_factory=lambda: defaultdict(list))   # firm -> [(date, past score)]
+    decisions: list = field(default_factory=list)  # [(firm, date)] inspector decisions «confirmed»
+    part: dict = field(default_factory=lambda: defaultdict(list))   # firm -> [(date, lot_id)] lots it bid on
+    base: dict = field(default_factory=dict)       # lot_id -> during-tender score without D8
 
 
 def _day(lot):
     return _date(lot.get("award_date") or lot.get("published"))
 
 
-def build_context(lots, risky=None):
+def build_context(lots, risky=None, decisions=None):
+    """risky: firm ids, or {firm: [(listed_from, listed_to)]}; decisions: [(firm, date)] confirmed cases."""
     ctx = Context()
     for lot in lots:
         if _present(lot.get("buyer_id")):
             ctx.by_buyer[str(lot["buyer_id"])].append(lot)
         if _present(lot.get("winner_id")):
             ctx.by_winner[str(lot["winner_id"])].append(lot)
+        day = _day(lot)
+        firms = {str(b["bidder_id"]) for b in lot.get("bids") or []}
+        if _present(lot.get("winner_id")):
+            firms.add(str(lot["winner_id"]))
+        for f in firms:
+            if day:
+                ctx.part[f].append((day, lot.get("lot_id")))
     if risky is not None:
-        ctx.has_risky, ctx.risky = True, {str(x) for x in risky}
+        ctx.has_risky = True
+        ctx.risky = ({str(k): v for k, v in risky.items()} if isinstance(risky, dict)
+                     else {str(x): None for x in risky})
+    ctx.decisions = [(str(f), _date(d)) for f, d in decisions or []]
     return ctx
 
 
@@ -237,15 +267,19 @@ def check_A3(lot, ctx):
 
 
 def check_C1(lot, ctx):
-    """Related persons: the same director or founder (a person) behind two bidders of one lot.
-    persons: {bidder_id: set of names}; a link to the procurement commission comes from the flag (Committee data)."""
+    """Related persons: the same director or founder behind two bidders of one lot, or a bidder's director or
+    founder sitting on the lot's procurement commission. persons: {bidder_id: set of person ids}."""
     flag = (lot.get("flags") or {}).get("C1")
     if flag:
         return _fired("C1", (lot.get("flag_reasons") or {}).get("C1", CHECKS["C1"].title_uz))
     persons = lot.get("persons") or {}
     bids = [str(b["bidder_id"]) for b in (lot.get("bids") or []) if not b.get("is_disqualified")]
     known = [b for b in bids if b in persons]
-    if len(known) < 2:
+    commission = set(lot.get("commission") or ())
+    for b in known:
+        if persons[b] & commission:
+            return _fired("C1", "Ishtirokchining rahbari yoki ta’sischisi xarid komissiyasi a’zosi.", {"bidder": b})
+    if len(known) < 2 and not (known and commission):
         return _na("C1", "owners and directors of the bidders unknown") if flag is None else _clear("C1")
     seen = {}
     for b in known:
@@ -264,13 +298,47 @@ def check_C2(lot, ctx):
     seen = {}
     for b in bids:
         for kind, value in (contacts.get(str(b["bidder_id"])) or {}).items():
-            if not value:
-                continue
-            key = (kind, str(value).strip().lower())
-            if key in seen and seen[key] != str(b["bidder_id"]):
-                return _fired("C2", f"Ikki ishtirokchida umumiy {kind} bor.", {"kind": kind})
-            seen[key] = str(b["bidder_id"])
+            for v in _values(value):
+                key = (kind, str(v).strip().lower())
+                if key in seen and seen[key] != str(b["bidder_id"]):
+                    return _fired("C2", f"Ikki ishtirokchida umumiy {kind} bor.", {"kind": kind})
+                seen[key] = str(b["bidder_id"])
     return _clear("C2")
+
+
+def check_C6(lot, ctx):
+    docs = lot.get("documents")
+    if docs is None:
+        return _flag("C6", lot)
+    bids = [str(b["bidder_id"]) for b in (lot.get("bids") or []) if not b.get("is_disqualified")]
+    known = [b for b in dict.fromkeys(bids) if docs.get(b)]
+    if len(known) < 2:
+        return _na("C6", "bid documents of at least two bidders unknown")
+    for i, a in enumerate(known):
+        for b in known[i + 1:]:
+            for au1, h1 in docs[a]:
+                for au2, h2 in docs[b]:
+                    if _present(au1) and au1 == au2:
+                        return _fired("C6", "Ikki ishtirokchining hujjatlari bitta muallif tomonidan tayyorlangan.",
+                                      {"bidders": [a, b], "author": au1})
+                    try:
+                        bits = bin(int(h1, 16) ^ int(h2, 16)).count("1")
+                    except (TypeError, ValueError):
+                        continue
+                    if bits <= C6_SIMHASH_BITS:
+                        return _fired("C6", "Ikki ishtirokchi hujjatlarining matni deyarli bir xil.",
+                                      {"bidders": [a, b], "simhash_bits": bits})
+    return _clear("C6")
+
+
+def check_B4(lot, ctx):
+    market, start = _num(lot.get("market_price")), _num(lot.get("start_price"))
+    if market is None or start is None or market <= 0:
+        return _flag("B4", lot)
+    k = start / market
+    if k >= B4_MARKUP:
+        return _fired("B4", f"Boshlang‘ich narx bozor narxidan {k:.1f} barobar yuqori.", {"ratio": round(k, 2)})
+    return _clear("B4")
 
 
 def check_C7(lot, ctx):
@@ -295,12 +363,12 @@ def check_D1(lot, ctx):
     if reg > day:
         return _na("D1", "registration date after the award (data error)")
     months = (day - reg).days / 30.44
-    cap, price = _num(lot.get("winner_charter_capital")), _num(lot.get("win_price"))
-    if months < D1_NEW and cap is not None and price is not None and price > cap:
-        return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan, shartnoma ustav fondidan katta.",
-                      {"months": months}, points=8)
-    if months < D1_YOUNG:
-        return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan.", {"months": months}, points=4)
+    cap, start = _num(lot.get("winner_charter_capital")), _num(lot.get("start_price"))
+    if add_months(reg, D1_NEW) > day and cap is not None and start is not None and cap >= .5 * start:
+        return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan va ustav fondi lot narxining yarmidan katta.",
+                      {"months": round(months, 1)}, points=8)
+    if add_months(reg, D1_YOUNG) > day:
+        return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan.", {"months": round(months, 1)}, points=4)
     return _clear("D1")
 
 
@@ -319,35 +387,62 @@ def check_D4(lot, ctx):
         return _na("D4", "tax risk list not connected")
     if not _present(lot.get("winner_id")):
         return _na("D4", "winner unknown")
-    return _fired("D4", "G‘olib soliq xavfi ro‘yxatida.") if str(lot["winner_id"]) in ctx.risky else _clear("D4")
+    w = str(lot["winner_id"])
+    if w not in ctx.risky:
+        return _clear("D4")
+    spans, day = ctx.risky[w], _day(lot)
+    if spans is None:   # list without dates: the firm is on it now
+        return _fired("D4", "G‘olib soliq xavfi ro‘yxatida.")
+    if day is None:
+        return _na("D4", "award date unknown")
+    for start, end in spans:
+        if _date(start) and _date(start) <= day and (not _date(end) or _date(end) >= day):
+            return _fired("D4", f"G‘olib bo‘lgan kuni firma soliq xavfi ro‘yxatida edi ({_date(start)} dan).")
+    return _clear("D4")
 
 
 def check_D5(lot, ctx):
     if not _present(lot.get("winner_id")) or not _present(lot.get("buyer_id")):
         return _na("D5", "winner or buyer unknown")
-    prior = _earlier(ctx.by_buyer.get(str(lot["buyer_id"]), []), lot, D5_DAYS)
-    if prior is None:
+    day = _day(lot)
+    if day is None:
         return _na("D5", "date unknown")
-    done = [r for r in prior if _present(r.get("winner_id"))] + [lot]
+    # Window (award - 365 days; award], the current lot and same-day lots included; share by contract value.
+    done = [r for r in ctx.by_buyer.get(str(lot["buyer_id"]), []) if _present(r.get("winner_id")) and _day(r)
+            and day - dt.timedelta(days=D5_DAYS) < _day(r) <= day]
+    if not any(r is lot or r.get("lot_id") == lot.get("lot_id") for r in done):
+        done.append(lot)
     if len(done) < D5_MIN_LOTS:
         return _na("D5", f"buyer has fewer than {D5_MIN_LOTS} awarded lots in 12 months")
-    mine = sum(1 for r in done if str(r["winner_id"]) == str(lot["winner_id"]))
-    share = mine / len(done)
+    value = lambda r: _num(r.get("contract_price")) or _num(r.get("win_price")) or 0  # noqa: E731
+    total = sum(value(r) for r in done)
+    if total <= 0:
+        return _na("D5", "contract values unknown")
+    mine = [r for r in done if str(r["winner_id"]) == str(lot["winner_id"])]
+    share = sum(value(r) for r in mine) / total
     if share > D5_SHARE:
-        return _fired("D5", f"So‘nggi 12 oyda buyurtmachining {len(done)} ta xaridining {mine} tasini "
-                            f"({100 * share:.0f}%) shu firma yutgan.", {"share": share, "lots": len(done)})
+        return _fired("D5", f"So‘nggi 12 oyda buyurtmachining {len(done)} ta xaridi summasining {100 * share:.0f}% "
+                            f"({len(mine)} ta lot) shu firmaga tushgan.", {"share": round(share, 3), "lots": len(done)})
     return _clear("D5")
 
 
 def check_D7(lot, ctx):
+    """Load above capacity. With contract data: this lot + the unpaid part of the firm's other active contracts
+    (winner_open_load) against last year's revenue + extra financing (winner_capacity). Without it: the firm's
+    contracts of the last 12 months."""
     cap = _num(lot.get("winner_capacity"))
     if cap is None or not _present(lot.get("winner_id")):
         return _na("D7", "firm budget (capacity) not connected")
-    prior = _earlier(ctx.by_winner.get(str(lot["winner_id"]), []), lot, D7_DAYS) or []
-    load = sum(_num(r.get("win_price")) or 0 for r in prior) + (_num(lot.get("win_price")) or 0)
+    price = _num(lot.get("win_price")) or 0
+    open_load = _num(lot.get("winner_open_load"))
+    if open_load is not None:
+        load, what = price + open_load, "faol shartnomalar qoldig‘i bilan"
+    else:
+        prior = _earlier(ctx.by_winner.get(str(lot["winner_id"]), []), lot, D7_DAYS) or []
+        load, what = sum(_num(r.get("win_price")) or 0 for r in prior) + price, "12 oydagi shartnomalar"
     if load > cap:
-        return _fired("D7", f"Firmaning 12 oydagi shartnomalari {load:,.0f} so‘m, imkoniyati {cap:,.0f} so‘m."
-                      .replace(",", " "), {"load": load, "capacity": cap, "contracts": len(prior) + 1})
+        return _fired("D7", f"Firmaning yuki ({what}) {load:,.0f} so‘m, imkoniyati {cap:,.0f} so‘m."
+                      .replace(",", " "), {"load": load, "capacity": cap})
     return _clear("D7")
 
 
@@ -355,20 +450,28 @@ def check_D8(lot, ctx):
     if not _present(lot.get("winner_id")):
         return _na("D8", "winner unknown")
     day = _day(lot)
-    past = [s for d, s in ctx.reputation.get(str(lot["winner_id"]), [])
-            if day and d and d < day and (day - d).days <= D8_DAYS]
-    if not past:
-        return _na("D8", "no earlier scored tenders of this firm")
-    avg = sum(past) / len(past)
+    if day is None:
+        return _na("D8", "date unknown")
+    group = {str(lot["winner_id"])} | {str(x) for x in lot.get("winner_linked") or ()}
+    since = day - dt.timedelta(days=D8_DAYS)
+    hist = {lid for f in group for d, lid in ctx.part.get(f, [])
+            if since <= d < day and lid != lot.get("lot_id") and lid in ctx.base}
+    confirmed = [f for f, d in ctx.decisions if f in group and d and since <= d < day]
+    if confirmed:
+        return _fired("D8", "Firma (yoki uning ta’sischisi / rahbari bilan bog‘liq firma) bo‘yicha 24 oy ichida "
+                            "inspektor qarori «tasdiqlandi».", {"firms": sorted(set(confirmed))}, points=8)
+    if not hist:
+        return _na("D8", "no earlier tenders of this firm")
+    avg = sum(ctx.base[x] for x in hist) / len(hist)
     for threshold, pts in D8_STEPS:
         if avg >= threshold:
-            return _fired("D8", f"Firmaning oldingi {len(past)} ta tenderdagi o‘rtacha bali {avg:.0f}.",
-                          {"average": avg, "tenders": len(past)}, points=pts)
+            return _fired("D8", f"Firmaning oldingi {len(hist)} ta tenderdagi o‘rtacha bali {avg:.0f}.",
+                          {"average": round(avg, 1), "tenders": len(hist)}, points=pts)
     return _clear("D8")
 
 
 def check_B3(lot, ctx):
-    w, f = _num(lot.get("win_price")), _num(lot.get("contract_price_final"))
+    w, f = _num(lot.get("contract_price")) or _num(lot.get("win_price")), _num(lot.get("contract_price_final"))
     if w is None or f is None or w <= 0 or f <= 0:
         return _na("B3", "final contract price unknown")
     k = f / w
@@ -390,6 +493,31 @@ def check_B5(lot, ctx):
     return _clear("B5")
 
 
+def check_C4(lot, ctx):
+    subs = lot.get("subcontractors")
+    if subs is None:
+        return _flag("C4", lot)
+    losers = {str(b["bidder_id"]) for b in lot.get("bids") or [] if not b.get("is_winner")}
+    hit = sorted(losers & {str(s) for s in subs})
+    if hit:
+        return _fired("C4", "Yutqazgan ishtirokchi g‘olibga subpudratchi bo‘lgan.", {"subcontractors": hit})
+    return _clear("C4")
+
+
+def check_C8(lot, ctx):
+    """Only operator answers obtained within a lawful investigation; a lot with no such request is not computed."""
+    comms = lot.get("communications")
+    if not comms:
+        return _flag("C8", lot)
+    pub, award = _date(lot.get("published")), _date(lot.get("award_date"))
+    for c in comms:
+        covers = pub and award and _date(c["from"]) <= pub and _date(c["to"]) >= award
+        if covers and (_num(c.get("n")) or 0) >= C8_MIN_CONTACTS:
+            return _fired("C8", f"Ikki ishtirokchi lot davomida {int(c['n'])} marta qo‘ng‘iroqlashgan yoki yozishgan "
+                                "(operator javobi, qonuniy tekshiruv).", {"pair": [c["a"], c["b"]], "contacts": int(c["n"])})
+    return _clear("C8")
+
+
 CHECK_FUNCS = {cid: globals().get(f"check_{cid}") or (lambda lot, ctx, _c=cid: _flag(_c, lot)) for cid in CHECKS}
 
 
@@ -409,18 +537,12 @@ def score_lot(lot, ctx=None, only=None):
     return {"lot_id": lot.get("lot_id"), DURING: _phase(results, DURING), AFTER: _phase(results, AFTER)}
 
 
-def score_lots(lots, risky=None):
-    """Score in date order so that D8 (reputation) only uses earlier tenders of the firm."""
+def score_lots(lots, risky=None, decisions=None):
+    """Two passes: the during-tender score without D8 for every lot, then D8 (reputation) from the lots the
+    firm and its linked firms bid on in the 24 months before, so a score never feeds itself."""
     lots = list(lots)
-    ctx = build_context(lots, risky=risky)
-    order = sorted(range(len(lots)), key=lambda i: _day(lots[i]) or dt.date.min)
-    out = [None] * len(lots)
-    for i in order:
-        lot = lots[i]
-        res = score_lot(lot, ctx)
-        out[i] = res
-        if _present(lot.get("winner_id")) and _day(lot):
-            # Reputation keeps the higher of the two scores, without D8 itself so it cannot feed itself.
-            own = res[DURING]["score"] - sum(f["points"] for f in res[DURING]["fired"] if f["id"] == "D8")
-            ctx.reputation[str(lot["winner_id"])].append((_day(lot), max(own, res[AFTER]["score"])))
-    return out
+    ctx = build_context(lots, risky=risky, decisions=decisions)
+    without = set(CHECKS) - {"D8"}
+    for lot in lots:
+        ctx.base[lot.get("lot_id")] = score_lot(lot, ctx, only=without)[DURING]["score"]
+    return [score_lot(lot, ctx) for lot in lots]

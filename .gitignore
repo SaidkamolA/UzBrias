@@ -13,3 +13,6 @@ Uzbek_BRIAS_Data/data/external/
 
 # Built from downloaded data (real tax IDs and names): rebuild with python -m bidrig.pipeline
 artifacts_real/
+
+# Built from data/synthetic: python -m bidrig.pipeline
+artifacts_synthetic/

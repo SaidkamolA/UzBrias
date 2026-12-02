@@ -1,9 +1,10 @@
 """Общий слой доступа к артефактам пайплайна для API и дашборда.
 
 Источник выбирается переменной ``BIDRIG_SOURCE``:
-  real  (по умолчанию) — реальные закупки Shaffof Qurilish: артефакты ``artifacts_real``,
-        исходные таблицы ``Uzbek_BRIAS_Data/data/processed``;
-  synth — синтетика для тестов: ``artifacts`` и ``data``.
+  synthetic (по умолчанию) — синтетический демо-набор ``data/synthetic`` (все данные выдуманы),
+        артефакты ``artifacts_synthetic``;
+  real  — скачанные открытые данные Shaffof Qurilish: ``artifacts_real`` и ``Uzbek_BRIAS_Data/data/external``;
+  synth — старый генератор для тестов: ``artifacts`` и ``data``.
 Пути можно переопределить явно:
   BIDRIG_ARTIFACTS — папка артефактов;
   BIDRIG_DATA      — папка исходных CSV (ставки, компании, история).
@@ -40,16 +41,19 @@ URL_RE = r"\s*https?://\S+"
 
 
 def source() -> str:
-    """real (реальные данные, по умолчанию) или synth (синтетика для тестов)."""
-    return "synth" if os.environ.get("BIDRIG_SOURCE", "real").strip().lower() == "synth" else "real"
+    """synthetic (демо-набор, по умолчанию), real (скачанные открытые данные) или synth (старый генератор)."""
+    v = os.environ.get("BIDRIG_SOURCE", "synthetic").strip().lower()
+    return v if v in ("real", "synth") else "synthetic"
 
 
 def artifacts_dir() -> Path:
-    return _resolve("BIDRIG_ARTIFACTS", "artifacts_real" if source() == "real" else "artifacts")
+    return _resolve("BIDRIG_ARTIFACTS", {"real": "artifacts_real", "synth": "artifacts"}.get(source(),
+                                                                                           "artifacts_synthetic"))
 
 
 def data_dir() -> Path:
-    return _resolve("BIDRIG_DATA", f"{REAL_ROOT}/data/external/shaffof" if source() == "real" else "data")
+    return _resolve("BIDRIG_DATA", {"real": f"{REAL_ROOT}/data/external/shaffof", "synth": "data"}.get(
+        source(), "data/synthetic"))
 
 
 def evidence_dir() -> Path:
@@ -119,7 +123,8 @@ class Store:
 
     @property
     def is_real(self) -> bool:
-        return self.source == "real"
+        """Артефакты нового формата (два балла): реальные данные или синтетический демо-набор."""
+        return self.source in ("real", "synthetic")
 
     @property
     def scored(self) -> pd.DataFrame:
@@ -266,7 +271,8 @@ def _coverage(store: Store, dat: Path) -> dict:
     x = pub.dropna()
     levels = t["risk_level"].value_counts().to_dict() if "risk_level" in t else {}
     return clean({
-        "source": "Shaffof Qurilish (tender.mc.uz) + реестры xarid.uzex.uz, data/external",
+        "source": uz.get("source") or "Shaffof Qurilish (tender.mc.uz) + реестры xarid.uzex.uz, data/external",
+        "dataset": uz.get("dataset", "real"),
         "n_catalog": len(t),
         "n_scored": int(levels.get("scored", 0)),
         "n_insufficient_data": int(levels.get(INSUFFICIENT, 0)),
@@ -279,7 +285,7 @@ def _coverage(store: Store, dat: Path) -> dict:
         "published_range_catalog": [f"{x.min():%Y-%m-%d}", f"{x.max():%Y-%m-%d}"] if len(x) else None,
         "checks": uz.get("checks", {}),
         "labels_available": False,
-        "note": "Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность.",
+        "note": uz.get("note") or "Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность.",
     })
 
 
@@ -357,7 +363,10 @@ def load_store(path: Path | str | None = None, data_path: Path | str | None = No
         return store
     ts["tender_id"] = ts["tender_id"].astype(str)
     store.source = "real" if "bid_coverage" in ts.columns else "synth"
-    real = store.source == "real"
+    store.metrics = _read_json(art / "metrics.json") or {}
+    if store.metrics.get("uzbekistan", {}).get("dataset") == "synthetic":
+        store.source = "synthetic"
+    real = store.is_real
 
     # Дополняем атрибутами тендера из tenders.csv, если их нет в скорах.
     raw_t = _read_csv(dat / "tenders.csv")
