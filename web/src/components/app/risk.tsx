@@ -1,16 +1,18 @@
 import type { RiskLevel } from '@/api/types'
 import { useI18n } from '@/i18n'
 import { fmtScore } from '@/lib/format'
-import { normLevel, riskKey } from '@/lib/risk'
+import { normLevel, riskKey, SCORE_MAX } from '@/lib/risk'
 import { cn } from '@/lib/utils'
 
 const pillTone: Record<RiskLevel, string> = {
+  urgent: 'bg-risk-urgent text-white',
   high: 'bg-risk-high-soft text-risk-high',
   medium: 'bg-risk-medium-soft text-risk-medium',
   low: 'bg-risk-low-soft text-risk-low',
   insufficient_data: 'bg-risk-none-soft text-risk-none',
 }
 const fillTone: Record<RiskLevel, string> = {
+  urgent: 'bg-risk-urgent',
   high: 'bg-risk-high',
   medium: 'bg-risk-medium',
   low: 'bg-risk-low',
@@ -37,6 +39,7 @@ export function RiskBadge({ level, className }: { level: RiskLevel | string | nu
 
 /** Форма маркера различает уровни без цвета: ромб / треугольник / круг / кольцо. */
 export function RiskGlyph({ level, className }: { level: RiskLevel; className?: string }) {
+  if (level === 'urgent') return <span aria-hidden className={cn('size-[8px] rounded-[1px]', 'bg-white', className)} />
   if (level === 'high') return <span aria-hidden className={cn('size-[7px] rotate-45 rounded-[1px]', fillTone.high, className)} />
   if (level === 'medium')
     return (
@@ -48,7 +51,7 @@ export function RiskGlyph({ level, className }: { level: RiskLevel; className?: 
   return <span aria-hidden className={cn('size-[7px] rounded-full border-[1.5px] border-current', className)} />
 }
 
-/** Балл 0..1: число + тонкая шкала. Без балла — прочерк. */
+/** Балл 0..100 (шкала v1.1): число + тонкая шкала. Без балла — прочерк. */
 export function ScoreMeter({
   score,
   level,
@@ -64,7 +67,7 @@ export function ScoreMeter({
   if (score === null || score === undefined) {
     return <span className={cn('tabular text-sm text-faint', className)}>—</span>
   }
-  const s = Math.max(0, Math.min(1, score))
+  const s = Math.max(0, Math.min(1, score / SCORE_MAX))
   return (
     <div className={cn('flex items-center gap-2', className)}>
       {showValue && <span className="tabular w-9 text-right text-sm font-medium">{fmtScore(score)}</span>}

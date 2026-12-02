@@ -159,7 +159,7 @@ export default function CompanyPage() {
           accent
           icon={Gauge}
           label={t('company.score')}
-          value={c ? fmtNum(c.risk_score, 2, locale) : '—'}
+          value={c ? fmtNum(c.risk_score, 0, locale) : '—'}
           tail="/1"
           foot={t('company.score_foot')}
           loading={!c}

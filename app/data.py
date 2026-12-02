@@ -22,6 +22,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from bidrig import privacy
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -344,6 +346,48 @@ def coverage_md_table(path: Path) -> list[dict]:
     return rows
 
 
+def _anonymize(store: Store) -> None:
+    """Public demo (UZBRIAS_PUBLIC_DEMO=1): firm tax IDs and names -> stable pseudonyms everywhere."""
+    key = privacy._key()
+    firms: set[str] = set()
+    names: dict[str, str] = {}
+    if "company_id" in store.companies.columns:
+        firms |= set(store.companies["company_id"].astype(str))
+        if "name" in store.companies.columns:
+            names.update(dict(zip(store.companies["name"].astype(str), store.companies["company_id"].astype(str))))
+    if store.bids is not None and "bidder_id" in store.bids.columns:
+        firms |= set(store.bids["bidder_id"].astype(str))
+    alias = {f: privacy.pseudonym(f, key) for f in firms}
+
+    def walk(x):
+        if isinstance(x, str):
+            return alias.get(x) or privacy.mask_text(x, key, names)
+        if isinstance(x, list):
+            return [walk(v) for v in x]
+        if isinstance(x, dict):
+            return {k: walk(v) for k, v in x.items()}
+        return x
+
+    id_cols = ("company_id", "bidder_id", "company_stir", "winner_id", "winner_stir")
+    name_cols = ("name", "bidder_name", "company_name", "winner_name")
+    for frame in (store.tenders, store.companies, store.bids):
+        if frame is None:
+            continue
+        for c in id_cols:
+            if c in frame.columns:
+                frame[c] = frame[c].map(lambda v: alias.get(str(v), v) if pd.notna(v) else v)
+        for c in name_cols:
+            if c in frame.columns:
+                ids = frame["company_id"] if "company_id" in frame.columns else frame.get("bidder_id")
+                frame[c] = ids if ids is not None else None
+        if "top_reasons" in frame.columns:
+            frame["top_reasons"] = frame["top_reasons"].map(lambda t: privacy.mask_text(t, key, names))
+    store.groups = walk(store.groups)
+    store.explanations = walk(store.explanations)
+    if hasattr(store, "_names"):
+        del store._names
+
+
 def load_store(path: Path | str | None = None, data_path: Path | str | None = None) -> Store:
     """Загружает (с кэшированием по времени изменения файлов) все артефакты."""
     art = Path(path) if path else artifacts_dir()
@@ -368,6 +412,7 @@ def load_store(path: Path | str | None = None, data_path: Path | str | None = No
         if extra:
             ts = ts.merge(raw_t[["tender_id", *extra]], on="tender_id", how="left")
     if "risk_level" not in ts.columns:
+        # Synthetic artifacts still carry a 0..1 score; real ones always ship risk_level (v1.1, 0..100).
         ts["risk_level"] = pd.cut(ts["risk_score"], [-1, 0.4, 0.7, 2], labels=["low", "medium", "high"]).astype(str)
     ts["risk_level"] = ts["risk_level"].fillna(INSUFFICIENT)
     if "top_reasons" not in ts.columns:
@@ -414,6 +459,8 @@ def load_store(path: Path | str | None = None, data_path: Path | str | None = No
     store.metrics = _read_json(art / "metrics.json") or {}
     if real:
         store.coverage = _coverage(store, dat)
+    if privacy.enabled():
+        _anonymize(store)
     store.ok = True
     _CACHE.clear()
     _CACHE[key] = store

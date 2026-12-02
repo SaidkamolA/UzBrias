@@ -26,8 +26,8 @@ from app.i18n import (AGENT_EXAMPLES, DEFAULT_LANG, FEATURE_LABELS, FEATURE_LABE
 from app.i18n import t as _t  # noqa: E402
 
 # --- палитра (валидированная: статусы, дивергентная пара, последовательная шкала) ---------------
-RISK_COLORS = {"low": "#0ca30c", "medium": "#fab219", "high": "#d03b3b", INSUFFICIENT: "#b5b4ad"}
-RISK_ICONS = {"low": "🟢", "medium": "🟡", "high": "🔴", INSUFFICIENT: "⚪"}
+RISK_COLORS = {"low": "#0ca30c", "medium": "#fab219", "high": "#d03b3b", "urgent": "#7a0f2b", INSUFFICIENT: "#b5b4ad"}
+RISK_ICONS = {"low": "🟢", "medium": "🟡", "high": "🔴", "urgent": "🟥", INSUFFICIENT: "⚪"}
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]  # категориальные слоты 1–4
 NEUTRAL = "#b5b4ad"
 MODEL_COLORS = {"model_ml": SERIES[0], "model_rules": SERIES[1], "model_iforest": SERIES[2]}
@@ -202,7 +202,7 @@ def page_overview(s):
         cv = s.coverage
         st.markdown(f"### {t('queue_title')}")
         st.caption(t("queue_hint"))
-        q = s.tenders[s.tenders["risk_level"].isin(["high", "medium"])]
+        q = s.tenders[s.tenders["risk_level"].isin(["urgent", "high", "medium"])]
         queue_table(q, "queue_table", height=40 + 35 * min(len(q), 15))
         st.markdown(t("legal_limit", d5=cv.get("discount_5pct"), n=cv.get("discount_lots"),
                       dl=cv.get("discount_at_legal_limit")) + f" [{t('legal_link')}]({cv.get('legal_discount_url')})")
@@ -237,7 +237,7 @@ def page_overview(s):
         fig.update_yaxes(title=t("chart_count"))
         chart(style(fig, 340, t("chart_risk_dist")))
     with right:
-        order = ["high", "medium", "low"] + ([INSUFFICIENT] if s.is_real else [])
+        order = ["urgent", "high", "medium", "low"] + ([INSUFFICIENT] if s.is_real else [])
         counts = s.tenders["risk_level"].value_counts().reindex(order).fillna(0)
         fig = go.Figure(go.Bar(
             y=[risk_text(lvl) for lvl in counts.index], x=counts.values, orientation="h",
@@ -533,14 +533,16 @@ def tender_card(s, tid: str):
 
 def page_tenders(s):
     df = s.tenders
-    level_opts = ["high", "medium", "low"] + ([INSUFFICIENT] if s.is_real else [])
+    level_opts = ["urgent", "high", "medium", "low"] + ([INSUFFICIENT] if s.is_real else [])
     with st.container(border=True):
         c = st.columns([1.3, 1.2, 1.2, 1, 1.6])
-        levels = c[0].multiselect(t("risk_level"), level_opts, default=["high", "medium"] if s.is_real else ["high"],
+        # Real data: scale v1.1 (0..100); show every scored lot by default, insufficient only on request.
+        levels = c[0].multiselect(t("risk_level"), level_opts, default=[] if s.is_real else ["high"],
                                   format_func=risk_label, placeholder=t("all"))
         regions = c[1].multiselect(t("region"), opt(df, "region"), placeholder=t("all"))
         cats = c[2].multiselect(t("category"), opt(df, "category"), placeholder=t("all"))
-        min_score = c[3].slider(t("min_score"), 0.0, 1.0, 0.0, 0.05)
+        min_score = (c[3].slider(t("min_score"), 0, 100, 0, 5) if s.is_real
+                     else c[3].slider(t("min_score"), 0.0, 1.0, 0.0, 0.05))
         q = c[4].text_input(t("search_tender"))
     f = df
     if levels:

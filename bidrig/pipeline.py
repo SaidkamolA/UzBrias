@@ -57,7 +57,8 @@ def run_pipeline(data="data", out="artifacts", regen=False, n_tenders=3000, n_co
 def run_real_pipeline(data="Uzbek_BRIAS_Data", out="artifacts_real", seed=DEFAULT_SEED):
     from . import benchmark
     from .real import load_real
-    from .real_scoring import HIGH, MEDIUM, WEIGHTS, company_table, score_catalog
+    from . import rules
+    from .real_scoring import WEIGHTS, company_table, score_catalog
 
     tables = load_real(data)
     training = benchmark.load_benchmark(Path(data) / "data/raw/benchmark")
@@ -72,7 +73,11 @@ def run_real_pipeline(data="Uzbek_BRIAS_Data", out="artifacts_real", seed=DEFAUL
                                  n_bids=len(bids), groups_by_type={kind: sum(g["type"] == kind for g in groups)
                                                                   for kind in ["pair", "triple"]},
                                  ml_triples=sum(g["ml"] is not None for g in groups),
-                                 mode="retrospective", weights=WEIGHTS, thresholds=dict(medium=MEDIUM, high=HIGH))
+                                 mode="retrospective", scale="UzBrias v1.1, 0-100", group_caps=rules.GROUP_CAPS,
+                                 thresholds=dict(medium=25, high=50), critical=["C1", "D3", "D6"],
+                                 checks_fired=scores.checks_fired.str.split(",").explode().replace("", None).dropna()
+                                 .value_counts().to_dict(),
+                                 legacy_weights=WEIGHTS)
     bundle = dict(source="real", estimator=model, features=benchmark.FEATURES, catalog=tables)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

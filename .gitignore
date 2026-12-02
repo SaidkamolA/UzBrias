@@ -6,3 +6,7 @@ orchestra/.run/
 orchestra/work/
 .DS_Store
 .env
+
+# Downloads with names/contacts of real firms and people: never commit (see PLAN.md, step 4)
+Uzbek_BRIAS_Data/data/external/
+.pseudonym_key

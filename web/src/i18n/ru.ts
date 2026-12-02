@@ -72,6 +72,7 @@ export const ru = {
   'err.not_found': 'Запись не найдена',
 
   // уровни
+  'risk.urgent': 'Срочно',
   'risk.high': 'Высокий',
   'risk.medium': 'Средний',
   'risk.low': 'Низкий',
@@ -198,6 +199,12 @@ export const ru = {
   'tender.why_desc':
     'Прозрачная формула: вес сигнала — серая полоса, вклад этого лота — синяя. Сумма вкладов равна баллу.',
   'tender.formula_total': 'Итого балл',
+  'scoreboard.group_A': 'A · Ограничение конкуренции',
+  'scoreboard.group_B': 'B · Цена',
+  'scoreboard.group_C': 'C · Сговор',
+  'scoreboard.group_D': 'D · Подставные фирмы, связи',
+  'scoreboard.computed': 'посчитано {n} из {total} проверок',
+  'scoreboard.disclaimer': 'Сработавшая проверка — повод для проверки инспектором, а не доказательство нарушения.',
   'tender.ml_part': 'ML-часть',
   'tender.ml_part_desc':
     'Скор модели, перенесённой с Mendeley, входит в балл группы с весом 0,15 и только если у группы есть лоты с разбросом цен. Здесь: {value}.',

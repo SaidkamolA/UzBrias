@@ -207,16 +207,17 @@ for (const ck of Object.keys(BG_PER) as CK[]) {
 
 // ---------- сборка лотов, ставок и балла (прозрачная формула, как в artifacts_real) ----------
 
+// Демо-режим без API: вклады в баллах 0..100, пороги шкалы v1.1 (25 и 50).
 export const WEIGHTS = {
-  coalition_score: 0.44,
-  cover_at_start: 0.18,
-  group_repeat: 0.12,
-  winner_rotation: 0.08,
-  rel_distance_vs_history: 0.07,
-  winner_customer_repeat: 0.08,
-  outside_winner_share: 0.03,
+  coalition_score: 44,
+  cover_at_start: 18,
+  group_repeat: 12,
+  winner_rotation: 8,
+  rel_distance_vs_history: 7,
+  winner_customer_repeat: 8,
+  outside_winner_share: 3,
 } as const
-export const THRESHOLDS = { medium: 0.3, high: 0.6 }
+export const THRESHOLDS = { medium: 25, high: 50 }
 export const levelOf = (s: number): RiskLevel => (s >= THRESHOLDS.high ? 'high' : s >= THRESHOLDS.medium ? 'medium' : 'low')
 
 /** Положительные группы: состав, балл и компоненты закреплены (как в реальном cartel_groups.json). */

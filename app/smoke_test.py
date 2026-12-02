@@ -84,9 +84,11 @@ def test_api_real(c: TestClient):
           f"total={r['total']}, скрыто={r['hidden_insufficient']}")
     r2 = c.get("/tenders", params={"include_insufficient": True, "limit": 1}).json()
     check("include_insufficient=true показывает все лоты", r2["total"] == len(s.tenders), f"total={r2['total']}")
-    high = c.get("/tenders", params={"risk_level": "high", "limit": 100}).json()
-    ids = {i["tender_id"] for i in high["items"]}
-    check("5 high-лотов = лоты демо-кейса G0001", ids == DEMO_LOTS, f"{sorted(ids)}")
+    allr = c.get("/tenders", params={"limit": 10_000}).json()["items"]
+    c3c5 = {i["tender_id"] for i in allr if {"C3", "C5"} <= set(str(i.get("checks_fired") or "").split(","))}
+    check("C3+C5 (группа и «прикрывающая» ставка) = лоты демо-кейса G0001", c3c5 == DEMO_LOTS, f"{sorted(c3c5)}")
+    check("балл 0..100", all(0 <= (i["risk_score"] or 0) <= 100 for i in allr))
+    high = {"items": [i for i in allr if i["tender_id"] in DEMO_LOTS]}
     it = high["items"][0] if high["items"] else {}
     check("в списке: title, customer_name, protocol_url", all(it.get(k) for k in ("title", "customer_name", "protocol_url")))
     j = c.get("/tenders/MC-293439").json()
@@ -117,7 +119,8 @@ def test_api_real(c: TestClient):
     sample = sample.assign(**{k: sample[k].astype(bool) for k in ("is_winner", "is_reserve", "is_disqualified")})
     r = c.post("/score", json={"bids": sample.to_dict(orient="records")})
     j = r.json()
-    check("POST /score (JSON, реальная модель)", r.status_code == 200 and j.get("by_level", {}).get("high") == 5,
+    check("POST /score (JSON, реальная модель)", r.status_code == 200 and sum({"C3", "C5"} <= set(str(i.get("checks_fired") or "").split(","))
+                                                         for i in j.get("items", [])) == 5,
           f"by_level={j.get('by_level')}" if r.status_code == 200 else str(j)[:300])
     buf = io.BytesIO(sample.to_csv(index=False).encode())
     r = c.post("/score", files={"file": ("bids.csv", buf, "text/csv")})

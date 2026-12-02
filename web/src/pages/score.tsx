@@ -21,7 +21,7 @@ const REQUIRED_SETS = [
   ['tender_id', 'company_stir', 'bid_price_uzs'],
   ['tender_id', 'bidder_id', 'bid_amount'],
 ]
-const LEVELS = ['high', 'medium', 'low', 'insufficient_data'] as const
+const LEVELS = ['urgent', 'high', 'medium', 'low', 'insufficient_data'] as const
 
 interface Parsed {
   file: File

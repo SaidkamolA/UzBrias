@@ -361,7 +361,9 @@ def get_risk(tender_id: str | None = None, stirs: list[str] | None = None, group
                 "message": f"Скор риска пока недоступен: артефакты {d.name}/ ещё не построены. "
                            "Отвечай по фактам из таблиц."}
     out: dict[str, Any] = {"available": True, "artifacts": d.name,
-                           "note": "Скор — приоритет для проверки, не доказательство сговора."}
+                           "note": ("Шкала UzBrias v1.1: балл 0–100 из 21 проверки (группы A–D), уровни low 0–24, "
+                                    "medium 25–49, high 50–100, urgent — сработала C1, D3 или D6. "
+                                    "Скор — приоритет для проверки, не доказательство сговора.")}
     if tender_id:
         tid = _norm_tender_id(tender_id)
         if ts_path.exists():
@@ -371,8 +373,8 @@ def get_risk(tender_id: str | None = None, stirs: list[str] | None = None, group
                 out["tender"] = {"tender_id": tid, "message": "Лот отсутствует в tender_scores.csv"}
             else:
                 r = _clean(row.iloc[0].to_dict())
-                out["tender"] = {k: r.get(k) for k in ("tender_id", "risk_score", "risk_level", "protocol_url",
-                                                       "source_url")}
+                out["tender"] = {k: r.get(k) for k in ("tender_id", "risk_score", "risk_level", "checks_fired",
+                                                       "checks_computed", "protocol_url", "source_url")}
                 out["tender"]["top_reasons"] = _risk_reasons(r.get("top_reasons"))
         exp_path = d / "explanations.json"
         if exp_path.exists():

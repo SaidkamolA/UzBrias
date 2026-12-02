@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 
+from . import scoreboard
 from .coalitions import build_coalitions, finite
 from .real import ALIASES, BID_ALIASES, eligible_ids, enrich_bids
 
@@ -111,6 +112,9 @@ def score_catalog(tenders, bids, companies, model):
                          cv_bids=obs["cv_bids"], discount=obs["discount"], discount_limit=obs["discount_limit"],
                          floor_price_uzs=obs["floor_price_uzs"], **{"contribution_"+k: v for k, v in parts.items()}))
     scores = tenders.merge(pd.DataFrame(rows), on="tender_id", validate="one_to_one")
+    # The deck's 0-100 scoreboard v1.1 replaces the 0..1 priority; the old value stays as ml_risk_score.
+    scores = scores.rename(columns={c: "legacy_" + c for c in scores.columns if c.startswith("contribution_")})
+    scores, explanations = scoreboard.apply(scores, enriched, legacy=explanations)
     for orig, alias in ALIASES.items():
         scores[alias] = scores[orig]
     return scores, groups, explanations, enriched, shift

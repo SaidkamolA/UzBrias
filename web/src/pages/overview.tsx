@@ -13,7 +13,7 @@ import { ArcGauge, ColumnChart, Legend, SegmentGauge } from '@/components/app/vi
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
 import { fmtDate, fmtInt, fmtNum, fmtPct, shortRegion } from '@/lib/format'
-import { DEFAULT_THRESHOLDS, inQueue } from '@/lib/risk'
+import { DEFAULT_THRESHOLDS, inQueue, SCORE_MAX } from '@/lib/risk'
 import { cn } from '@/lib/utils'
 
 const BINS = 10
@@ -25,9 +25,9 @@ function useStats(items: TenderShort[] | undefined) {
     const hist = Array.from({ length: BINS }, (_, i) => ({ i, n: 0, high: 0, medium: 0 }))
     const regions = new Map<string, { name: string; queue: number; total: number }>()
     for (const x of scored) {
-      const b = hist[Math.min(BINS - 1, Math.floor((x.risk_score ?? 0) * BINS))]
+      const b = hist[Math.min(BINS - 1, Math.floor(((x.risk_score ?? 0) / SCORE_MAX) * BINS))]
       b.n++
-      if (x.risk_level === 'high') b.high++
+      if (x.risk_level === 'high' || x.risk_level === 'urgent') b.high++
       if (x.risk_level === 'medium') b.medium++
       const r = regions.get(x.region ?? '—') ?? { name: x.region ?? '—', queue: 0, total: 0 }
       r.total++
@@ -38,7 +38,7 @@ function useStats(items: TenderShort[] | undefined) {
     return {
       scored,
       queue,
-      high: queue.filter((x) => x.risk_level === 'high').length,
+      high: queue.filter((x) => x.risk_level === 'high' || x.risk_level === 'urgent').length,
       medium: queue.filter((x) => x.risk_level === 'medium').length,
       hist,
       regions: [...regions.values()].sort((a, b) => b.queue - a.queue || b.total - a.total),
@@ -157,9 +157,9 @@ export default function Overview() {
                 format={(v) => fmtInt(v, locale)}
                 data={s.hist.map((b) => ({
                   key: String(b.i),
-                  label: fmtNum(b.i / BINS, 1, locale),
+                  label: fmtNum((b.i * SCORE_MAX) / BINS, 0, locale),
                   value: b.n,
-                  title: t('overview.dist_bin', { from: fmtNum(b.i / BINS, 1, locale), to: fmtNum((b.i + 1) / BINS, 1, locale) }),
+                  title: t('overview.dist_bin', { from: fmtNum((b.i * SCORE_MAX) / BINS, 0, locale), to: fmtNum(((b.i + 1) * SCORE_MAX) / BINS, 0, locale) }),
                   rows: [
                     { label: t('overview.lots'), value: fmtInt(b.n, locale) },
                     ...(b.high ? [{ label: t('risk.high'), value: fmtInt(b.high, locale), color: 'var(--risk-high)' }] : []),

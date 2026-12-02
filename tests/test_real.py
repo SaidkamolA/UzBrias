@@ -34,8 +34,11 @@ def test_real_demo_and_coverage(run_real):
     assert s[s.bid_coverage.ne("complete")].risk_level.eq("insufficient_data").all()
     missing = s[s.risk_level.eq("insufficient_data")]
     assert missing[["risk_score", "cv_bids", "cover_at_start", "coalition_score"]].isna().all().all()
-    assert all(art["explanations"][tid] == [] for tid in missing.index)
-    assert set(s.loc[list(DEMO)].risk_level) <= {"high", "medium"}
+    # Fired checks stay visible on insufficient lots (e.g. A1 single participant from the portal count).
+    assert all({e["check"] for e in art["explanations"][tid]} <= {"A1"} for tid in missing.index)
+    # Scoreboard v1.1: the team's group G0001 shows up as repeated group (C3) + cover bid at start (C5).
+    assert all({"C3", "C5"} <= set(s.loc[t, "checks_fired"].split(",")) for t in DEMO)
+    assert s.risk_score.dropna().between(0, 100).all()
     b = pd.read_csv(out / "bids_enriched.csv", dtype={"company_stir": str})
     assert len(b) == 871 and b.company_name.notna().all()
     members = set(b[b.tender_id.eq("MC-293439")].company_stir)
@@ -47,7 +50,7 @@ def test_real_demo_and_coverage(run_real):
     scored = s.dropna(subset="risk_score")
     for name in ["cv_bids", "discount", "group_repeat", "rel_distance", "rel_distance_vs_history", "winner_rotation"]:
         np.testing.assert_allclose(scored[name], fields.loc[scored.index, name].astype(float), atol=1e-12, equal_nan=True)
-    np.testing.assert_allclose(scored.risk_score, scored.filter(regex="^contribution_").sum(axis=1))
+    np.testing.assert_allclose(scored.risk_score, scored.filter(regex="^group_[ABCD]$").sum(axis=1).clip(upper=100))
     assert art["metrics"]["uzbekistan"]["labels_available"] is False
     assert art["metrics"]["group_kfold"]["Italy"]["status"] == "unavailable"
     assert art["metrics"]["leave_one_country_out"]["Italy"]["n_test"] == 20251

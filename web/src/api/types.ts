@@ -5,7 +5,7 @@
  */
 
 /** Уровень балла. `insufficient_data` — у лота нет полного комплекта заявок, балл не считается. */
-export type RiskLevel = 'low' | 'medium' | 'high' | 'insufficient_data'
+export type RiskLevel = 'low' | 'medium' | 'high' | 'urgent' | 'insufficient_data'
 export type ScoredLevel = Exclude<RiskLevel, 'insufficient_data'>
 
 export interface Health {
@@ -111,6 +111,12 @@ export interface Contribution {
   text_plain?: string | null
   protocol_url?: string | null
   source_url?: string | null
+  /** Шкала v1.1: ID проверки (A1…D6), статья закона, критичность */
+  check?: string | null
+  law?: string | null
+  title?: string | null
+  title_uz?: string | null
+  critical?: boolean
 }
 
 export interface Bid {
@@ -169,6 +175,8 @@ export interface TenderDetail {
   winner_name?: string | null
   group?: GroupSummary | null
   insufficient_data?: boolean
+  /** Шкала UzBrias v1.1: сработавшие проверки и покрытие (из 21) */
+  checks?: { fired: string[]; computed?: number | null; total: number; groups: Record<string, number | null> }
 }
 
 /** Совместный лот группы */

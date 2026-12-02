@@ -42,7 +42,8 @@ TENDER_LIST_COLS = ["tender_id", "lot_number", "title", "customer_name", "custom
                     "region", "category", "announce_date", "published_date", "award_date",
                     "starting_price_uzs", "estimated_price", "winning_price_uzs", "n_bidders",
                     "winner_id", "winner_stir", "winning_bid", "bid_coverage", "cohort", "coalition_group_id",
-                    "protocol_url", "source_url", "risk_score", "risk_level", "top_reasons"]
+                    "protocol_url", "source_url", "risk_score", "risk_level", "top_reasons",
+                    "checks_fired", "checks_computed", "checks_critical"]
 HIDDEN_LABELS = ["is_collusive", "cartel_id"]  # метки синтетики не отдаём наружу как «признаки»
 START_TOL = 0.01  # сум: ставка считается равной стартовой цене
 
@@ -99,9 +100,12 @@ class TenderShort(BaseModel):
     coalition_group_id: str | None = Field(None, description="Группа с наибольшим баллом среди участников лота")
     protocol_url: str | None = Field(None, description="Ссылка на протокол (PDF)")
     source_url: str | None = Field(None, description="Ссылка на карточку лота на портале")
-    risk_score: float | None = Field(None, description="Балл приоритета 0..1 (пусто при insufficient_data)")
-    risk_level: str = Field(description="Уровень: low | medium | high | insufficient_data")
+    risk_score: float | None = Field(None, description="Балл UzBrias v1.1, 0..100 (пусто при insufficient_data)")
+    risk_level: str = Field(description="Уровень: urgent (сработала C1/D3/D6) | high 50-100 | medium 25-49 | low 0-24 | insufficient_data")
     top_reasons: list[str] = Field(default_factory=list, description="Главные причины на русском (без ссылок)")
+    checks_fired: str | None = Field(None, description="Сработавшие проверки v1.1 через запятую, например «C3,C5»")
+    checks_computed: int | None = Field(None, description="Сколько из 21 проверок удалось посчитать")
+    checks_critical: str | None = Field(None, description="Сработавшие критические проверки (C1, D3, D6)")
 
 
 class TenderList(BaseModel):
@@ -206,10 +210,10 @@ def coverage():
                       "(`insufficient_data`) по умолчанию скрыты — включите `include_insufficient=true` "
                       "или запросите `risk_level=insufficient_data`."))
 def tenders(
-    risk_level: Literal["low", "medium", "high", "insufficient_data"] | None = Query(None, description="Уровень"),
+    risk_level: Literal["low", "medium", "high", "urgent", "insufficient_data"] | None = Query(None, description="Уровень"),
     region: str | None = Query(None, description="Регион (точное совпадение)"),
     category: str | None = Query(None, description="Категория (точное совпадение)"),
-    min_score: float | None = Query(None, ge=0, le=1, description="Минимальный балл"),
+    min_score: float | None = Query(None, ge=0, le=100, description="Минимальный балл 0..100"),
     include_insufficient: bool = Query(False, description="Показать лоты без данных (insufficient_data)"),
     q: str | None = Query(None, description="Поиск по ID лота, названию или заказчику"),
     limit: int = Query(100, ge=1, le=10_000, description="Максимум записей"),
@@ -292,6 +296,9 @@ def tender(tender_id: str):
         "winner_name": s.company_name(t["winner_id"]) if isinstance(t.get("winner_id"), str) else None,
         "group": _group_summary(s, s.group(gid)) if isinstance(gid, str) and gid else None,
         "insufficient_data": t.get("risk_level") == INSUFFICIENT,
+        "checks": {"fired": [c for c in str(t.get("checks_fired") or "").split(",") if c],
+                   "computed": t.get("checks_computed"), "total": 21,
+                   "groups": {g: t.get(f"group_{g}") for g in "ABCD"}},
     })
 
 

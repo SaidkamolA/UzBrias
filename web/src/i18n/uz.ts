@@ -71,6 +71,7 @@ export const uz: Partial<Record<DictKey, string>> = {
   'err.no_artifacts': 'Artefaktlar topilmadi. Yadro pipeline’ini ishga tushiring (artifacts_real/).',
   'err.not_found': 'Yozuv topilmadi',
 
+  'risk.urgent': 'Shoshilinch',
   'risk.high': 'Yuqori',
   'risk.medium': 'O‘rta',
   'risk.low': 'Past',
@@ -191,6 +192,12 @@ export const uz: Partial<Record<DictKey, string>> = {
   'tender.why': 'Ball nimadan tashkil topgan',
   'tender.why_desc': 'Shaffof formula: signal vazni — kulrang chiziq, ushbu lot hissasi — ko‘k. Hissalar yig‘indisi ballga teng.',
   'tender.formula_total': 'Jami ball',
+  'scoreboard.group_A': 'A · Raqobat cheklangan',
+  'scoreboard.group_B': 'B · Narx',
+  'scoreboard.group_C': 'C · Til biriktirish',
+  'scoreboard.group_D': 'D · Soxta firma, aloqa',
+  'scoreboard.computed': '{total} ta belgidan {n} tasi hisoblandi',
+  'scoreboard.disclaimer': 'Belgi ishlashi — inspektor tekshiruvi uchun sabab, qonunbuzarlik isboti emas.',
   'tender.ml_part': 'ML qismi',
   'tender.ml_part_desc':
     'Mendeley’dan ko‘chirilgan model bali guruh baliga 0,15 vazn bilan va faqat guruhda narxlari tarqoq lotlar bo‘lsa kiradi. Bu yerda: {value}.',

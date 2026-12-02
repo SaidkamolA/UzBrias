@@ -29,6 +29,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "risk_low": "Низкий",
         "risk_medium": "Средний",
         "risk_high": "Высокий",
+        "risk_urgent": "Срочно",
         "risk_insufficient": "Нет данных",
         "risk_level": "Уровень риска",
         "risk_score": "Балл риска",
@@ -312,6 +313,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "risk_low": "Past",
         "risk_medium": "O‘rta",
         "risk_high": "Yuqori",
+        "risk_urgent": "Shoshilinch",
         "risk_insufficient": "Ma’lumot yo‘q",
         "risk_level": "Xavf darajasi",
         "risk_score": "Xavf bali",
@@ -484,7 +486,7 @@ FEATURE_LABELS_UZ: dict[str, str] = {
     "outside_winner_share": "Boshqa hududdan g‘olib",
 }
 
-RISK_KEYS = {"low": "risk_low", "medium": "risk_medium", "high": "risk_high",
+RISK_KEYS = {"low": "risk_low", "medium": "risk_medium", "high": "risk_high", "urgent": "risk_urgent",
              "insufficient_data": "risk_insufficient"}
 
 # Примеры вопросов агенту инспектора (страница «Агент инспектора»).

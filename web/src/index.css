@@ -38,6 +38,7 @@
   --color-bar-strong: var(--bar-strong);
   --color-header: var(--header);
 
+  --color-risk-urgent: var(--risk-urgent);
   --color-risk-high: var(--risk-high);
   --color-risk-medium: var(--risk-medium);
   --color-risk-low: var(--risk-low);
@@ -88,6 +89,7 @@
   --bar-strong: #d9dce3;
   --header: rgba(238, 240, 243, 0.82);
 
+  --risk-urgent: #8f1d3b;
   --risk-high: #c8524b;
   --risk-medium: #b9822c;
   --risk-low: #4b8a67;
@@ -135,6 +137,7 @@
   --bar-strong: #343a44;
   --header: rgba(14, 16, 20, 0.82);
 
+  --risk-urgent: #c43b5e;
   --risk-high: #e07a72;
   --risk-medium: #d6a24f;
   --risk-low: #6fb08a;

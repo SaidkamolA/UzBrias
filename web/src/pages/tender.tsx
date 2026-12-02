@@ -12,7 +12,7 @@ import { ArcGauge, Legend, WeightBar } from '@/components/app/viz'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
 import { fmtDate, fmtInt, fmtNum, fmtPct, fmtUzs, fmtUzsFull, num, shortName } from '@/lib/format'
-import { inQueue } from '@/lib/risk'
+import { inQueue, SCORE_MAX } from '@/lib/risk'
 import { cn } from '@/lib/utils'
 
 /** Веса узбекского балла лота (metrics.uzbekistan.weights) — запасные, если метрики не пришли. */
@@ -118,8 +118,8 @@ export default function TenderPage() {
               </section>
             ) : (
               <Panel title={t('tender.score_card')} action={<RiskBadge level={d.risk_level} />}>
-                <ArcGauge value={d.risk_score ?? 0} label={t('tender.score_card')} className="mx-auto max-w-[320px]">
-                  <BigNumber value={fmtNum(d.risk_score, 2, locale)} tail="/1" className="text-[3rem]" />
+                <ArcGauge value={d.checks ? (d.risk_score ?? 0) / SCORE_MAX : d.risk_score ?? 0} label={t('tender.score_card')} className="mx-auto max-w-[320px]">
+                  <BigNumber value={fmtNum(d.risk_score, d.checks ? 0 : 2, locale)} tail={d.checks ? '/100' : '/1'} className="text-[3rem]" />
                   {rank && <span className="mt-1.5 text-xs text-muted-foreground">{t('tender.score_of', { rank: rank.rank, n: rank.n })}</span>}
                 </ArcGauge>
               </Panel>
@@ -180,7 +180,7 @@ export default function TenderPage() {
           {!insufficient && (
             <section className="grid grid-cols-1 gap-4 md:gap-5 xl:grid-cols-3">
               <Panel title={t('tender.why')} description={t('tender.why_desc')} className="xl:col-span-2">
-                <Formula d={d} weights={weights} />
+                {d.checks ? <Scoreboard d={d} /> : <Formula d={d} weights={weights} />}
               </Panel>
               <Panel title={t('tender.reasons')}>
                 <Reasons d={d} />
@@ -274,7 +274,54 @@ export function Tag({ children, tone = 'neutral' }: { children: React.ReactNode;
   )
 }
 
-/** Прозрачная формула: вес сигнала (серый трек) и вклад этого лота (синяя заливка). */
+/** Лимиты групп шкалы UzBrias v1.1 (bidrig/rules.py). */
+const GROUP_CAPS: Record<string, number> = { A: 35, B: 25, C: 40, D: 25 }
+
+/** Шкала v1.1: баллы по группам A–D (до лимита), сработавшие проверки со статьёй закона, покрытие из 21. */
+function Scoreboard({ d }: { d: TenderDetail }) {
+  const { t, tx, locale } = useI18n()
+  const checks = d.checks!
+  const fired = d.explanation.filter((e) => e.check)
+  return (
+    <div className="flex flex-col gap-5">
+      <ul className="flex flex-col gap-3.5">
+        {Object.entries(GROUP_CAPS).map(([g, cap]) => {
+          const v = num(checks.groups[g]) ?? 0
+          return (
+            <li key={g} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,15rem)_1fr_auto]">
+              <span className={cn('text-[0.875rem]', v > 0 ? 'font-medium' : 'text-muted-foreground')}>{tx(`scoreboard.group_${g}`, g)}</span>
+              <WeightBar value={v} max={cap} scaleMax={40} className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-1 sm:col-start-2" />
+              <span className="tabular text-right text-[0.8125rem] whitespace-nowrap">
+                <span className={v > 0 ? 'font-semibold' : 'text-faint'}>{v > 0 ? `+${fmtNum(v, 0, locale)}` : '0'}</span>
+                <span className="text-faint"> / {cap}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {fired.length > 0 && (
+        <ul className="flex flex-col gap-2 text-[0.8125rem]">
+          {fired.map((e) => (
+            <li key={e.check} className="flex flex-wrap items-baseline gap-x-2">
+              <span className={cn('tabular rounded px-1.5 font-semibold', e.critical ? 'bg-risk-urgent text-white' : 'bg-tile')}>{e.check}</span>
+              <span className="font-medium">{locale.startsWith('uz') ? e.title_uz ?? e.title : e.title}</span>
+              <span className="text-faint">+{e.contribution} · {e.law}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-t pt-4">
+        <span className="text-sm text-muted-foreground">
+          {t('tender.formula_total')} · {t('scoreboard.computed', { n: checks.computed ?? 0, total: checks.total })}
+        </span>
+        <BigNumber value={fmtNum(d.risk_score ?? 0, 0, locale)} tail=" /100" className="text-[2rem]" />
+      </div>
+      <p className="rounded-lg bg-tile p-4 text-[0.8125rem] leading-relaxed text-muted-foreground">{t('scoreboard.disclaimer')}</p>
+    </div>
+  )
+}
+
+/** Прозрачная формула (демо-режим без API): вес сигнала (серый трек) и вклад этого лота (синяя заливка). */
 function Formula({ d, weights }: { d: TenderDetail; weights: Record<string, number> }) {
   const { t, tx, locale } = useI18n()
   const tr = d.tender
