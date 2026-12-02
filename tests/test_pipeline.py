@@ -79,3 +79,27 @@ def test_public_demo_hides_firms(monkeypatch, art):
     assert "300000001" not in payload and "Firma Alfa" not in payload and "F-" in payload
     from app import data
     data._CACHE.clear()
+
+
+def test_company_cards_turn_on_c1_c2_d1_d2(tmp_path):
+    reg = tmp_path / "reg"
+    reg.mkdir()
+    cards = [
+        {"inn": "300000001", "found": True, "registered": "01.03.2026", "charter_capital": "10 000 000,00",
+         "oked": "47110 -", "phone": "901234567", "address": "Toshkent sh., Chilonzor 5-uy",
+         "director": "KARIMOV ALISHER", "founders": [{"name": "KARIMOV ALISHER", "share": "100.00 %"}]},
+        {"inn": "300000002", "found": True, "registered": "01.01.2015", "charter_capital": "1 000 000 000,00",
+         "oked": "41200 -", "phone": "+998 90 123 45 67", "address": "Samarqand, Registon 1-uy",
+         "director": "Karimov  Alisher", "founders": []},
+    ]
+    (reg / "orginfo.jsonl").write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in cards), encoding="utf-8")
+    out = tmp_path / "art"
+    uzbrias.build(out, root=FIX / "shaffof", registers=reg)
+    s = pd.read_csv(out / "tender_scores.csv", dtype={"tender_id": str}).set_index("tender_id")
+    t1 = dict(x.split(":") for x in s.loc["T-1"].checks_during.split(";"))
+    assert t1["C1"] == "12"             # same director behind both bidders
+    assert t1["C2"] == "8"              # same phone, written differently
+    assert "D1" not in t1               # registered after this award: data error, not a new firm
+    t5 = dict(x.split(":") for x in s.loc["T-5"].checks_during.split(";"))
+    assert t5["D1"] == "8"              # 2.5 months old, contract far above charter capital
+    assert t5["D2"] == "4"              # OKED 47 (retail) on a construction lot

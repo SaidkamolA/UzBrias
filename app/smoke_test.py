@@ -1,7 +1,6 @@
 """Smoke test of the API on whatever artifacts are built (python -m app.smoke_test).
 
-Works with the real downloaded data and with an empty start. The Streamlit dashboard is not checked:
-the web app (web/) is the main interface.
+Works with the real downloaded data and with an empty start. The interface is the web app (web/).
 """
 from __future__ import annotations
 

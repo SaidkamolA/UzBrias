@@ -86,6 +86,15 @@ def store() -> Store:
              pd.DataFrame(columns=["company_a_stir", "company_b_stir", "link_type", "joint_tender_count"]))
     features = (pd.read_parquet(d / "features.parquet") if (d / "features.parquet").exists()
                 else pd.DataFrame(columns=["tender_id"]))
+    # Columns of the old snapshot that the downloaded tables do not have: keep the tools working.
+    for col, val in {"protocol_url": None, "cohort": "catalog", "status": None}.items():
+        if col not in tenders:
+            tenders[col] = val
+    if "submitted_date" not in bids and "submitted_at" in bids:
+        bids["submitted_date"] = bids["submitted_at"].str[:10]
+    for col in ("address", "region", "registry_verified"):
+        if col not in companies:
+            companies[col] = None
     names = dict(zip(companies["company_stir"], companies["company_name"]))
     return Store(tenders, bids, companies, links, features, names)
 
@@ -365,9 +374,9 @@ def get_risk(tender_id: str | None = None, stirs: list[str] | None = None, group
                 "message": f"Скор риска пока недоступен: артефакты {d.name}/ ещё не построены. "
                            "Отвечай по фактам из таблиц."}
     out: dict[str, Any] = {"available": True, "artifacts": d.name,
-                           "note": ("Шкала UzBrias v1.1: балл 0–100 из 21 проверки (группы A–D), уровни low 0–24, "
-                                    "medium 25–49, high 50–100, urgent — сработала C1, D3 или D6. "
-                                    "Скор — приоритет для проверки, не доказательство сговора.")}
+                           "note": ("Два отдельных балла 0–100: score_during — во время тендера (14 проверок), "
+                                    "score_after — после тендера (4 проверки). Уровней нет. "
+                                    "Балл — приоритет для проверки, не доказательство сговора.")}
     if tender_id:
         tid = _norm_tender_id(tender_id)
         if ts_path.exists():
@@ -377,8 +386,8 @@ def get_risk(tender_id: str | None = None, stirs: list[str] | None = None, group
                 out["tender"] = {"tender_id": tid, "message": "Лот отсутствует в tender_scores.csv"}
             else:
                 r = _clean(row.iloc[0].to_dict())
-                out["tender"] = {k: r.get(k) for k in ("tender_id", "risk_score", "risk_level", "checks_fired",
-                                                       "checks_computed", "protocol_url", "source_url")}
+                out["tender"] = {k: r.get(k) for k in ("tender_id", "score_during", "score_after", "checks_during",
+                                                       "checks_after", "protocol_url", "source_url")}
                 out["tender"]["top_reasons"] = _risk_reasons(r.get("top_reasons"))
         exp_path = d / "explanations.json"
         if exp_path.exists():
@@ -467,13 +476,46 @@ TOOL_FUNCS = {
 }
 
 
+@lru_cache(maxsize=1)
+def _aliases() -> tuple[dict, dict, dict]:
+    """Public demo: firm tax ID -> pseudonym, and back (the model may ask about F-XXXXXX)."""
+    from bidrig import privacy
+    key = privacy._key()
+    firms = {str(x) for x in store().bids["company_stir"].dropna()}
+    fwd = {f: privacy.pseudonym(f, key) for f in firms}
+    names = {str(n): str(sid) for sid, n in store().names.items() if isinstance(n, str) and len(n) > 3}
+    return fwd, {v: k for k, v in fwd.items()}, names
+
+
+def _mask(result: dict) -> dict:
+    from bidrig import privacy
+    fwd, _, names = _aliases()
+    text = json.dumps(result, ensure_ascii=False, default=str)
+    for name in sorted(names, key=len, reverse=True):          # names first, longest first
+        text = text.replace(json.dumps(name, ensure_ascii=False)[1:-1], fwd.get(names[name], names[name]))
+    for stir, alias in fwd.items():
+        text = text.replace(stir, alias)
+    return json.loads(text)
+
+
+def _unmask(args: dict) -> dict:
+    _, back, _ = _aliases()
+    text = json.dumps(args, ensure_ascii=False)
+    for alias, stir in back.items():
+        text = text.replace(alias, stir)
+    return json.loads(text)
+
+
 def run_tool(name: str, args: dict) -> dict:
+    from bidrig import privacy
     fn = TOOL_FUNCS.get(name)
     if fn is None:
         return {"error": f"Неизвестный инструмент {name}"}
     if not isinstance(args, dict):
         return {"error": "Аргументы должны быть объектом"}
     try:
+        if privacy.enabled():  # public demo: the agent never sees or says real firm names and tax IDs
+            return _mask(fn(**_unmask(args)))
         return fn(**args)
     except TypeError as e:
         return {"error": f"Неверные аргументы: {e}"}

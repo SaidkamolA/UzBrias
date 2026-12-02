@@ -81,24 +81,42 @@ def results(since=None, until=None, limit=None, pause=.3):
         time.sleep(pause)
 
 
+def _dop(raw):
+    """The additional agreement on the card: `dop_contract` is a JSON string such as
+    {"contract_number": "292305 доп 1", "contract_expire_date": "01.01.2027", ...}."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            return {}
+    return raw if isinstance(raw, dict) else {}
+
+
 def _card_subset(t):
-    """Contract fields for the after-tender score (B3, B5); the rest of the card is not kept."""
+    """Contract fields for the after-tender score (B3, B5); the rest of the card is not kept.
+    `generated_dop_dogovor` is the signed text of the latest additional agreement, its contract_summ is the
+    contract total after the agreement (B3). The agreement number "доп N" gives how many there were (B5)."""
     gen = t.get("generated_dop_dogovor") or {}
     doc = t.get("winner_doc") or {}
-    dop = t.get("dop_contract")
+    dop = _dop(t.get("dop_contract"))
+    number = str(dop.get("contract_number") or "")
+    n = int(number.rsplit(" ", 1)[-1]) if number.rsplit(" ", 1)[-1].isdigit() else (1 if dop or gen else 0)
     return {"id": t.get("id"), "shartnoma_summa": t.get("shartnoma_summa"),
             "dop_shartnoma_summa": t.get("dop_shartnoma_summa"),
             "agreement_summ": ((gen.get("contract_json") or {}).get("contract_summ") if isinstance(gen, dict) else None),
-            "n_agreements": (len(dop) if isinstance(dop, list) else 1 if dop else 0) + (1 if gen else 0),
+            "n_agreements": n, "dop_expire": dop.get("contract_expire_date"),
             "winner_offer": doc.get("offer") or (doc.get("price_offer") or {}).get("sum"),
             "end_term_work": t.get("end_term_work"), "new_end_term_work": t.get("new_end_term_work"),
-            "contract_signed": t.get("shartnoma_tasdiqlangan_sana")}
+            "contract_signed": t.get("shartnoma_tasdiqlangan_sana"), "v": 2}
 
 
 def cards(pause=.3):
     """Full lot cards for every lot whose bidder list is cached (B3, B5)."""
     CARDS.mkdir(parents=True, exist_ok=True)
-    todo = [p.stem for p in CACHE.glob("*.json") if not (CARDS / p.name).exists()]
+    def stale(p):
+        c = CARDS / p.name
+        return not c.exists() or json.loads(c.read_text(encoding="utf-8")).get("v") != 2
+    todo = [p.stem for p in CACHE.glob("*.json") if stale(p)]
     print(f"{len(todo)} cards to download", flush=True)
     for i, tid in enumerate(todo, 1):
         try:
@@ -111,6 +129,20 @@ def cards(pause=.3):
         if i % 100 == 0:
             print(f"{i}/{len(todo)}", flush=True)
         time.sleep(pause)
+
+
+def _extended(card):
+    """Term extended: a new end date on the card, or an agreement that moves the end date later."""
+    if card.get("new_end_term_work"):
+        return True
+    exp, end = card.get("dop_expire"), (card.get("end_term_work") or "")[:10]
+    if not exp or not end:
+        return False
+    try:
+        d, m, y = str(exp).split(".")
+        return f"{y}-{m}-{d}" > end
+    except ValueError:
+        return False
 
 
 def _num(v):
@@ -147,7 +179,7 @@ def build():
             # after-tender data from the lot card (None = card not downloaded)
             contract_price_final=final if final else None,
             n_agreements=card.get("n_agreements") if card else None,
-            term_extended=(bool(card.get("new_end_term_work")) if card else None),
+            term_extended=(_extended(card) if card else None),
             portal_bidders=len(book), bid_coverage="complete" if book else "empty",
             source_url=f"https://tender.mc.uz/tender-list/tender/{r['id']}/view"))
         for b in book:

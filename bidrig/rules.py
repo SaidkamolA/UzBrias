@@ -236,10 +236,30 @@ def check_A3(lot, ctx):
     return _clear("A3")
 
 
+def check_C1(lot, ctx):
+    """Related persons: the same director or founder (a person) behind two bidders of one lot.
+    persons: {bidder_id: set of names}; a link to the procurement commission comes from the flag (Committee data)."""
+    flag = (lot.get("flags") or {}).get("C1")
+    if flag:
+        return _fired("C1", (lot.get("flag_reasons") or {}).get("C1", CHECKS["C1"].title_uz))
+    persons = lot.get("persons") or {}
+    bids = [str(b["bidder_id"]) for b in (lot.get("bids") or []) if not b.get("is_disqualified")]
+    known = [b for b in bids if b in persons]
+    if len(known) < 2:
+        return _na("C1", "owners and directors of the bidders unknown") if flag is None else _clear("C1")
+    seen = {}
+    for b in known:
+        for name in persons[b]:
+            if name in seen and seen[name] != b:
+                return _fired("C1", "Ikki ishtirokchining rahbari yoki ta’sischisi bir shaxs.", {"bidders": [seen[name], b]})
+            seen[name] = b
+    return _clear("C1")
+
+
 def check_C2(lot, ctx):
-    contacts = lot.get("contacts")
+    contacts = lot.get("contacts") or {}
     bids = [b for b in (lot.get("bids") or []) if not b.get("is_disqualified")]
-    if not contacts or len(bids) < 2:
+    if len([b for b in bids if str(b["bidder_id"]) in contacts]) < 2:
         return _na("C2", "bidder contacts not connected")
     seen = {}
     for b in bids:
@@ -272,6 +292,8 @@ def check_D1(lot, ctx):
     reg, day = _date(lot.get("winner_registered")), _date(lot.get("award_date"))
     if reg is None or day is None:
         return _na("D1", "winner registration date unknown")
+    if reg > day:
+        return _na("D1", "registration date after the award (data error)")
     months = (day - reg).days / 30.44
     cap, price = _num(lot.get("winner_charter_capital")), _num(lot.get("win_price"))
     if months < D1_NEW and cap is not None and price is not None and price > cap:
@@ -280,6 +302,16 @@ def check_D1(lot, ctx):
     if months < D1_YOUNG:
         return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan.", {"months": months}, points=4)
     return _clear("D1")
+
+
+def check_D2(lot, ctx):
+    flag = (lot.get("flags") or {}).get("D2")
+    v = lot.get("winner_activity_matches")
+    if flag is None and v is None:
+        return _na("D2", "winner activity code unknown")
+    if flag or v is False:
+        return _fired("D2", "G‘olibning faoliyat turi (IFUT) xarid predmetiga mos emas.")
+    return _clear("D2")
 
 
 def check_D4(lot, ctx):

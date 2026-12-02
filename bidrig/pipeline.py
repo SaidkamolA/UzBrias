@@ -1,4 +1,4 @@
-"""Generate, train and publish the contract artifacts for the dashboard."""
+"""Build the artifacts the API and the web app serve (real data: bidrig.uzbrias; synthetic: tests)."""
 import argparse
 import json
 from pathlib import Path

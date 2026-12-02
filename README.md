@@ -36,6 +36,7 @@
 bidrig/sources/      загрузка открытых данных (в git не попадают, лежат в Uzbek_BRIAS_Data/data/external/)
   shaffof_results.py   tender.mc.uz: каталог лотов, все участники лота (tender-result), карточки договоров
   xarid_registers.py   xarid.uzex.uz: список налоговых рисков (D4), реестр недобросовестных исполнителей
+  orginfo.py           orginfo.uz: дата регистрации, уставный фонд, ОКЭД, руководитель, учредители, контакты
 bidrig/rules.py      18 проверок и два балла
 bidrig/uzbrias.py    пайплайн: данные → баллы → artifacts_real/ (в git не попадают)
 bidrig/benchmark.py  бенчмарк на размеченных картелях Швейцарии, Японии, Италии (страница «Модель»)
@@ -55,6 +56,7 @@ python -m bidrig.sources.shaffof_results results --since 2025-12-01 --limit 3000
 python -m bidrig.sources.shaffof_results cards                                    # договоры и доп. соглашения (B3, B5)
 python -m bidrig.sources.shaffof_results build                                    # tenders.csv + bids.csv
 python -m bidrig.sources.xarid_registers                                          # реестры (D4)
+python -m bidrig.sources.orginfo                                                  # карточки фирм (C1, C2, D1, D2)
 python -m bidrig.pipeline                                                         # баллы → artifacts_real/
 ```
 
@@ -72,13 +74,13 @@ cd web && npx pnpm@9 install && npx pnpm@9 dev          # терминал 2 →
 
 - Публичный показ: `UZBRIAS_PUBLIC_DEMO=1` перед запуском API — фирмы показываются кодами `F-XXXXXX`.
 - Агент инспектора: `ANTHROPIC_API_KEY=...` перед запуском API.
-- Streamlit-дашборд (`app/dashboard.py`) — старый интерфейс на прежней шкале, основной — `web/`.
 
 ## Проверки
 
 ```bash
 pytest -q                  # правила, пайплайн на маленьком фикстурном наборе (вымышленные фирмы), API
 python -m app.smoke_test   # API на текущих артефактах
+python -m app.agent_eval --tools-only   # инструменты агента на текущих данных
 cd web && npx pnpm@9 build
 ```
 
@@ -86,5 +88,5 @@ cd web && npx pnpm@9 build
 
 - Меток подтверждённого сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность.
 - Часть проверок ждёт данных Комитета (владельцы, контакты, документы заявок, субподряд, переписка):
-  на открытых данных сейчас считаются 8 из 18.
+  на открытых данных считаются 10 из 18 (C1 и C2 — частично: без комиссии, e-mail и IP).
 - Пошаговый план доработки — `PLAN.md`.

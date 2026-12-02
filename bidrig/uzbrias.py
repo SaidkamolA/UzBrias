@@ -27,13 +27,53 @@ TENDER_COLS = ["tender_id", "lot_number", "title", "customer_name", "customer_st
                "n_agreements", "term_extended", "source_url"]
 BID_COLS = ["tender_id", "company_stir", "company_name", "bid_price_uzs", "total_score", "is_winner", "is_reserve",
             "is_disqualified", "submitted_at"]
-PAIR_MIN_SHARED = 3
+PAIR_MIN_SHARED = 4        # a pair is a candidate when the two firms met in at least 4 lots ...
+PAIR_MIN_WIN_SHARE = .75   # ... and one of them won at least 75% of those lots
+PAIR_MAX = 300
 
 
 def _read(path, cols, ids):
     if not Path(path).exists():
         return pd.DataFrame(columns=cols)
     return pd.read_csv(path, dtype={c: str for c in ids})
+
+
+STATE_BODIES = ("AGENTLIG", "VAZIRLIG", "HOKIMLIG", "DAVLAT", "RESPUBLIKA", "QO`MITA", "QO'MITA", "АГЕНТСТВ",
+                "МИНИСТЕРСТВ", "ХОКИМИЯТ", "ГОСУДАРСТВ")
+CONSTRUCTION_OKED = ("41", "42", "43", "71")   # building, civil engineering, specialised works, architecture/engineering
+
+
+def _person(name):
+    n = " ".join(str(name or "").upper().replace("`", "'").replace("‘", "'").replace("’", "'").split())
+    return n if len(n) >= 8 and not any(w in n for w in STATE_BODIES) else None
+
+
+def _company_facts(cards):
+    """orginfo cards -> the fields the checks need (C1 persons, C2 contacts, D1 registration, D2 activity)."""
+    out = {}
+    for inn, c in (cards or {}).items():
+        if not c.get("found"):
+            continue
+        persons = {x for x in [_person(c.get("director"))] + [_person(f.get("name")) for f in c.get("founders") or []] if x}
+        phone = "".join(ch for ch in str(c.get("phone") or "") if ch.isdigit())[-9:]
+        addr = " ".join(str(c.get("address") or "").lower().split())
+        contacts = {}
+        if len(phone) == 9:
+            contacts["telefon"] = phone
+        if len(addr) >= 12 and any(ch.isdigit() for ch in addr):   # a district alone is not an address
+            contacts["manzil"] = addr
+        reg = None
+        try:
+            d, m, y = str(c.get("registered")).split(".")
+            reg = f"{y}-{m}-{d}"
+        except ValueError:
+            pass
+        cap = str(c.get("charter_capital") or "").replace(" ", "").replace(" ", "").split(",")[0]
+        oked = str(c.get("oked") or "").strip()[:2]
+        out[str(inn)] = {"persons": persons, "contacts": contacts, "registered": reg,
+                         "capital": float(cap) if cap.isdigit() else None,
+                         "construction": oked.startswith(CONSTRUCTION_OKED) if oked.isdigit() else None}
+    return out
 
 
 def load_inputs(root=SHAFFOF, registers=EXTERNAL):
@@ -46,14 +86,22 @@ def load_inputs(root=SHAFFOF, registers=EXTERNAL):
     risky_path = Path(registers) / "risky_vendors.jsonl"
     risky = ([json.loads(x)["inn"] for x in risky_path.read_text(encoding="utf-8").splitlines() if x.strip()]
              if risky_path.exists() else None)
-    return tenders, bids, risky
+    from .sources import orginfo
+    cards = orginfo.load() if Path(registers) == EXTERNAL else _read_cards(Path(registers) / "orginfo.jsonl")
+    return tenders, bids, risky, _company_facts(cards)
+
+
+def _read_cards(path):
+    if not path.exists():
+        return {}
+    return {str(json.loads(x)["inn"]): json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()}
 
 
 def _v(x):
     return None if x is None or (isinstance(x, float) and np.isnan(x)) or x is pd.NA else x
 
 
-def to_lots(tenders, bids):
+def to_lots(tenders, bids, firms=None):
     books = {t: b for t, b in bids.groupby("tender_id", sort=False)}
     lots = []
     for r in tenders.to_dict("records"):
@@ -68,12 +116,27 @@ def to_lots(tenders, bids):
             "bid_deadline": r.get("bid_deadline"), "award_date": r.get("award_date"),
             "contract_price_final": r.get("contract_price_final"), "n_agreements": r.get("n_agreements"),
             "term_extended": None if term is None else str(term).lower() in ("true", "1"),
+            **_firm_fields(r.get("winner_stir"), book, firms or {}),
             "bids": [] if book is None else [
                 {"bidder_id": b["company_stir"], "price": _v(b.get("bid_price_uzs")), "is_winner": bool(b["is_winner"]),
                  "is_disqualified": bool(b["is_disqualified"]), "submitted_at": _v(b.get("submitted_at"))}
                 for b in book.to_dict("records")],
         })
     return lots
+
+
+def _firm_fields(winner, book, firms):
+    """Company facts for C1, C2 (all bidders) and D1, D2 (winner); missing cards leave the checks na."""
+    out = {}
+    w = firms.get(str(winner)) if winner else None
+    if w:
+        out.update(winner_registered=w["registered"], winner_charter_capital=w["capital"],
+                   winner_activity_matches=w["construction"])
+    if book is not None:
+        ids = [str(x) for x in book.company_stir]
+        out["persons"] = {i: firms[i]["persons"] for i in ids if i in firms}
+        out["contacts"] = {i: firms[i]["contacts"] for i in ids if i in firms}
+    return out
 
 
 def _code(fired):
@@ -95,7 +158,7 @@ def _all_checks(res):
 
 
 def pairs(bids, tenders):
-    """Co-bidding pairs: two firms that bid together in at least PAIR_MIN_SHARED lots."""
+    """Candidate pairs: two firms that meet often and keep winning between themselves."""
     winners = dict(zip(tenders.tender_id, tenders.winner_stir)) if len(tenders) else {}
     by_pair = defaultdict(list)
     admitted = bids[~bids.is_disqualified] if len(bids) else bids
@@ -110,6 +173,8 @@ def pairs(bids, tenders):
         if len(lots) < PAIR_MIN_SHARED:
             continue
         won = [t for t in lots if winners.get(t) in (a, b)]
+        if len(won) / len(lots) < PAIR_MIN_WIN_SHARE:
+            continue
         wins_a = sum(winners.get(t) == a for t in lots)
         wins_b = sum(winners.get(t) == b for t in lots)
         groups.append({
@@ -120,14 +185,15 @@ def pairs(bids, tenders):
             "evidence": [f"{len(lots)} ta lotda birga qatnashgan, {len(won)} tasini ulardan biri yutgan "
                          f"({wins_a} / {wins_b})."]})
     groups.sort(key=lambda g: (-(g["score"] * g["n_shared_tenders"]), -g["n_shared_tenders"], g["members"]))
+    groups = groups[:PAIR_MAX]
     for i, g in enumerate(groups, 1):
         g["group_id"] = f"P{i:04d}"
     return groups
 
 
 def build(out="artifacts_real", root=SHAFFOF, metrics_extra=None, registers=EXTERNAL):
-    tenders, bids, risky = load_inputs(root, registers)
-    lots = to_lots(tenders, bids)
+    tenders, bids, risky, facts = load_inputs(root, registers)
+    lots = to_lots(tenders, bids, facts)
     results = rules.score_lots(lots, risky=risky)
     rows, expl, checks = [], {}, {}
     for t, res in zip(tenders.to_dict("records"), results):
@@ -184,7 +250,7 @@ def build(out="artifacts_real", root=SHAFFOF, metrics_extra=None, registers=EXTE
         "labels_available": False, "scale": "two scores 0-100 (during / after the tender), no levels",
         "note": "Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность.",
         "n_catalog": len(scores), "n_bids": len(bids), "n_companies": len(firms), "n_groups": len(groups),
-        "registers": {"tax_risk": risky is not None},
+        "registers": {"tax_risk": risky is not None, "company_cards": len(facts)},
         "checks": {c: {"phase": rules.CHECKS[c].phase, "points": rules.CHECKS[c].points,
                        "computed": computed_counts[c], "fired": fired_counts[c],
                        "rate": round(fired_counts[c] / computed_counts[c], 4) if computed_counts[c] else None}
@@ -226,8 +292,8 @@ def score_upload(bids, tenders=None):
     t["winner_stir"] = t.winner_stir.fillna(t.tender_id.map(win.groupby("tender_id").company_stir.first()))
     t["winning_price_uzs"] = t.winning_price_uzs.fillna(t.tender_id.map(win.groupby("tender_id").bid_price_uzs.first()))
     t["portal_bidders"] = t.portal_bidders.fillna(t.tender_id.map(b.groupby("tender_id").size()))
-    _, _, risky = load_inputs()
-    results = rules.score_lots(to_lots(t, b), risky=risky)
+    _, _, risky, firms = load_inputs()
+    results = rules.score_lots(to_lots(t, b, firms), risky=risky)
     out = []
     for tid, r in zip(t.tender_id, results):
         fired = r[rules.DURING]["fired"] + r[rules.AFTER]["fired"]
