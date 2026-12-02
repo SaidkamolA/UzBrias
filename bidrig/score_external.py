@@ -10,6 +10,7 @@ import json
 import pandas as pd
 
 from . import rules
+from .real import discount_limit
 from .scoreboard import load_registers
 from .sources.shaffof_results import OUT
 
@@ -30,6 +31,15 @@ def lots_from(tenders, bids):
                             "is_reserve": b.is_reserve, "is_disqualified": b.is_disqualified}
                            for b in book.itertuples()]
             admitted = book[~book.is_disqualified]
+            # Price floor: on tender.mc.uz most bids sit exactly on a legal discount step (5/10/15/20% below the
+            # start, Resolution 46, appendix 2), so identical bids there are the market norm, not a pattern.
+            # The step actually used is read from the lowest bid; the 2026 table is the fallback.
+            low = admitted.bid_price_uzs.min() / r.starting_price_uzs if r.starting_price_uzs else None
+            limit = next((d for d in (.05, .10, .15, .20) if low is not None and abs(low - (1 - d)) < 1e-4), None)
+            if limit is None:
+                limit = discount_limit(r.starting_price_uzs, r.published_date)
+            if limit is not None and pd.notna(limit):
+                lot["floor_price"] = r.starting_price_uzs * (1 - limit)
             winner = admitted[admitted.is_winner]
             if len(winner) == 1 and winner.bid_price_uzs.iloc[0] <= admitted.bid_price_uzs.min() + .01:
                 lot["price_weight"] = 100.0
