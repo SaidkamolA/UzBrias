@@ -5,7 +5,8 @@
 время подачи, допсоглашения, субподряды и т. д. Ответ двуязычный: подписи {"uz", "ru"}, значения уже
 отформатированы. Используется API (`/tenders/{id}/checks/{check_id}`) и ИИ-инспектором (get_check_details).
 
-Исходные таблицы есть только у синтетического демо-набора (data/synthetic). Для других источников
+Исходные таблицы есть у синтетического демо-набора (data/synthetic) и у выгрузки Комитета
+(artifacts_committee/tables: тот же формат после bidrig.ingest). Для других источников
 возвращается причина и показатели, которые сохранил пайплайн, с пометкой, что полных записей нет.
 """
 
@@ -45,7 +46,7 @@ def _tables(path: str) -> dict[str, pd.DataFrame]:
 
 
 def _raw() -> dict[str, pd.DataFrame] | None:
-    if data_mod.source() != "synthetic":
+    if data_mod.source() not in ("synthetic", "committee"):
         return None
     t = _tables(str(data_mod.data_dir()))
     return t if "tenders" in t and "bids" in t else None
@@ -365,7 +366,7 @@ def _b3(x: _Lot) -> dict:
 def _b5(x: _Lot) -> dict:
     rows = _amend_rows(x)
     return {"facts": [
-        {"k": _l("Kelishuvlar soni", "Число допсоглашений"), "v": str(len(rows)), "hl": len(rows) >= 2},
+        {"k": _l("Kelishuvlar soni", "Число допсоглашений"), "v": str(len(rows)), "hl": len(rows) >= rules.B5_MIN_AGREEMENTS},
         {"k": _l("Shartnoma muddati", "Срок по договору"), "v": _date(x.contract.get("deadline"))},
         {"k": _l("Haqiqiy tugash", "Фактическое окончание"), "v": _date(x.contract.get("actual_end_date"))},
         {"k": _l("Shartnoma holati", "Статус договора"), "v": x.contract.get("status") or "—"},
@@ -454,7 +455,7 @@ def check_details(store, tender_id: str, check_id: str) -> dict | None:
     meta = rules.CHECKS.get(cid)
     if check is None and meta is None:
         return None
-    check = check or {"id": cid, "status": "na"}
+    check = check or {"id": cid, "status": "off" if meta is not None and not meta.enabled else "na"}
     out: dict[str, Any] = {
         "tender_id": tid, "id": cid, "status": check.get("status"),
         "points": check.get("points"), "max": check.get("max", meta.points if meta else None),
@@ -473,8 +474,9 @@ def check_details(store, tender_id: str, check_id: str) -> dict | None:
         else:
             part = BUILDERS[cid](lot)
         if part:
-            out.update(part, full=True,
-                       source=_l("Sun’iy demo-to‘plam (data/synthetic)", "Синтетический демо-набор (data/synthetic)"))
+            out.update(part, full=True, source=(
+                _l("Qo‘mita ma’lumotlari", "Данные Комитета") if data_mod.source() == "committee"
+                else _l("Sun’iy demo-to‘plam (data/synthetic)", "Синтетический демо-набор (data/synthetic)")))
     if not out["full"]:
         out["facts"] = _evidence_facts(check.get("evidence"))
         out["note"] = _l("Bu manba uchun to‘liq yozuvlar ulanmagan — faqat hisob natijasi ko‘rsatilgan.",

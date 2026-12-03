@@ -33,3 +33,14 @@ archives/
 
 # Скриншоты проверки интерфейса (scripts/screenshots.mjs)
 presentation/screenshots/_tmp/
+
+# Real Committee data and everything computed from it: never commit (the repository is public).
+# Put the export in data/committee/ and run: python -m bidrig.ingest data/committee
+data/committee/
+data/real/
+**/artifacts_committee/
+**/artifacts_real/
+**/ingest_report.json
+
+# Screenshots, demo video and working documents stay local (55 MB)
+presentation/

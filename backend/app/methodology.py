@@ -71,11 +71,12 @@ def scale(metrics: dict) -> dict:
         st = stats.get(c.id) or {}
         computed = st.get("computed")
         checks.append({
-            "id": c.id, "group": c.id[0], "phase": c.phase, "points": c.points,
+            "id": c.id, "group": c.id[0], "phase": c.phase, "points": c.points, "enabled": c.enabled,
             "title": {"ru": c.title_ru, "uz": c.title_uz}, "law": c.law,
             "source": c.source, "source_name": SOURCES.get(c.source, {"ru": c.source, "uz": c.source}),
             "computed": computed, "fired": st.get("fired"), "rate": _num(st.get("rate")),
-            "status": None if computed is None else ("works" if computed > 0 else "waits_for_data"),
+            "status": "off" if not c.enabled else (
+                None if computed is None else ("works" if computed > 0 else "waits_for_data")),
         })
     return {
         "checks": checks,
@@ -92,7 +93,12 @@ def scale(metrics: dict) -> dict:
                    + f" + ML signali × {rules.ML_POINTS}. ML signali bo‘lmasa — faqat qoidalar."),
         },
         "dataset": uz.get("dataset"),
+        "customized": bool(uz.get("criteria_customized")),
     }
+
+
+def n_enabled() -> int:
+    return sum(len(v) for v in rules.PHASE_CHECKS.values())
 
 
 def bid_model(metrics: dict) -> dict | None:
@@ -155,12 +161,12 @@ def coverage(store) -> dict:
     t = store.tenders
     computed = None
     if {"computed_during", "computed_after"} <= set(t.columns) and len(t):
-        computed = float(((t.computed_during.fillna(0) + t.computed_after.fillna(0)) / len(rules.CHECKS)).mean())
+        computed = float(((t.computed_during.fillna(0) + t.computed_after.fillna(0)) / max(1, n_enabled())).mean())
     return {
         "dataset": uz.get("dataset"), "source": uz.get("source"),
         "n_lots": len(t), "n_bids": len(store.bids) if store.bids is not None else None,
         "n_companies": len(store.companies), "period": uz.get("period"), "generated_at": uz.get("generated_at"),
-        "checks_computed_share": computed, "n_checks": len(rules.CHECKS),
+        "checks_computed_share": computed, "n_checks": n_enabled(),
         "labels_available": bool(uz.get("labels_available", False)),
     }
 
@@ -206,9 +212,13 @@ def model_card_md(payload: dict) -> str:
              "## Как считается балл", "", sc["formula"]["ru"], "",
              "Уровни: " + ", ".join(f"{lv['name']['ru']} — от {lv['min']}" for lv in sc["levels"]) + ".", "",
              "Частота срабатывания посчитана на текущем наборе: "
-             + ("демо-набор, выдуманные данные." if cov.get("dataset") == "synthetic" else "открытые данные площадки."),
+             + {"synthetic": "демо-набор, выдуманные данные.", "committee": "данные Комитета."}.get(
+                 cov.get("dataset"), "открытые данные площадки."),
              "", "| ID | Проверка | Баллы | Стадия | Данные | Срабатывает |", "|---|---|---|---|---|---|"]
     for c in sc["checks"]:
+        if not c.get("enabled", True):
+            lines.append(f"| {c['id']} | {c['title']['ru']} | отключена | {PHASES[c['phase']]['ru']} | — | — |")
+            continue
         lines.append(f"| {c['id']} | {c['title']['ru']} | {c['points']} | {PHASES[c['phase']]['ru']} | "
                      f"{c['source_name']['ru']} | {_fmt(c['rate'], pct=True)} |")
     for mdl in payload["models"]:

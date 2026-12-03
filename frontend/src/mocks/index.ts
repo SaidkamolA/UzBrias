@@ -7,6 +7,8 @@ import type {
   CartelGroup,
   CompanyDetail,
   CompanyList,
+  Criteria,
+  CriteriaInput,
   Facets,
   GroupGraph,
   Health,
@@ -320,6 +322,7 @@ export function mockGet(path: string, q: Q): unknown {
   if (path === '/agent/status') return mockAgentStatus
   if (path === '/overview') return overview()
   if (path === '/methodology') return methodology()
+  if (path === '/criteria') return criteria()
   if (path === '/tenders') return tenders(q)
   if (path === '/tenders/facets') return facets
   if (path === '/companies') return companies()
@@ -332,6 +335,44 @@ export function mockGet(path: string, q: Q): unknown {
   m = path.match(/^\/companies\/([^/]+)$/)
   if (m) return company(decodeURIComponent(m[1]))
   throw new ApiError(404, `mock: ${path}`)
+}
+
+/* Критерии в демо-режиме: правки живут до перезагрузки страницы, баллы лотов не пересчитываются. */
+const MOCK_PARAMS: Record<string, CriteriaParamMock> = {
+  A1: ['A1_MAX_BIDDERS', 'int', 1, 20, 2, 'участн.', 'iştirokçi', 'Срабатывает, если участников не больше', 'Iştirokçilar soni kópi bilan'],
+  C7: ['C7_MINUTES', 'float', 0.1, 1440, 5, 'мин', 'daqiqa', 'Заявки поданы с разницей не больше', 'Takliflar orasidagi farq kópi bilan'],
+  B3: ['B3_RISE', 'share', 0.01, 10, 0.1, '%', '%', 'Цена договора выросла после подписания больше чем на', 'Imzodan keyin şartnoma narxi oşişi'],
+}
+type CriteriaParamMock = [string, 'int' | 'float' | 'share', number, number, number, string, string, string, string]
+let mockCriteria: CriteriaInput = { checks: {}, params: {} }
+
+function criteria(extra?: Partial<Criteria>): Criteria {
+  const checks = CHECKS.map(([id, phase, points, ru, uz]) => {
+    const row = mockCriteria.checks[id]
+    const p = MOCK_PARAMS[id]
+    return {
+      id, group: id[0] as 'A', phase, title: { ru, uz }, law: 'DX qonuni', enabled: row?.enabled ?? true,
+      points: row?.points ?? points, default_points: points,
+      params: p ? [{ key: p[0], kind: p[1], min: p[2], max: p[3], value: mockCriteria.params[p[0]] ?? p[4], default: p[4], unit: { ru: p[5], uz: p[6] }, label: { ru: p[7], uz: p[8] } }] : [],
+    }
+  })
+  const totals = Object.fromEntries((['during', 'after'] as const).map((ph) => {
+    const on = checks.filter((c) => c.phase === ph && c.enabled)
+    return [ph, { points: on.reduce((a, c) => a + c.points, 0), n_checks: on.length, n_total: checks.filter((c) => c.phase === ph).length }]
+  })) as Criteria['totals']
+  const customized = checks.some((c) => !c.enabled || c.points !== c.default_points || c.params.some((p) => p.value !== p.default))
+  return {
+    checks, totals, max_points: 100, target: 100, customized, updated_at: null, editable: true, readonly_reason: null,
+    dataset: 'synthetic', scored_at: '2026-12-01T09:00:00+05:00', n_lots: LOTS.length, ...extra,
+  }
+}
+
+export function mockSend(method: string, path: string, body: unknown): unknown {
+  if (path === '/criteria' && (method === 'PUT' || method === 'DELETE')) {
+    mockCriteria = method === 'DELETE' ? { checks: {}, params: {} } : (body as CriteriaInput)
+    return criteria({ rescored: { n_lots: LOTS.length, changed: 0, levels: {}, seconds: 0 } })
+  }
+  throw new ApiError(404, `mock: ${method} ${path}`)
 }
 
 export function mockText(path: string, q: Q): { body: string; type: string } {

@@ -22,7 +22,7 @@ export interface Health {
   n_tenders: number
   n_companies: number
   n_groups: number
-  source?: 'real' | 'synthetic' | 'synth' | null
+  source?: 'real' | 'synthetic' | 'committee' | 'synth' | null
   n_scored?: number | null
   generated_at?: string | null
 }
@@ -300,7 +300,8 @@ export interface ScaleCheck {
   computed: number | null
   fired: number | null
   rate: number | null
-  status: 'works' | 'waits_for_data' | null
+  enabled?: boolean
+  status: 'works' | 'waits_for_data' | 'off' | null
 }
 
 export interface MetricRow {
@@ -359,6 +360,7 @@ export interface Methodology {
     ml_points: number
     formula: L10n
     dataset: string | null
+    customized?: boolean
   }
   models: ModelCard[]
   coverage: {
@@ -516,4 +518,50 @@ export interface AgentStatus {
   grounding: boolean
   classifier_loaded: boolean
   error?: string | null
+}
+
+/* --- критерии оценки (GET/PUT/DELETE /criteria) --- */
+
+export interface CriteriaParam {
+  key: string
+  /** share — доля (0,7), в интерфейсе в процентах */
+  kind: 'int' | 'float' | 'share'
+  min: number
+  max: number
+  value: number
+  default: number
+  unit: L10n
+  label: L10n
+}
+
+export interface CriteriaCheck {
+  id: string
+  group: 'A' | 'B' | 'C' | 'D'
+  phase: Phase
+  title: L10n
+  law: string
+  enabled: boolean
+  points: number
+  default_points: number
+  params: CriteriaParam[]
+}
+
+export interface Criteria {
+  checks: CriteriaCheck[]
+  totals: Record<Phase, { points: number; n_checks: number; n_total: number }>
+  max_points: number
+  target: number
+  customized: boolean
+  updated_at: string | null
+  editable: boolean
+  readonly_reason: string | null
+  dataset: string | null
+  scored_at: string | null
+  n_lots: number
+  rescored?: { n_lots: number; changed: number; levels: Record<string, number>; seconds: number }
+}
+
+export interface CriteriaInput {
+  checks: Record<string, { enabled: boolean; points: number }>
+  params: Record<string, number>
 }

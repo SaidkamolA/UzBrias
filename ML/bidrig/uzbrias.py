@@ -10,14 +10,16 @@ empty. Artifacts are git-ignored: they hold real tax IDs and names from the port
 from __future__ import annotations
 
 import json
+import threading
 from collections import defaultdict
 from itertools import combinations
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 
-from . import rules
+from . import criteria, rules
 from .sources import EXTERNAL
 from .sources.shaffof_results import OUT as SHAFFOF
 
@@ -199,15 +201,29 @@ def build(out="ML/artifacts_real", root=SHAFFOF, metrics_extra=None, registers=E
                            source="Shaffof Qurilish (tender.mc.uz) + реестры xarid.uzex.uz, data/external")
 
 
+_WRITE = threading.Lock()   # one scoring at a time: the pipeline in the API process (rescore) and its readers
+
+
 def write_artifacts(out, tenders, bids, lots, risky=None, decisions=None, metrics_extra=None, dataset="real",
-                    registers=None, source=None, model=None):
+                    registers=None, source=None, model=None, ml=None):
     """Score the lots and write the artifacts the API serves. dataset: "real" or "synthetic".
     model: the benchmark boosting model; when given, each lot gets an ML signal (bidrig.ml_signal) that enters
-    the final score with ML_POINTS (bidrig.rules.combine)."""
+    the final score with ML_POINTS (bidrig.rules.combine). ml: signals already computed (rescore), instead of model.
+    The checks, points and thresholds come from criteria.json in `out` (bidrig.criteria; none = the defaults)."""
+    with _WRITE:
+        return _write_artifacts(out, tenders, bids, lots, risky, decisions, metrics_extra, dataset, registers,
+                                source, model, ml)
+
+
+def _write_artifacts(out, tenders, bids, lots, risky, decisions, metrics_extra, dataset, registers, source, model,
+                     ml):
     from . import ml_signal
 
+    out = Path(out)
+    criteria.apply_from(out)
     results = rules.score_lots(lots, risky=risky, decisions=decisions)
-    ml = ml_signal.lot_signals(bids, model) if model is not None and len(bids) else {}
+    if ml is None:
+        ml = ml_signal.lot_signals(bids, model) if model is not None and len(bids) else {}
     rows, expl, checks = [], {}, {}
     for t, res in zip(tenders.to_dict("records"), results):
         d, a = res[rules.DURING], res[rules.AFTER]
@@ -273,27 +289,66 @@ def write_artifacts(out, tenders, bids, lots, risky=None, decisions=None, metric
         "scale": "final 0-100 = max(during, after) rules, blended with the ML signal; levels in bidrig.rules.LEVELS",
         "levels": scores.risk_level.value_counts().to_dict(),
         "ml": {"lots_with_signal": len(ml), "min_joint_lots": ml_signal.ML_MIN_LOTS, "points": rules.ML_POINTS,
-               "model_applied": model is not None},
+               "model_applied": model is not None or bool(ml)},
         "note": ("Синтетический демо-набор: все фирмы, лица и лоты выдуманы." if dataset == "synthetic" else
                  "Меток сговора по Узбекистану нет: балл задаёт очередь проверки, а не вероятность."),
         "n_catalog": len(scores), "n_bids": len(bids), "n_companies": len(firms), "n_groups": len(groups),
         "registers": registers or {},
         "checks": {c: {"phase": rules.CHECKS[c].phase, "points": rules.CHECKS[c].points,
+                       "enabled": rules.CHECKS[c].enabled,
                        "computed": computed_counts[c], "fired": fired_counts[c],
                        "rate": round(fired_counts[c] / computed_counts[c], 4) if computed_counts[c] else None}
                    for c in rules.CHECKS},
         "thresholds": {"C7_minutes": rules.C7_MINUTES, "A1_max_bidders": rules.A1_MAX_BIDDERS,
-                       "D5_share": rules.D5_SHARE}}}
+                       "D5_share": rules.D5_SHARE},
+        "criteria": criteria.snapshot(), "criteria_customized": criteria.path(out).exists()}}
 
-    out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    scores.to_csv(out / "tender_scores.csv", index=False)
-    firms.to_csv(out / "company_scores.csv", index=False)
-    b.to_csv(out / "bids_enriched.csv", index=False)
-    for name, obj in [("cartel_groups", groups), ("explanations", expl), ("checks", checks), ("metrics", metrics),
-                      ("ml_signals", ml)]:
-        (out / f"{name}.json").write_text(json.dumps(obj, ensure_ascii=False, default=str), encoding="utf-8")
+    # Staged, then moved in one by one (metrics.json last): a reader never sees half-written files.
+    with TemporaryDirectory(dir=out, prefix=".stage-") as stage:
+        stage = Path(stage)
+        scores.to_csv(stage / "tender_scores.csv", index=False)
+        firms.to_csv(stage / "company_scores.csv", index=False)
+        b.to_csv(stage / "bids_enriched.csv", index=False)
+        names = ["tender_scores.csv", "company_scores.csv", "bids_enriched.csv"]
+        for name, obj in [("cartel_groups", groups), ("explanations", expl), ("checks", checks),
+                          ("ml_signals", ml), ("metrics", metrics)]:
+            (stage / f"{name}.json").write_text(json.dumps(obj, ensure_ascii=False, default=str), encoding="utf-8")
+            names.append(f"{name}.json")
+        for name in names:
+            (stage / name).replace(out / name)
     return metrics
+
+
+def rescore(out, data=None):
+    """Score every lot again with the current criteria.json of `out`, without retraining anything: the ML signals
+    (ml_signals.json) and the benchmark metrics are reused, so the final scores keep their ML part.
+    data: the source tables (synthetic / committee); real data is read from data/external."""
+    out = Path(out)
+    metrics = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
+    uz = metrics.get("uzbekistan") or {}
+    dataset = uz.get("dataset", "real")
+    extra = {k: v for k, v in metrics.items() if k != "uzbekistan"}
+    ml_path = out / "ml_signals.json"
+    ml = json.loads(ml_path.read_text(encoding="utf-8")) if ml_path.exists() else {}
+    registers = uz.get("registers") or {}
+    if dataset in ("synthetic", "committee"):
+        from . import synthetic
+        data = Path(data or (synthetic.DATA if dataset == "synthetic" else out / "tables"))
+        _, tenders, bids, lots, risky, decisions = synthetic.inputs(data)
+        if dataset != "synthetic":
+            for lot in lots:
+                lot["source"] = dataset
+    else:
+        tenders, bids, risky, facts = load_inputs()
+        lots, decisions = to_lots(tenders, bids, facts), None
+    # The ML signals and groups belong to the lots of the last full run: on other source data they would be mixed
+    # with the wrong lots, so the scores are not touched until the pipeline is run again.
+    old = pd.read_csv(out / "tender_scores.csv", usecols=["tender_id"], dtype=str).tender_id
+    if set(old) != set(tenders.tender_id.astype(str)):
+        raise RuntimeError("данные изменились после последнего расчёта — сначала запустите python -m bidrig.pipeline")
+    return write_artifacts(out, tenders, bids, lots, risky=risky, decisions=decisions, metrics_extra=extra,
+                           dataset=dataset, registers=registers, source=uz.get("source"), ml=ml)
 
 
 def score_upload(bids, tenders=None):

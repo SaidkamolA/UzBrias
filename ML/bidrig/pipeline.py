@@ -3,6 +3,11 @@
     python -m bidrig.pipeline                  # synthetic demo set data/synthetic -> artifacts_synthetic/ (default)
     python -m bidrig.pipeline --source real    # downloaded open data (data/external) -> artifacts_real/
     python -m bidrig.pipeline --source synth   # old ML generator for tests -> artifacts/
+    python -m bidrig.pipeline --source committee --data data/committee [--mapping map.json]
+                                               # real export in the data/synthetic contract -> artifacts_committee/
+                                               # (first: python -m bidrig.ingest data/committee -- preflight)
+
+Default paths are relative to the repository root, so the commands work from any folder.
 """
 import argparse
 import json
@@ -18,6 +23,21 @@ from .io import load_data
 from .model import train_benchmark
 from .scoring import score_features
 from .synth import DEFAULT_SEED, write_data
+
+ROOT = Path(__file__).resolve().parents[2]
+BENCH = ROOT / "data/Uzbek_BRIAS_Data/data/raw/benchmark"
+
+
+def _benchmark(seed):
+    """The bid-screen model trained on the public cartel benchmark (none when the files are missing)."""
+    from . import benchmark, ml_signal
+    if not BENCH.exists():
+        print(f"ВНИМАНИЕ: нет {BENCH}: ML-сигнала не будет, балл только по правилам")
+        return None, {}
+    training = benchmark.load_benchmark(BENCH)
+    model, extra = benchmark.train_benchmark(training, seed)
+    extra["feature_reference"] = ml_signal.feature_reference(training)
+    return model, extra
 
 
 def save_json(path, value):
@@ -74,22 +94,26 @@ def run_real_pipeline(data="data/Uzbek_BRIAS_Data", out="ML/artifacts_real", see
     return uzbrias.build(out, metrics_extra=extra, model=model)
 
 
-def run_synthetic_pipeline(data=None, out="ML/artifacts_synthetic", seed=DEFAULT_SEED):
+def run_synthetic_pipeline(data=None, out=ROOT / "ML/artifacts_synthetic", seed=DEFAULT_SEED):
     """Score the synthetic demo set (all 18 checks) + the ML signal of the benchmark model."""
-    from . import benchmark, ml_signal, synthetic
+    from . import synthetic
 
-    extra, model = {}, None
-    bench = Path("data/Uzbek_BRIAS_Data") / "data/raw/benchmark"
-    if bench.exists():
-        training = benchmark.load_benchmark(bench)
-        model, extra = benchmark.train_benchmark(training, seed)
-        extra["feature_reference"] = ml_signal.feature_reference(training)
+    model, extra = _benchmark(seed)
     return synthetic.build(out, data or synthetic.DATA, metrics_extra=extra, model=model)
+
+
+def run_committee_pipeline(data, out=ROOT / "ML/artifacts_committee", seed=DEFAULT_SEED, mapping=None):
+    """A real export in the data/synthetic contract (bidrig.ingest normalizes it). Same checks and model;
+    the artifacts are marked dataset=committee, so the web app and the chat never call the data made up."""
+    from . import synthetic
+
+    model, extra = _benchmark(seed)
+    return synthetic.build(out, data, metrics_extra=extra, model=model, dataset="committee", mapping=mapping)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", choices=["synthetic", "real", "synth"], default="synthetic")
+    parser.add_argument("--source", choices=["synthetic", "committee", "real", "synth"], default="synthetic")
     parser.add_argument("--data", help="Корень Uzbek_BRIAS_Data либо папка синтетических CSV")
     parser.add_argument("--out", help="По умолчанию artifacts_synthetic / artifacts_real / artifacts")
     parser.add_argument("--regen", action="store_true")
@@ -99,17 +123,33 @@ def main():
     parser.add_argument("--mapping", type=Path, help="JSON со словарями имён колонок исходных CSV")
     args = vars(parser.parse_args())
     src = args.pop("source")
+    if src == "committee":
+        if not args["data"]:
+            parser.error("--source committee требует --data ПАПКА с выгрузкой (проверка: python -m bidrig.ingest ПАПКА)")
+        mapping = json.loads(args["mapping"].read_text(encoding="utf-8")) if args["mapping"] else None
+        metrics = run_committee_pipeline(args["data"], args["out"] or ROOT / "ML/artifacts_committee", args["seed"],
+                                         mapping)
+        uz = metrics["uzbekistan"]
+        print(f"Lots: {uz['n_catalog']}, bids: {uz['n_bids']}, firms: {uz['n_companies']}, pairs: {uz['n_groups']}")
+        if uz.get("criteria_customized"):
+            print("Критерии: изменённые настройки из criteria.json (сброс — страница «Критерии» или удалить файл)")
+        for w in uz["registers"].get("warnings", []):
+            print("  ! " + w)
+        return
     if src in ("real", "synthetic"):
         if args["regen"] or args["mapping"]:
             parser.error("--regen и --mapping применяются только с --source synth")
         if src == "real":
-            metrics = run_real_pipeline(args["data"] or "data/Uzbek_BRIAS_Data", args["out"] or "ML/artifacts_real", args["seed"])
+            metrics = run_real_pipeline(args["data"] or ROOT / "data/Uzbek_BRIAS_Data",
+                                        args["out"] or ROOT / "ML/artifacts_real", args["seed"])
         else:
-            metrics = run_synthetic_pipeline(args["data"], args["out"] or "ML/artifacts_synthetic", args["seed"])
+            metrics = run_synthetic_pipeline(args["data"], args["out"] or ROOT / "ML/artifacts_synthetic", args["seed"])
         for country, row in metrics.get("leave_one_country_out", {}).items():
             print(f"Leave-one-country-out {country}: ROC-AUC {row['models']['gradient_boosting']['roc_auc']:.3f}")
         uz = metrics["uzbekistan"]
         print(f"Lots: {uz['n_catalog']}, bids: {uz['n_bids']}, firms: {uz['n_companies']}, pairs: {uz['n_groups']}")
+        if uz.get("criteria_customized"):
+            print("Критерии: изменённые настройки из criteria.json (сброс — страница «Критерии» или удалить файл)")
         return
     args["data"] = args["data"] or "data"
     args["out"] = args["out"] or "ML/artifacts"

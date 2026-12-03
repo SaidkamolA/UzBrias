@@ -46,12 +46,12 @@ TODO = {
            "G‘olibning faoliyat turlari (IFUT) va xarid predmeti."),
     "D4": ("Статус победителя в списке налоговых рисков на дату итогов.",
            "Natijalar sanasida g‘olibning soliq xavfi ro‘yxatidagi holati."),
-    "D5": ("Закупки этого заказчика за 12 месяцев и долю победителя.",
-           "Buyurtmachining 12 oylik xaridlari va g‘olib ulushi."),
+    "D5": ("Закупки этого заказчика за окно проверки D5 и долю победителя.",
+           "Buyurtmachining D5 tekshiruvi davridagi xaridlari va g‘olib ulushi."),
     "D7": ("Выручку победителя за прошлый год и его другие активные договоры.",
            "G‘olibning o‘tgan yilgi tushumi va boshqa faol shartnomalari."),
-    "D8": ("Прошлые лоты фирмы и связанных с ней фирм за 24 месяца.",
-           "Firma va unga bog‘liq firmalarning 24 oylik oldingi lotlari."),
+    "D8": ("Прошлые лоты фирмы и связанных с ней фирм за окно проверки D8.",
+           "Firma va unga bog‘liq firmalarning D8 tekshiruvi davridagi oldingi lotlari."),
 }
 
 TEXT = {

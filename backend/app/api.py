@@ -10,7 +10,9 @@ from contextlib import asynccontextmanager
 
 import io
 import json
+import os
 import threading
+import time
 from typing import Any, Literal
 
 import pandas as pd
@@ -23,8 +25,8 @@ from app import methodology as method
 from app.check_details import check_details
 from app.explain import explain_lot
 from app.report import lot_report_html
-from bidrig import ml_signal, rules
-from app.data import INSUFFICIENT, artifacts_dir, clean, first_url, load_store, records, strip_urls
+from bidrig import criteria, ml_signal, privacy, rules, uzbrias
+from app.data import INSUFFICIENT, artifacts_dir, clean, data_dir, first_url, load_store, records, strip_urls
 
 TAGS = [
     {"name": "Служебное", "description": "Состояние сервиса, охват данных, методика и метрики моделей."},
@@ -32,6 +34,7 @@ TAGS = [
     {"name": "Компании", "description": "Профили участников торгов."},
     {"name": "Группы", "description": "Пары и тройки компаний — кандидаты для проверки на сговор."},
     {"name": "Скоринг", "description": "Оценка новых книг заявок."},
+    {"name": "Критерии", "description": "Какие проверки считаются, их баллы и пороги — для всех лотов сразу."},
 ]
 
 app = FastAPI(
@@ -419,6 +422,97 @@ def model_card():
     return PlainTextResponse(md, media_type="text/markdown; charset=utf-8",
                              headers={"Content-Disposition": 'attachment; filename="UzBrias_model_card.md"'})
 
+# --- критерии: проверки, баллы и пороги для всех лотов ------------------------------------------------
+
+_RESCORE = threading.Lock()
+
+
+class CriteriaIn(BaseModel):
+    checks: dict[str, dict[str, Any]] = Field(default_factory=dict,
+                                              description="{ID: {enabled: bool, points: int}} — по каждой проверке")
+    params: dict[str, float] = Field(default_factory=dict, description="{порог: значение}, ключи — из GET /criteria")
+
+
+def criteria_editable() -> tuple[bool, str | None]:
+    """Править можно везде, кроме публичного демо (UZBRIAS_PUBLIC_DEMO=1); UZBRIAS_CRITERIA_EDIT=0/1 — явно."""
+    flag = os.environ.get("UZBRIAS_CRITERIA_EDIT", "").strip().lower()
+    if flag in ("0", "false", "no"):
+        return False, "Изменение критериев выключено (UZBRIAS_CRITERIA_EDIT=0)."
+    if flag not in ("1", "true", "yes") and privacy.enabled():
+        return False, "В публичном демо критерии только для просмотра."
+    return True, None
+
+
+def _criteria_out(s) -> dict:
+    ok, why = criteria_editable()
+    if not s.is_real:
+        ok, why = False, "Старый формат артефактов: пересоберите их командой python -m bidrig.pipeline."
+    saved = criteria.load(s.path) if s.ok else {}
+    uz = (s.metrics or {}).get("uzbekistan") or {}
+    return {**criteria.describe(saved), "editable": ok, "readonly_reason": why,
+            "dataset": uz.get("dataset"), "scored_at": uz.get("generated_at"), "n_lots": len(s.tenders)}
+
+
+@app.get("/criteria", tags=["Критерии"], summary="Критерии оценки: проверки, баллы, пороги",
+         description=("Каждая проверка `bidrig/rules.py`: включена ли, баллы (сейчас и по умолчанию) и её пороги "
+                      "с допустимыми значениями; сумма баллов по стадиям. Настройки действуют на все лоты."))
+def get_criteria():
+    return clean(_criteria_out(_store()))
+
+
+def _apply_criteria(cfg: dict | None) -> dict:
+    ok, why = criteria_editable()
+    if not ok:
+        raise HTTPException(403, why)
+    s = _store()
+    if not s.is_real:
+        raise HTTPException(403, why or "Старый формат артефактов: пересоберите их командой python -m bidrig.pipeline.")
+    try:
+        criteria.validate(cfg)
+    except criteria.CriteriaError as e:
+        raise HTTPException(422, str(e)) from None
+    if not _RESCORE.acquire(blocking=False):
+        raise HTTPException(409, "Лоты уже пересчитываются с другими критериями — повторите через минуту.")
+    art = s.path
+    file = criteria.path(art)
+    backup = file.read_bytes() if file.exists() else None
+    before = dict(zip(s.tenders["tender_id"], s.tenders["risk_score"])) if "risk_score" in s.tenders else {}
+    t0 = time.monotonic()
+    try:
+        criteria.save(art, cfg or {})
+        try:
+            uzbrias.rescore(art, data_dir())
+        except Exception as e:  # noqa: BLE001 — вернуть прежние настройки, артефакты не тронуты
+            if backup is None:
+                file.unlink(missing_ok=True)
+            else:
+                file.write_bytes(backup)
+            criteria.apply_from(art)
+            raise HTTPException(500, f"Пересчёт не удался, прежние критерии сохранены: {e}") from None
+    finally:
+        _RESCORE.release()
+    s2 = _store()
+    after = dict(zip(s2.tenders["tender_id"], s2.tenders["risk_score"])) if "risk_score" in s2.tenders else {}
+    changed = sum(1 for k, v in after.items() if not (pd.isna(v) and pd.isna(before.get(k))) and v != before.get(k))
+    levels = s2.tenders["risk_level"].value_counts().to_dict() if "risk_level" in s2.tenders else {}
+    return clean({**_criteria_out(s2), "rescored": {"n_lots": len(s2.tenders), "changed": changed, "levels": levels,
+                                                    "seconds": round(time.monotonic() - t0, 1)}})
+
+
+@app.put("/criteria", tags=["Критерии"], summary="Сохранить критерии и пересчитать все лоты",
+         description=("Тело — полный набор настроек (`checks`, `params`); то, чего нет, берётся по умолчанию. "
+                      "Настройки сохраняются в `criteria.json` рядом с артефактами, затем все лоты пересчитываются "
+                      "(ML-сигнал не переобучается). 403 — правка выключена, 409 — пересчёт уже идёт, "
+                      "422 — недопустимое значение."))
+def put_criteria(body: CriteriaIn):
+    return _apply_criteria(body.model_dump())
+
+
+@app.delete("/criteria", tags=["Критерии"], summary="Вернуть критерии по умолчанию и пересчитать все лоты")
+def reset_criteria():
+    return _apply_criteria(None)
+
+
 def _group_summary(s, g: dict | None) -> dict | None:
     if not g:
         return None
@@ -499,7 +593,7 @@ def _lot_coverage(checks: list[dict]) -> dict:
                 "source_name": method.SOURCES.get(c.get("source")),
                 "title": {"ru": rules.CHECKS[c["id"]].title_ru, "uz": rules.CHECKS[c["id"]].title_uz}}
                for c in checks if c.get("status") == "na" and c["id"] in rules.CHECKS]
-    return {"computed": len(checks) - len(missing), "total": len(rules.CHECKS), "missing": missing}
+    return {"computed": len(checks) - len(missing), "total": method.n_enabled(), "missing": missing}
 
 
 @app.get("/tenders/{tender_id}/checks/{check_id}", tags=["Тендеры"], summary="Проверка лота: полные данные",
