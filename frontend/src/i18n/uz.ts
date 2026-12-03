@@ -1,7 +1,7 @@
 import type { DictKey } from './ru'
 
 /**
- * Ózbekça luğat — yangi lotin alifbosi loyihasi: ş, ç, ó, ğ (eski sh, ch, o‘, g‘ órniga; tekshiruv: scripts/check-uz.mjs).
+ * Ózbekça luğat — yangi lotin alifbosi loyihasi: ş, ç, ó, ğ (eski sh, ch, o‘, g‘ órniga).
  * Raqamlar API dan {órinbosar} orqali qóyiladi.
  */
 export const uz: Record<DictKey, string> = {

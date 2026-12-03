@@ -6,8 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint && node scripts/check-uz.mjs",
-    "check:uz": "node scripts/check-uz.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

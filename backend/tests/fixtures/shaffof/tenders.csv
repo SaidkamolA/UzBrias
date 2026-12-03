@@ -1,7 +1,0 @@
-tender_id,lot_number,title,customer_name,customer_stir,region,category,object_type,published_date,bid_deadline,award_date,starting_price_uzs,winning_price_uzs,winner_stir,portal_bidders,bid_coverage,contract_price_final,n_agreements,term_extended,source_url
-T-1,1001,Maktab ta'miri,Buyurtmachi A,200000001,Toshkent sh.,Ремонт,Общестроительный,2026-01-05,2026-01-14,2026-01-20,1000000000,950000000,300000001,2,complete,,0,False,https://example.test/1
-T-2,1002,Yo'l ta'miri,Buyurtmachi A,200000001,Toshkent sh.,Ремонт,Общестроительный,2026-02-02,2026-02-11,2026-02-16,800000000,760000000,300000001,3,complete,,1,False,https://example.test/2
-T-3,1003,Bog'cha qurilishi,Buyurtmachi A,200000001,Toshkent sh.,Строительство,Общестроительный,2026-03-02,2026-03-11,2026-03-16,1200000000,1140000000,300000001,2,complete,,0,False,https://example.test/3
-T-4,1004,Shifoxona ta'miri,Buyurtmachi A,200000001,Toshkent sh.,Ремонт,Общестроительный,2026-04-01,2026-04-10,2026-04-15,900000000,855000000,300000001,3,complete,,0,False,https://example.test/4
-T-5,1005,Maktab sport zali,Buyurtmachi A,200000001,Toshkent sh.,Строительство,Общестроительный,2026-05-04,2026-05-13,2026-05-18,1500000000,1425000000,300000001,2,complete,1710000000,2,True,https://example.test/5
-T-6,1006,Ko'cha yoritish,Buyurtmachi B,200000002,Samarqand vil.,Ремонт,Общестроительный,2026-05-04,2026-05-06,2026-05-12,500000000,475000000,300000003,4,complete,,0,False,https://example.test/6

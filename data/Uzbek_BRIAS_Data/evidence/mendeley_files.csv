@@ -1,7 +1,0 @@
-filename,source_size_bytes,source_sha256,source_download_url,verified,rows,cartelperiod_1_rows,rows_missing_label
-Code_Imhof_Wallimann.R,7367,7f21d47cc1223e3d10aa6fba0f1922226d9a699eaa9536aa9377a705a0901305,https://data.mendeley.com/public-files/datasets/x8jwmbcpgn/files/22bc7372-9323-417e-b375-e6338b3b8074/file_downloaded,bytes_and_sha256,,,
-Italiandata.csv,7452588,58b1d0f2960c6439c5bbe6e7c1eeb2d246866c52db15af5ea73a580f76b0c038,https://data.mendeley.com/public-files/datasets/x8jwmbcpgn/files/4e40bd38-b1dc-4e42-8565-a9c37c07844f/file_downloaded,bytes_and_sha256,20252,1474,1
-Japanesedata.csv,867017,8dd425f53cef56be290396dea59ec89cf7fbeee9ca37b43ac3a9c18678885766,https://data.mendeley.com/public-files/datasets/x8jwmbcpgn/files/0d5d30f4-0e02-4a83-a42d-c01d155e1950/file_downloaded,bytes_and_sha256,2000,207,0
-ReadMe.txt,746,36716df2c06e1d4092919fe6004ff231806a5719fa8dd0257565074bd9059e56,https://data.mendeley.com/public-files/datasets/x8jwmbcpgn/files/300b5fbc-4475-47bd-ad05-d59e4cd4a3de/file_downloaded,bytes_and_sha256,,,
-Swissdata_addpred.csv,2365451,1424122753de9fbdf9e1a0f481ae9d75edaf5db73a396d136ec068122c5dd71e,https://data.mendeley.com/public-files/datasets/x8jwmbcpgn/files/7e571d20-97a0-4100-bcbd-3d3d4d8dc013/file_downloaded,bytes_and_sha256,1542,896,0
-Swissdata.csv,842570,cdb616b95ff46e49131881a9d1e8b0c64023ca09c41f0d2047298352b5ab3728,https://data.mendeley.com/public-files/datasets/x8jwmbcpgn/files/04d04a26-ae28-4101-8eb7-5faf1b765055/file_downloaded,bytes_and_sha256,1542,896,0

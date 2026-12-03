@@ -29,24 +29,17 @@ UzBrias ставит каждому лоту **балл от 0 до 100** и **�
 
 Всё, что видит пользователь, — из API: метрики моделей из `metrics.json`, шкала из `rules.py`.
 Страница «Как работает UzBrias» и `GET /methodology` показывают модели, данные обучения, способ проверки,
-метрики и ограничения; model card скачивается там же (`ML/MODEL_CARD.md` — копия).
+метрики и ограничения; model card скачивается там же.
 
 ## Структура репозитория
 
 ```
 UzBrias/
-├── backend/        API, чат инспектора, тесты, настройки Python (requirements.txt, pyproject.toml, .env.example)
-├── frontend/       веб-интерфейс инспектора (React + Vite), ru и uz
-├── ML/             ядро оценки bidrig, модели, пайплайн, model card; артефакты пайплайна (ML/artifacts*, не в git)
-└── data/           синтетический демо-набор и инструменты открытых данных площадки
+├── backend/   API (FastAPI) и чат инспектора; готовые артефакты демо-набора — backend/ML/artifacts_synthetic
+├── frontend/  веб-интерфейс инспектора (React + Vite), ru и uz
+├── ML/        ядро оценки bidrig: проверки по закону, ML-модель ставок, пайплайн
+└── data/      демо-набор data/synthetic и данные для обучения модели (картели Швейцарии, Японии, Италии)
 ```
-
-| Папка | Что внутри |
-|---|---|
-| [`backend/`](backend/) | API на FastAPI (`backend/app`), чат инспектора на локальной модели, тесты (`backend/tests`), `backend/scripts/check_llm.py`, руководство [`backend/LOCAL_LLM.md`](backend/LOCAL_LLM.md) |
-| [`frontend/`](frontend/) | веб-интерфейс инспектора (React + Vite), ru и uz |
-| [`ML/`](ML/) | ядро оценки `ML/bidrig`: 18 проверок по закону, ML-модель ставок, пайплайн; ноутбук EDA, генератор и проверка синтетики; [`ML/MODEL_CARD.md`](ML/MODEL_CARD.md) |
-| [`data/`](data/) | синтетический демо-набор `data/synthetic` и инструменты открытых данных площадки `data/Uzbek_BRIAS_Data` |
 
 Python-пакеты: `backend/` (импортируется как `app`) и `ML/` (как `bidrig`). Их ставит
 `pip install -r requirements.txt` из папки `backend/`; команды запуска ниже выполняются из корня репозитория.
@@ -64,7 +57,10 @@ cd frontend && npx pnpm@9 install && npx pnpm@9 dev          # http://localhost:
 - По умолчанию данные — **синтетический демо-набор** `data/synthetic/` (все фирмы и лоты выдуманы; в
   интерфейсе плашка «Демо-данные»). Открытые данные площадки: загрузка `ML/bidrig/sources/*`, затем
   `python -m bidrig.pipeline --source real` и `BIDRIG_SOURCE=real` для API (скачанное в git не попадает).
-- Фронтенд без бэкенда: `VITE_USE_MOCKS=1` (плашка «демо-режим»). По умолчанию — реальный API.
+- Без пересчёта: `cd backend && uvicorn app.api:app --port 8000` — API берёт готовые артефакты
+  демо-набора из `backend/ML/artifacts_synthetic`.
+- Фронтенд без бэкенда: `VITE_USE_MOCKS=1` (плашка «демо-режим»). По умолчанию — реальный API на
+  `http://127.0.0.1:8000`; другой адрес — `VITE_API_TARGET=http://host:port` (образец — `frontend/.env.example`).
 - Публичный показ: `UZBRIAS_PUBLIC_DEMO=1` — фирмы показываются кодами.
 
 ## Загрузка новых данных
@@ -134,14 +130,6 @@ python backend/scripts/check_llm.py          # связь, модель, вре�
 - При `UZBRIAS_PUBLIC_DEMO=1` критерии только для просмотра; `UZBRIAS_CRITERIA_EDIT=0/1` выключает или
   разрешает правку явно. Авторизации у API нет: в открытой сети ставьте `UZBRIAS_CRITERIA_EDIT=0`.
 - Балл стадии по-прежнему не выше 100, даже если сумма баллов включённых проверок не равна 100.
-
-## Проверки
-
-```bash
-cd backend && pytest -q && ruff check . ../ML && cd ..   # правила, демо-набор, ML-сигнал, API, узбекская латиница
-python -m app.smoke_test      # API на текущих артефактах
-cd frontend && npx pnpm@9 lint && npx pnpm@9 build
-```
 
 ## Ограничения
 

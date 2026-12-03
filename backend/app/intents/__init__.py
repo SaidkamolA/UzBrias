@@ -1,8 +1,8 @@
 """Классификатор намерений шаблонного режима чата: TF-IDF (символьные n-граммы 2–5) + LogisticRegression.
 
 Номера лотов, ИНН и годы перед классификацией заменяются метками, а сами значения достаются регулярными
-выражениями (`extract`). Модель — artifacts/intent_model.joblib (`python -m app.intents.train`); если файла нет,
-она обучается на app/intents/train.csv при первом вопросе (меньше секунды).
+выражениями (`extract`). Модель обучается на app/intents/train.csv при первом вопросе (меньше секунды); если есть
+ML/artifacts/intent_model.joblib, берётся он.
 """
 
 from __future__ import annotations

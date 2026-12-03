@@ -31,7 +31,7 @@ ML/artifacts_synthetic/
 # Zip-архивы для передачи (копии кода)
 archives/
 
-# Скриншоты проверки интерфейса (scripts/screenshots.mjs)
+# Скриншоты проверки интерфейса
 presentation/screenshots/_tmp/
 
 # Real Committee data and everything computed from it: never commit (the repository is public).

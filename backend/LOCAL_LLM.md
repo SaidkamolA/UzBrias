@@ -141,7 +141,6 @@ powercfg /change hibernate-timeout-ac 0
 1. Ноутбук подключите к **мобильному интернету** (раздача с телефона), а не к домашнему Wi-Fi — как на площадке.
 2. `check_llm.py` — всё `[OK]`.
 3. Задайте в чате 10 вопросов (6 кнопок-примеров + 4 своих), запишите время ответа.
-   Или автоматически: `.venv\Scripts\python -m app.agent_eval` → `ML/artifacts/agent_eval_local.json`.
 4. На ПК закройте Ollama (Quit). Значок в чате через ≤ 30 с — «Модель недоступна…», вопрос получает шаблонный
    ответ без ошибок. Запустите Ollama обратно — значок вернётся.
 5. Отключите интернет на ноутбуке: баллы, лоты и графики работают, чат — шаблонный.
@@ -185,7 +184,7 @@ powercfg /change hibernate-timeout-ac 0
 **Отвечает не по данным:**
 - под ответом блок «⚠️ Автопроверка» — эти числа модель не взяла из данных; верьте карточке лота;
 - откройте «Вызванные инструменты»: если инструмент не вызван, переформулируйте вопрос с номером лота или ИНН;
-- для важного показа — кнопки-примеры: на них ответы проверены (`backend/app/agent_eval.py`).
+- для важного показа — кнопки-примеры: на них ответы проверены.
 
 ---
 
@@ -231,22 +230,11 @@ powercfg /change hibernate-timeout-ac 0
 | `GET /agent/explain-prompt/{id}` | вопрос для кнопки «Объяснить лот» |
 
 Инструменты (`backend/app/agent_tools.py`): `get_lot`, `get_risk`, `find_lots_with_companies`, `get_company`,
-`top_pairs`, `search_lots`, `get_stats`, `get_methodology`, `get_knowledge`. Из терминала: `python -m app.agent_cli "вопрос"`.
+`top_pairs`, `search_lots`, `get_stats`, `get_methodology`, `get_knowledge`.
 
 `get_knowledge` — справочник без сети (`backend/app/knowledge.py`): что значит каждая проверка, её порог из
 `bidrig/rules.py`, статья закона и что проверить; способы закупки и сроки подачи; законы; уровни; порядок действий
 инспектора; схемы сговора. В шаблонном режиме такие вопросы ловит намерение `law`.
-
-### Проверка качества
-
-```powershell
-.venv\Scripts\python -m app.agent_eval --templates
-```
-```powershell
-.venv\Scripts\python -m app.agent_eval
-```
-
-Результат — `ML/artifacts/agent_eval_local.json`.
 
 ### Ограничения
 
