@@ -1,0 +1,11 @@
+case_id,tender_id,company_stir,decision,decision_date,basis,is_synthetic
+CASE-0001,SYN-000082,925714204,confirmed,2025-07-15,Qo‘mita qarori №45 (DEMO),true
+CASE-0012,SYN-000236,988353153,confirmed,2025-08-20,Qo‘mita qarori №58 (DEMO),true
+CASE-0002,SYN-001344,917665995,confirmed,2026-11-20,Qo‘mita qarori №118 (DEMO),true
+CASE-0002,SYN-001344,964535352,confirmed,2026-11-20,Qo‘mita qarori №118 (DEMO),true
+CASE-0002,SYN-001344,981971967,confirmed,2026-11-20,Qo‘mita qarori №118 (DEMO),true
+CASE-0003,SYN-001448,945146154,confirmed,2026-11-24,Qo‘mita qarori №121 (DEMO),true
+CASE-0004,SYN-001287,906207315,warning,2026-10-02,Qo‘mita ogohlantirishi №37 (DEMO),true
+CASE-0006,SYN-000521,958461321,confirmed,2026-10-20,Qo‘mita qarori №109 (DEMO),true
+CASE-0007,SYN-000620,914638983,rejected,2025-12-01,Qo‘mita xulosasi №71 (DEMO),true
+CASE-0008,SYN-000929,963925034,rejected,2026-11-26,Qo‘mita xulosasi №124 (DEMO),true

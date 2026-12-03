@@ -1,0 +1,394 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/onest";
+
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * UzBrias — рабочее место инспектора: тёмная боковая навигация, светлое поле, белые карточки.
+ * Цвета уровней риска — только для уровней и всегда рядом с текстовой меткой.
+ */
+
+@theme inline {
+  --font-heading: var(--font-serif);
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --font-serif: 'Onest Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Consolas', monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-subtle: var(--subtle);
+  --color-rule: var(--rule);
+  --color-notice: var(--notice);
+  --color-notice-border: var(--notice-border);
+  --color-mark: var(--mark);
+  --color-stamp: var(--stamp);
+  --color-paper: var(--paper);
+
+  --color-lvl-urgent: var(--lvl-urgent);
+  --color-lvl-high: var(--lvl-high);
+  --color-lvl-medium: var(--lvl-medium);
+  --color-lvl-low: var(--lvl-low);
+  --color-lvl-none: var(--lvl-none);
+  --color-lvl-urgent-soft: var(--lvl-urgent-soft);
+  --color-lvl-high-soft: var(--lvl-high-soft);
+  --color-lvl-medium-soft: var(--lvl-medium-soft);
+  --color-lvl-low-soft: var(--lvl-low-soft);
+  --color-lvl-none-soft: var(--lvl-none-soft);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --color-side: var(--side);
+  --color-side-2: var(--side-2);
+}
+
+:root {
+  --radius: 10px;
+
+  --background: #eef1f7;
+  --paper: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0a3fd0;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f7;
+  --secondary-foreground: #0f172a;
+  --muted: #eef1f7;
+  --muted-foreground: #5b6478;
+  --accent: #e6efff;
+  --accent-foreground: #0a3fd0;
+  --destructive: #b42318;
+  --border: #e1e6ef;
+  --rule: #edf0f5;
+  --input: #cdd4e1;
+  --ring: #1a7bff;
+  --subtle: #f5f7fb;
+  --notice: #eaf3ff;
+  --notice-border: #1a7bff;
+  --mark: #fde68a;
+  --stamp: #b42318;
+  /* боковая навигация */
+  --side: #081a45;
+  --side-2: #0b2e78;
+
+  --lvl-urgent: #8c1c2b;
+  --lvl-high: #c2410c;
+  --lvl-medium: #a16207;
+  --lvl-low: #2f7a52;
+  --lvl-none: #5b6478;
+  --lvl-urgent-soft: #fbe7e9;
+  --lvl-high-soft: #fdebe1;
+  --lvl-medium-soft: #fdf3d7;
+  --lvl-low-soft: #e3f3ea;
+  --lvl-none-soft: #eef1f7;
+}
+
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "cv11";
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-optical-sizing: auto;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  /* видимый фокус для клавиатуры: двойное кольцо читается на любом фоне */
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--mark);
+    color: var(--foreground);
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  .tabular,
+  td,
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* таблица данных: плотная, с разделителями строк, без зебры */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .data-table > thead > tr > th {
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+    padding: 0.5rem 0.625rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: bottom;
+    background: var(--subtle);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .data-table > tbody > tr > td {
+    padding: 0.5rem 0.625rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .data-table > tbody > tr:hover {
+    background: var(--subtle);
+  }
+  .data-table > * > tr > .r {
+    text-align: right;
+  }
+  /* фильтры очереди: на узкой области — поиск и уровни, остальное по кнопке «Фильтры» */
+  .filter-toggle {
+    display: none;
+  }
+  @container (max-width: 42rem) {
+    .filter-toggle {
+      display: inline-flex;
+    }
+    form[data-collapsed='true'] > .filter-opt {
+      display: none !important;
+    }
+  }
+  /*
+   * Узкая область (телефон или страница рядом с открытым чатом): строки таблицы становятся карточками
+   * «подпись — значение». Подписи ставит useTableLabels (app-shell) из заголовков столбцов.
+   */
+  @container (max-width: 56rem) {
+    .data-table {
+      min-width: 0 !important;
+    }
+    .data-table > caption,
+    .data-table > thead {
+      display: none;
+    }
+    .data-table > tbody,
+    .data-table > tbody > tr {
+      display: block;
+    }
+    .data-table > tbody > tr {
+      padding: 0.625rem 0.875rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .data-table > tbody > tr:last-child {
+      border-bottom: 0;
+    }
+    .data-table > tbody > tr > td {
+      display: grid;
+      grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr);
+      gap: 0.75rem;
+      align-items: baseline;
+      max-width: none !important;
+      padding: 0.2rem 0;
+      border: 0;
+      text-align: left !important;
+      white-space: normal !important;
+    }
+    /* всё содержимое ячейки — во второй колонке, под подписью ничего не переносится */
+    .data-table > tbody > tr > td > * {
+      grid-column: 2;
+    }
+    .data-table > tbody > tr > td::before {
+      grid-column: 1;
+      content: attr(data-label);
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+    }
+    /* первая ячейка без подписи — заголовок карточки; пустые и «#» скрываются */
+    .data-table > tbody > tr > td[data-label=''],
+    .data-table > tbody > tr > td[data-label='#'] {
+      display: block;
+    }
+    .data-table > tbody > tr > td[data-label='']::before,
+    .data-table > tbody > tr > td[data-label='#']::before {
+      content: none;
+    }
+    .data-table > tbody > tr > td[data-label='#'] {
+      display: none;
+    }
+    .data-table > tbody > tr > td[colspan] {
+      display: block;
+    }
+    .data-table > tbody > tr > td[colspan]::before {
+      content: none;
+    }
+  }
+  /* планшет: карточки в две колонки */
+  @container (min-width: 36rem) and (max-width: 56rem) {
+    .data-table > tbody {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .data-table > tbody > tr:nth-child(odd) {
+      border-right: 1px solid var(--border);
+    }
+    .data-table > tbody > tr:last-child {
+      border-bottom: 1px solid var(--border);
+    }
+    /* раскрытые полные данные проверки — на всю ширину под карточками */
+    .data-table > tbody > tr.detail-row {
+      grid-column: 1 / -1;
+      border-right: 0;
+    }
+  }
+  /* надпись-рубрика над заголовком: «ДЕЛО № …», «РАЗДЕЛ» */
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  /* идентификаторы: номера лотов, ИНН */
+  .ident {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  /* факт, подтверждённый данными: штрих маркера под текстом */
+  .fact {
+    background: linear-gradient(transparent 58%, var(--mark) 58%, var(--mark) 92%, transparent 92%);
+    padding: 0 1px;
+    box-decoration-break: clone;
+  }
+  /* лист досье: бумага поверх фона, тонкая рамка, без теней */
+  .sheet {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -8px rgb(15 23 42 / 0.08);
+  }
+  /* линейка с отточием «Заказчик ........ значение» */
+  .leader {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .leader::after {
+    content: '';
+    order: 1;
+    flex: 1;
+    border-bottom: 1px dotted var(--input);
+    transform: translateY(-0.3em);
+  }
+  .leader > :last-child {
+    order: 2;
+  }
+  .prose-gov p + p {
+    margin-top: 0.5rem;
+  }
+}
+
+/* кнопки на тёмном баннере страницы — вне слоёв, чтобы перекрыть утилиты Tailwind */
+.page-banner .btn-p {
+  background: #fff;
+  color: #081a45;
+  box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.45);
+}
+.page-banner .btn-s {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.22);
+  color: #fff;
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+.page-banner .btn-s svg {
+  color: currentColor;
+}
+.page-banner .btn-s:hover {
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.4);
+}
+
+/* ---------------------------------------------------------------- печать: карточка лота и заключение */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 10.5pt;
+  }
+  .no-print,
+  header[data-shell],
+  nav[data-shell],
+  [data-slot="tooltip-content"],
+  [data-demo-banner] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  a {
+    color: #000 !important;
+    text-decoration: none !important;
+  }
+  .print-break {
+    break-before: page;
+  }
+  section,
+  table,
+  tr {
+    break-inside: avoid;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
+.print-only {
+  display: none;
+}

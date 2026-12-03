@@ -1,0 +1,412 @@
+contract_id,amendment_no,date,new_price_uzs,new_deadline,reason,is_synthetic
+SYN-C-000012,1,2025-03-28,102856000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000014,1,2025-04-16,146992000,,udorozhanie materialov,true
+SYN-C-000018,1,2025-04-05,,2025-07-19,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000020,1,2025-04-26,139673000,,udorozhanie materialov,true
+SYN-C-000031,1,2025-06-04,168234000,,dopolnitelnye raboty,true
+SYN-C-000037,1,2025-05-29,,2025-09-15,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000040,1,2025-05-24,239665000,,dopolnitelnye raboty,true
+SYN-C-000044,1,2025-04-13,91271000,,uvelichenie obema rabot,true
+SYN-C-000048,1,2025-05-25,170111000,,dopolnitelnye raboty,true
+SYN-C-000049,1,2025-04-24,,2025-07-26,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000050,1,2025-07-08,303536000,,uvelichenie obema rabot,true
+SYN-C-000054,1,2025-05-30,274514000,,dopolnitelnye raboty,true
+SYN-C-000056,1,2025-05-31,134613000,,dopolnitelnye raboty,true
+SYN-C-000058,1,2025-04-28,36920000,,udorozhanie materialov,true
+SYN-C-000059,1,2025-05-17,,2025-08-02,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000063,1,2025-05-10,53454000,,dopolnitelnye raboty,true
+SYN-C-000063,2,2025-06-21,53545000,,uvelichenie obema rabot,true
+SYN-C-000067,1,2025-06-05,12414000,,uvelichenie obema rabot,true
+SYN-C-000069,1,2025-05-03,9755000,,uvelichenie obema rabot,true
+SYN-C-000070,1,2025-05-31,76495000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000070,2,2025-06-20,79163000,,uvelichenie obema rabot,true
+SYN-C-000072,1,2025-04-24,162450000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000079,1,2025-09-27,411867000,,uvelichenie obema rabot,true
+SYN-C-000079,2,2025-11-05,427953000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000080,1,2025-05-18,64347000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000084,1,2025-06-06,51451000,,udorozhanie materialov,true
+SYN-C-000089,1,2025-07-06,108314000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000089,2,2025-08-29,108576000,,uvelichenie obema rabot,true
+SYN-C-000090,1,2025-10-03,239801000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000092,1,2025-06-05,170599000,,dopolnitelnye raboty,true
+SYN-C-000092,2,2025-08-02,176077000,,dopolnitelnye raboty,true
+SYN-C-000093,1,2025-07-24,1649196000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000097,1,2025-05-02,,2025-09-27,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000099,1,2025-06-29,209076000,,uvelichenie obema rabot,true
+SYN-C-000101,1,2025-06-04,194245000,,udorozhanie materialov,true
+SYN-C-000110,1,2025-06-08,75448000,,dopolnitelnye raboty,true
+SYN-C-000111,1,2025-05-12,142771000,,uvelichenie obema rabot,true
+SYN-C-000114,1,2025-05-18,,2025-08-27,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000115,1,2025-06-18,57104000,,dopolnitelnye raboty,true
+SYN-C-000116,1,2025-05-17,39402000,,uvelichenie obema rabot,true
+SYN-C-000116,2,2025-06-23,39781000,,dopolnitelnye raboty,true
+SYN-C-000121,1,2025-07-10,145482000,,uvelichenie obema rabot,true
+SYN-C-000123,1,2025-06-05,144757000,,uvelichenie obema rabot,true
+SYN-C-000123,2,2025-06-30,148524000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000125,1,2025-08-10,1267898000,,udorozhanie materialov,true
+SYN-C-000130,1,2025-06-22,1116083000,,udorozhanie materialov,true
+SYN-C-000131,1,2025-07-05,25501000,,uvelichenie obema rabot,true
+SYN-C-000134,1,2025-07-17,265400000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000135,1,2025-06-28,1430768000,,dopolnitelnye raboty,true
+SYN-C-000146,1,2025-05-18,211968000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000148,1,2025-07-10,52081000,,dopolnitelnye raboty,true
+SYN-C-000150,1,2025-07-10,401715000,,udorozhanie materialov,true
+SYN-C-000156,1,2025-06-03,424876000,,dopolnitelnye raboty,true
+SYN-C-000160,1,2025-05-16,19876000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000169,1,2025-10-07,275868000,,dopolnitelnye raboty,true
+SYN-C-000171,1,2025-10-05,384387000,,uvelichenie obema rabot,true
+SYN-C-000171,2,2025-10-27,391074000,,dopolnitelnye raboty,true
+SYN-C-000177,1,2025-07-06,168833000,,uvelichenie obema rabot,true
+SYN-C-000177,2,2025-08-03,170518000,,udorozhanie materialov,true
+SYN-C-000178,1,2025-07-21,397289000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000179,1,2025-06-10,,2025-11-30,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000183,1,2025-06-19,62987000,,dopolnitelnye raboty,true
+SYN-C-000188,1,2025-07-17,118175000,,udorozhanie materialov,true
+SYN-C-000192,1,2025-06-07,86654000,,dopolnitelnye raboty,true
+SYN-C-000192,2,2025-07-16,89135000,,udorozhanie materialov,true
+SYN-C-000194,1,2025-09-07,,2026-01-16,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000197,1,2025-06-21,,2025-09-28,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000199,1,2025-06-21,142840000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000202,1,2025-09-28,308414000,,uvelichenie obema rabot,true
+SYN-C-000206,1,2025-07-07,833725000,,udorozhanie materialov,true
+SYN-C-000210,1,2025-06-09,,2026-01-02,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000211,1,2025-07-01,106723000,,udorozhanie materialov,true
+SYN-C-000211,2,2025-08-22,108231000,,dopolnitelnye raboty,true
+SYN-C-000212,1,2025-08-27,461381000,,udorozhanie materialov,true
+SYN-C-000219,1,2025-06-26,199805000,,udorozhanie materialov,true
+SYN-C-000222,1,2025-07-17,119286000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000223,1,2025-06-17,35993000,,udorozhanie materialov,true
+SYN-C-000227,1,2025-07-10,117809000,,dopolnitelnye raboty,true
+SYN-C-000227,2,2025-09-04,122204000,,dopolnitelnye raboty,true
+SYN-C-000232,1,2025-07-30,,2026-01-04,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000238,1,2025-07-16,345857000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000242,1,2025-09-02,,2025-11-04,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000246,1,2025-07-18,58227000,,dopolnitelnye raboty,true
+SYN-C-000251,1,2025-06-26,76989000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000265,1,2025-09-17,273841000,,udorozhanie materialov,true
+SYN-C-000268,1,2025-08-23,,2025-10-19,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000270,1,2025-06-24,199555000,,udorozhanie materialov,true
+SYN-C-000271,1,2025-08-01,78553000,,uvelichenie obema rabot,true
+SYN-C-000288,1,2025-08-15,49332000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000289,1,2025-08-12,88054000,,uvelichenie obema rabot,true
+SYN-C-000289,2,2025-10-06,89469000,,udorozhanie materialov,true
+SYN-C-000295,1,2025-09-28,692438000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000299,1,2025-07-16,460922000,,uvelichenie obema rabot,true
+SYN-C-000304,1,2025-07-25,153688000,,dopolnitelnye raboty,true
+SYN-C-000305,1,2025-08-20,148959000,,uvelichenie obema rabot,true
+SYN-C-000317,1,2025-09-07,206618000,,uvelichenie obema rabot,true
+SYN-C-000318,1,2025-08-27,754711000,,udorozhanie materialov,true
+SYN-C-000319,1,2025-08-16,,2025-11-18,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000321,1,2025-08-16,299123000,,dopolnitelnye raboty,true
+SYN-C-000321,2,2025-09-17,309247000,,udorozhanie materialov,true
+SYN-C-000322,1,2025-07-28,74016000,,uvelichenie obema rabot,true
+SYN-C-000323,1,2025-09-09,128387000,,dopolnitelnye raboty,true
+SYN-C-000325,1,2025-07-28,614440000,,udorozhanie materialov,true
+SYN-C-000325,2,2025-09-16,661255000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000332,1,2025-09-01,163222000,,udorozhanie materialov,true
+SYN-C-000338,1,2025-08-25,167622000,,dopolnitelnye raboty,true
+SYN-C-000339,1,2025-08-08,208949000,,uvelichenie obema rabot,true
+SYN-C-000340,1,2026-01-04,529556000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000342,1,2025-08-19,337401000,,dopolnitelnye raboty,true
+SYN-C-000343,1,2025-08-27,,2026-02-15,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000345,1,2025-08-26,64876000,,udorozhanie materialov,true
+SYN-C-000348,1,2025-09-26,30107000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000352,1,2025-08-03,444298000,,uvelichenie obema rabot,true
+SYN-C-000361,1,2025-09-05,228840000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000363,1,2025-10-06,,2026-01-02,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000365,1,2025-10-01,90565000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000365,2,2025-11-06,93342000,,uvelichenie obema rabot,true
+SYN-C-000374,1,2025-09-29,613290000,,uvelichenie obema rabot,true
+SYN-C-000377,1,2025-08-15,53902000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000377,2,2025-10-09,54648000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000386,1,2025-10-11,32971000,,uvelichenie obema rabot,true
+SYN-C-000389,1,2025-09-29,,2025-12-31,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000406,1,2025-11-05,404900000,,dopolnitelnye raboty,true
+SYN-C-000406,2,2025-12-03,410436000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000407,1,2025-09-27,159390000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000408,1,2025-10-30,297065000,,dopolnitelnye raboty,true
+SYN-C-000408,2,2025-12-19,299348000,,udorozhanie materialov,true
+SYN-C-000409,1,2025-09-20,74503000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000414,1,2025-09-28,138750000,,dopolnitelnye raboty,true
+SYN-C-000421,1,2025-08-29,90340000,,dopolnitelnye raboty,true
+SYN-C-000422,1,2025-09-05,150583000,,udorozhanie materialov,true
+SYN-C-000435,1,2025-10-14,226074000,,udorozhanie materialov,true
+SYN-C-000437,1,2026-02-04,247856000,,dopolnitelnye raboty,true
+SYN-C-000437,2,2026-03-05,256309000,,dopolnitelnye raboty,true
+SYN-C-000438,1,2025-10-13,93649000,,dopolnitelnye raboty,true
+SYN-C-000440,1,2025-09-17,55184000,,dopolnitelnye raboty,true
+SYN-C-000441,1,2025-11-03,136873000,,uvelichenie obema rabot,true
+SYN-C-000445,1,2025-11-17,80604000,,udorozhanie materialov,true
+SYN-C-000449,1,2025-10-22,271420000,,uvelichenie obema rabot,true
+SYN-C-000454,1,2025-11-08,105889000,,uvelichenie obema rabot,true
+SYN-C-000457,1,2025-10-12,357494000,,dopolnitelnye raboty,true
+SYN-C-000457,2,2025-12-01,,2026-04-17,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000458,1,2025-11-13,39064000,,udorozhanie materialov,true
+SYN-C-000458,2,2025-12-26,39739000,,dopolnitelnye raboty,true
+SYN-C-000462,1,2025-10-07,23904000,,udorozhanie materialov,true
+SYN-C-000463,1,2025-10-22,43994000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000469,1,2025-11-18,72143000,,uvelichenie obema rabot,true
+SYN-C-000471,1,2025-09-11,262323000,,uvelichenie obema rabot,true
+SYN-C-000481,1,2026-02-18,,2026-04-29,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000483,1,2025-11-21,334986000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000484,1,2025-11-12,132888000,,uvelichenie obema rabot,true
+SYN-C-000488,1,2025-10-29,120483000,,udorozhanie materialov,true
+SYN-C-000488,2,2025-12-27,122488000,,udorozhanie materialov,true
+SYN-C-000496,1,2025-11-14,,2026-04-18,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000497,1,2026-01-07,751340000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000502,1,2025-10-21,190011000,,dopolnitelnye raboty,true
+SYN-C-000503,1,2025-11-27,60388000,,dopolnitelnye raboty,true
+SYN-C-000504,1,2025-11-20,190836000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000508,1,2025-10-11,,2026-03-18,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000510,1,2025-10-12,32489000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000511,1,2025-12-08,29017000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000511,2,2026-01-29,29079000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000513,1,2025-11-09,103179000,,uvelichenie obema rabot,true
+SYN-C-000521,1,2025-12-11,3018753000,,dopolnitelnye raboty,true
+SYN-C-000521,2,2026-03-18,3189626000,2026-07-27,izmenenie proektnoy dokumentatsii,true
+SYN-C-000521,3,2026-05-20,3360498000,,udorozhanie materialov,true
+SYN-C-000522,1,2025-12-07,13342000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000522,2,2026-01-03,13808000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000530,1,2025-11-12,47585000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000535,1,2025-11-28,123193000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000546,1,2025-11-15,2390667000,,udorozhanie materialov,true
+SYN-C-000552,1,2025-12-02,26767000,,uvelichenie obema rabot,true
+SYN-C-000554,1,2026-03-18,426584000,,dopolnitelnye raboty,true
+SYN-C-000555,1,2025-12-13,472745000,,dopolnitelnye raboty,true
+SYN-C-000560,1,2025-11-26,86094000,,dopolnitelnye raboty,true
+SYN-C-000569,1,2025-11-15,64754000,,udorozhanie materialov,true
+SYN-C-000571,1,2026-02-22,505117000,,dopolnitelnye raboty,true
+SYN-C-000573,1,2025-12-03,118482000,,dopolnitelnye raboty,true
+SYN-C-000582,1,2025-12-12,70824000,,uvelichenie obema rabot,true
+SYN-C-000582,2,2026-02-07,71653000,,udorozhanie materialov,true
+SYN-C-000586,1,2026-01-21,321573000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000597,1,2025-11-28,160225000,,uvelichenie obema rabot,true
+SYN-C-000598,1,2025-12-21,448235000,,uvelichenie obema rabot,true
+SYN-C-000603,1,2025-12-21,167107000,,udorozhanie materialov,true
+SYN-C-000613,1,2026-01-06,,2026-04-15,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000621,1,2026-02-27,374391000,,udorozhanie materialov,true
+SYN-C-000621,2,2026-03-26,388942000,,udorozhanie materialov,true
+SYN-C-000624,1,2025-12-04,889789000,,udorozhanie materialov,true
+SYN-C-000624,2,2026-01-23,966057000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000627,1,2025-12-06,194308000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000629,1,2026-01-15,140082000,,uvelichenie obema rabot,true
+SYN-C-000635,1,2026-01-23,38861000,,uvelichenie obema rabot,true
+SYN-C-000635,2,2026-03-02,40411000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000636,1,2026-07-30,1658455000,,dopolnitelnye raboty,true
+SYN-C-000637,1,2026-03-21,233068000,,dopolnitelnye raboty,true
+SYN-C-000640,1,2026-01-29,,2026-06-27,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000645,1,2026-01-15,49809000,,udorozhanie materialov,true
+SYN-C-000646,1,2026-02-17,91415000,,udorozhanie materialov,true
+SYN-C-000650,1,2025-11-24,98093000,,dopolnitelnye raboty,true
+SYN-C-000650,2,2026-01-19,100477000,,dopolnitelnye raboty,true
+SYN-C-000651,1,2026-01-01,13182000,,uvelichenie obema rabot,true
+SYN-C-000653,1,2026-03-09,833124000,,uvelichenie obema rabot,true
+SYN-C-000654,1,2026-01-07,,2026-08-08,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000667,1,2026-02-22,92809000,,dopolnitelnye raboty,true
+SYN-C-000668,1,2026-01-23,104106000,,udorozhanie materialov,true
+SYN-C-000669,1,2025-12-02,2273849000,,dopolnitelnye raboty,true
+SYN-C-000672,1,2026-02-05,93226000,,udorozhanie materialov,true
+SYN-C-000676,1,2026-01-05,58994000,,dopolnitelnye raboty,true
+SYN-C-000678,1,2026-01-28,126210000,,uvelichenie obema rabot,true
+SYN-C-000678,2,2026-03-05,130514000,,uvelichenie obema rabot,true
+SYN-C-000682,1,2026-01-05,,2026-03-07,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000684,1,2026-01-13,165432000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000692,1,2026-01-09,104719000,,udorozhanie materialov,true
+SYN-C-000696,1,2026-01-07,86770000,,udorozhanie materialov,true
+SYN-C-000699,1,2026-02-01,116137000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000702,1,2026-01-18,35377000,,dopolnitelnye raboty,true
+SYN-C-000711,1,2026-01-03,,2026-05-03,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000715,1,2026-04-23,315665000,,udorozhanie materialov,true
+SYN-C-000717,1,2026-02-17,482229000,,uvelichenie obema rabot,true
+SYN-C-000719,1,2026-02-10,110661000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000721,1,2026-02-28,24460000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000723,1,2026-01-28,110604000,,uvelichenie obema rabot,true
+SYN-C-000734,1,2026-02-06,,2026-06-22,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000741,1,2026-04-22,377945000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000742,1,2026-01-21,,2026-05-04,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000743,1,2026-02-03,614438000,,dopolnitelnye raboty,true
+SYN-C-000748,1,2026-06-16,,2026-08-20,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000754,1,2026-03-27,43755000,,uvelichenie obema rabot,true
+SYN-C-000756,1,2026-02-21,539787000,,udorozhanie materialov,true
+SYN-C-000761,1,2026-01-24,60906000,,udorozhanie materialov,true
+SYN-C-000766,1,2026-02-08,55426000,,dopolnitelnye raboty,true
+SYN-C-000766,2,2026-04-09,57302000,,udorozhanie materialov,true
+SYN-C-000768,1,2026-02-19,183252000,,uvelichenie obema rabot,true
+SYN-C-000773,1,2026-03-11,181918000,,dopolnitelnye raboty,true
+SYN-C-000774,1,2026-05-08,293332000,,udorozhanie materialov,true
+SYN-C-000786,1,2026-05-08,244454000,,dopolnitelnye raboty,true
+SYN-C-000786,2,2026-06-08,246524000,,uvelichenie obema rabot,true
+SYN-C-000791,1,2026-02-20,,2026-05-04,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000802,1,2026-01-30,39810000,,udorozhanie materialov,true
+SYN-C-000805,1,2026-04-10,245645000,,dopolnitelnye raboty,true
+SYN-C-000806,1,2026-02-25,,2026-07-15,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000808,1,2026-04-28,830971000,,uvelichenie obema rabot,true
+SYN-C-000812,1,2026-06-16,418256000,,dopolnitelnye raboty,true
+SYN-C-000819,1,2026-02-17,103282000,,dopolnitelnye raboty,true
+SYN-C-000824,1,2026-06-28,214891000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000826,1,2026-03-10,75132000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000827,1,2026-04-04,122679000,,dopolnitelnye raboty,true
+SYN-C-000831,1,2026-03-07,79859000,,uvelichenie obema rabot,true
+SYN-C-000833,1,2026-02-28,58302000,,uvelichenie obema rabot,true
+SYN-C-000836,1,2026-02-20,110507000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000844,1,2026-02-25,105428000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000844,2,2026-04-20,105694000,,uvelichenie obema rabot,true
+SYN-C-000846,1,2026-02-26,230541000,,udorozhanie materialov,true
+SYN-C-000851,1,2026-05-25,362938000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000851,2,2026-06-26,376301000,,udorozhanie materialov,true
+SYN-C-000856,1,2026-03-13,32541000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000857,1,2026-02-24,79584000,,uvelichenie obema rabot,true
+SYN-C-000859,1,2026-03-31,76247000,,udorozhanie materialov,true
+SYN-C-000859,2,2026-05-25,78053000,,udorozhanie materialov,true
+SYN-C-000862,1,2026-06-18,759610000,,uvelichenie obema rabot,true
+SYN-C-000868,1,2026-04-26,121296000,,dopolnitelnye raboty,true
+SYN-C-000869,1,2026-07-31,221573000,,udorozhanie materialov,true
+SYN-C-000874,1,2026-04-04,185333000,,udorozhanie materialov,true
+SYN-C-000876,1,2026-04-23,97663000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000880,1,2026-03-29,111453000,,uvelichenie obema rabot,true
+SYN-C-000885,1,2026-05-08,67978000,,udorozhanie materialov,true
+SYN-C-000890,1,2026-11-07,1518685000,,uvelichenie obema rabot,true
+SYN-C-000896,1,2026-04-30,199311000,,udorozhanie materialov,true
+SYN-C-000908,1,2026-05-28,74451000,,uvelichenie obema rabot,true
+SYN-C-000916,1,2026-07-29,499076000,,dopolnitelnye raboty,true
+SYN-C-000919,1,2026-04-06,722600000,,udorozhanie materialov,true
+SYN-C-000919,2,2026-05-26,791418000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000921,1,2026-05-21,,2026-06-29,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-000930,1,2026-05-22,275760000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000936,1,2026-04-03,104316000,,uvelichenie obema rabot,true
+SYN-C-000936,2,2026-04-29,107574000,,uvelichenie obema rabot,true
+SYN-C-000939,1,2026-04-18,198898000,,dopolnitelnye raboty,true
+SYN-C-000947,1,2026-05-04,421661000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000951,1,2026-04-17,216732000,,dopolnitelnye raboty,true
+SYN-C-000953,1,2026-05-13,361734000,,uvelichenie obema rabot,true
+SYN-C-000954,1,2026-06-05,996935000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000955,1,2026-06-13,27396000,,udorozhanie materialov,true
+SYN-C-000957,1,2026-06-04,64269000,,dopolnitelnye raboty,true
+SYN-C-000957,2,2026-08-01,64486000,,dopolnitelnye raboty,true
+SYN-C-000958,1,2026-05-26,504429000,,udorozhanie materialov,true
+SYN-C-000959,1,2026-04-29,53771000,,dopolnitelnye raboty,true
+SYN-C-000972,1,2026-04-28,16338000,,uvelichenie obema rabot,true
+SYN-C-000972,2,2026-06-05,16952000,,uvelichenie obema rabot,true
+SYN-C-000975,1,2026-08-29,572653000,,dopolnitelnye raboty,true
+SYN-C-000980,1,2026-08-27,1971822000,,udorozhanie materialov,true
+SYN-C-000981,1,2026-09-22,438502000,,udorozhanie materialov,true
+SYN-C-000986,1,2026-06-06,268445000,,udorozhanie materialov,true
+SYN-C-000988,1,2026-10-01,371288000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-000990,1,2026-05-18,214427000,,udorozhanie materialov,true
+SYN-C-000998,1,2026-05-23,171832000,,udorozhanie materialov,true
+SYN-C-001004,1,2026-06-25,97627000,,uvelichenie obema rabot,true
+SYN-C-001008,1,2026-05-22,155650000,,udorozhanie materialov,true
+SYN-C-001010,1,2026-07-06,202949000,,dopolnitelnye raboty,true
+SYN-C-001010,2,2026-08-05,207631000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001011,1,2026-05-14,235735000,,udorozhanie materialov,true
+SYN-C-001012,1,2026-07-28,284036000,,dopolnitelnye raboty,true
+SYN-C-001014,1,2026-06-24,,2026-09-23,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001023,1,2026-10-16,,2027-01-14,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001027,1,2026-06-01,664584000,,dopolnitelnye raboty,true
+SYN-C-001027,2,2026-07-21,,2026-12-27,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001036,1,2026-07-03,81312000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001038,1,2026-05-24,177988000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001039,1,2026-05-22,230236000,,udorozhanie materialov,true
+SYN-C-001044,1,2026-06-14,91150000,,udorozhanie materialov,true
+SYN-C-001055,1,2026-08-24,280361000,,udorozhanie materialov,true
+SYN-C-001061,1,2026-07-22,86507000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001062,1,2026-07-28,104990000,,udorozhanie materialov,true
+SYN-C-001062,2,2026-09-05,108901000,,uvelichenie obema rabot,true
+SYN-C-001077,1,2026-08-06,,2026-11-02,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001081,1,2026-07-05,46904000,,uvelichenie obema rabot,true
+SYN-C-001081,2,2026-08-28,48156000,,udorozhanie materialov,true
+SYN-C-001086,1,2026-08-06,1127548000,,udorozhanie materialov,true
+SYN-C-001086,2,2026-08-27,1134612000,,udorozhanie materialov,true
+SYN-C-001093,1,2026-11-06,,2027-02-08,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001094,1,2026-07-20,27309000,,udorozhanie materialov,true
+SYN-C-001094,2,2026-08-11,27963000,,uvelichenie obema rabot,true
+SYN-C-001096,1,2026-07-26,279503000,,uvelichenie obema rabot,true
+SYN-C-001096,2,2026-08-18,285935000,,uvelichenie obema rabot,true
+SYN-C-001099,1,2026-07-05,94669000,,uvelichenie obema rabot,true
+SYN-C-001099,2,2026-08-14,98349000,,uvelichenie obema rabot,true
+SYN-C-001101,1,2026-06-22,171306000,,uvelichenie obema rabot,true
+SYN-C-001104,1,2026-09-12,263763000,,udorozhanie materialov,true
+SYN-C-001115,1,2026-09-09,245353000,,udorozhanie materialov,true
+SYN-C-001116,1,2026-06-06,91074000,,dopolnitelnye raboty,true
+SYN-C-001122,1,2026-06-20,44526000,,dopolnitelnye raboty,true
+SYN-C-001124,1,2026-08-11,554875000,,dopolnitelnye raboty,true
+SYN-C-001129,1,2026-09-14,730878000,,udorozhanie materialov,true
+SYN-C-001129,2,2026-10-25,742268000,,uvelichenie obema rabot,true
+SYN-C-001131,1,2026-06-19,365285000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001132,1,2026-08-28,357292000,,udorozhanie materialov,true
+SYN-C-001136,1,2026-07-10,620816000,,udorozhanie materialov,true
+SYN-C-001136,2,2026-08-29,685853000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001143,1,2026-07-24,34906000,,udorozhanie materialov,true
+SYN-C-001143,2,2026-09-15,35122000,,dopolnitelnye raboty,true
+SYN-C-001148,1,2026-07-23,65320000,,udorozhanie materialov,true
+SYN-C-001153,1,2026-09-02,576523000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001154,1,2026-11-14,300730000,,udorozhanie materialov,true
+SYN-C-001158,1,2026-08-30,76483000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001159,1,2026-08-20,88107000,,dopolnitelnye raboty,true
+SYN-C-001160,1,2026-07-22,,2026-10-02,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001165,1,2026-07-30,38219000,,dopolnitelnye raboty,true
+SYN-C-001169,1,2026-07-31,69885000,,uvelichenie obema rabot,true
+SYN-C-001174,1,2026-07-07,184256000,,dopolnitelnye raboty,true
+SYN-C-001180,1,2026-09-06,167230000,,dopolnitelnye raboty,true
+SYN-C-001186,1,2026-10-24,,2027-02-03,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001188,1,2026-10-16,2838230000,,uvelichenie obema rabot,true
+SYN-C-001189,1,2026-08-06,,2027-03-13,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001193,1,2026-09-06,107568000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001194,1,2026-08-31,102486000,,uvelichenie obema rabot,true
+SYN-C-001197,1,2026-09-11,69258000,,uvelichenie obema rabot,true
+SYN-C-001197,2,2026-10-25,71323000,,udorozhanie materialov,true
+SYN-C-001205,1,2026-09-20,129857000,,uvelichenie obema rabot,true
+SYN-C-001219,1,2026-09-12,337662000,,udorozhanie materialov,true
+SYN-C-001220,1,2026-10-14,205414000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001223,1,2026-09-30,55553000,,uvelichenie obema rabot,true
+SYN-C-001225,1,2026-09-19,176417000,,uvelichenie obema rabot,true
+SYN-C-001229,1,2026-09-15,118339000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001229,2,2026-10-14,119909000,,dopolnitelnye raboty,true
+SYN-C-001232,1,2026-10-17,131312000,,dopolnitelnye raboty,true
+SYN-C-001238,1,2026-10-05,21550000,,uvelichenie obema rabot,true
+SYN-C-001238,2,2026-10-26,21571000,,uvelichenie obema rabot,true
+SYN-C-001239,1,2026-08-26,,2027-02-11,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001244,1,2026-10-14,151455000,,dopolnitelnye raboty,true
+SYN-C-001247,1,2026-08-29,106612000,,udorozhanie materialov,true
+SYN-C-001249,1,2026-11-03,337462000,,uvelichenie obema rabot,true
+SYN-C-001256,1,2026-09-10,142914000,,udorozhanie materialov,true
+SYN-C-001263,1,2026-09-28,337570000,,uvelichenie obema rabot,true
+SYN-C-001268,1,2026-09-17,168914000,,uvelichenie obema rabot,true
+SYN-C-001271,1,2026-09-18,189463000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001277,1,2026-09-25,73174000,,dopolnitelnye raboty,true
+SYN-C-001281,1,2026-10-16,248485000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001282,1,2026-09-21,778040000,,dopolnitelnye raboty,true
+SYN-C-001288,1,2026-09-23,65154000,,uvelichenie obema rabot,true
+SYN-C-001289,1,2026-10-06,,2027-01-12,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001294,1,2026-10-01,,2026-12-14,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001298,1,2026-11-17,221490000,,dopolnitelnye raboty,true
+SYN-C-001300,1,2026-10-01,151810000,,uvelichenie obema rabot,true
+SYN-C-001301,1,2026-10-08,29801000,,uvelichenie obema rabot,true
+SYN-C-001303,1,2026-09-20,,2027-04-30,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001304,1,2026-11-01,66990000,,uvelichenie obema rabot,true
+SYN-C-001307,1,2026-09-26,140872000,,udorozhanie materialov,true
+SYN-C-001311,1,2026-09-17,,2026-12-06,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001322,1,2026-10-07,,2027-01-09,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001324,1,2026-09-24,12811000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001329,1,2026-10-27,84748000,,dopolnitelnye raboty,true
+SYN-C-001342,1,2026-09-14,115006000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001348,1,2026-11-16,,2027-04-25,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001351,1,2026-11-23,,2027-01-25,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001353,1,2026-11-06,169596000,,uvelichenie obema rabot,true
+SYN-C-001367,1,2026-10-22,102621000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001377,1,2026-11-04,67970000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001385,1,2026-11-13,96547000,,dopolnitelnye raboty,true
+SYN-C-001389,1,2026-11-08,,2027-02-12,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001394,1,2026-10-29,16894000,,uvelichenie obema rabot,true
+SYN-C-001396,1,2026-11-19,133203000,,uvelichenie obema rabot,true
+SYN-C-001397,1,2026-11-19,50535000,,uvelichenie obema rabot,true
+SYN-C-001410,1,2026-11-19,138575000,,uvelichenie obema rabot,true
+SYN-C-001413,1,2026-11-11,,2027-01-18,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001415,1,2026-11-18,75279000,,izmenenie proektnoy dokumentatsii,true
+SYN-C-001418,1,2026-11-01,63138000,,uvelichenie obema rabot,true
+SYN-C-001432,1,2026-11-16,,2027-03-01,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001433,1,2026-11-15,35921000,,dopolnitelnye raboty,true
+SYN-C-001436,1,2026-11-19,,2027-02-12,prodlenie sroka iz-za pogodnyh usloviy,true
+SYN-C-001440,1,2026-11-04,1178956000,,udorozhanie materialov,true
+SYN-C-001441,1,2026-11-12,84464000,,dopolnitelnye raboty,true
+SYN-C-001449,1,2026-11-20,122103000,,uvelichenie obema rabot,true

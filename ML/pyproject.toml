@@ -1,0 +1,13 @@
+# UzBrias — ML-ядро (пакет bidrig): проверки, модели, пайплайн. Ставится из backend/requirements.txt.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uzbrias-ml"
+version = "1.0.0"
+description = "Проверки на признаки сговора, модели и пайплайн артефактов UzBrias"
+requires-python = ">=3.12"
+
+[tool.setuptools]
+packages = ["bidrig", "bidrig.sources"]

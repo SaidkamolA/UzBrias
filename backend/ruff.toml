@@ -1,0 +1,15 @@
+line-length = 130
+target-version = "py312"
+extend-exclude = ["notebooks"]
+
+[lint]
+select = ["E", "F", "W", "B"]
+# l/I как имена в формулах и zip() без strict — сознательный стиль кода проекта
+ignore = ["E741", "B905"]
+
+[lint.per-file-ignores]
+"*/scripts/*" = ["E501"]
+# HTML-шаблон справки: длинные строки разметки
+"app/report.py" = ["E501"]
+"app/agent*.py" = ["E501"]
+"app/intents/templates.py" = ["E501"]

@@ -1,8 +1,35 @@
+# Python
 .venv/
+venv/
 __pycache__/
 *.pyc
 .pytest_cache/
-orchestra/.run/
-orchestra/work/
-.DS_Store
+.ruff_cache/
+*.egg-info/
 .env
+
+# Node / сборка веба
+node_modules/
+frontend/dist/
+
+# Системное и временное
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# Скачанные данные с названиями и контактами реальных фирм и людей: никогда не коммитить
+data/Uzbek_BRIAS_Data/data/external/
+.pseudonym_key
+
+# Выходы пайплайна и модели: собираются командой python -m bidrig.pipeline (см. README)
+ML/artifacts/
+ML/artifacts_real/
+ML/artifacts_synthetic/
+*.joblib
+
+# Zip-архивы для передачи (копии кода)
+archives/
+
+# Скриншоты проверки интерфейса (scripts/screenshots.mjs)
+presentation/screenshots/_tmp/

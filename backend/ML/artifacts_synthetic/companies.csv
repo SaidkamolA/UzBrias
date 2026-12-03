@@ -1,0 +1,223 @@
+company_stir,company_name,registration_date,charter_capital_uzs,okved,region,address,phone_hash,email_hash,status,liquidated_date,is_synthetic
+901012934,KO‘K MONTAJ INJINIRING MCHJ,2010-06-13,5000000000,43.99,Хорезмская область,"Urganch sh., Do‘stlik ko‘chasi 120",d91aaa2d55208f51,db50cad245dd506f,active,,true
+901537914,YANGI QURILISH PLYUS MCHJ,2012-10-15,127000000,41.20,Кашкадарьинская область,"Qarshi sh., Do‘stlik ko‘chasi 4",764fc1c4bcfce183,a2656ae1a6b31427,active,,true
+902718214,SAHRO YO‘L KOMPLEKS MCHJ,2011-06-16,29000000,42.11,Наманганская область,"Namangan sh., Oqtepa ko‘chasi 19",04f23e222fc035c1,d413ef21724e8ee6,active,,true
+903106960,MUSTAHKAM TEXNO PLYUS MCHJ,2019-08-23,813000000,42.22,Навоийская область,"Navoiy sh., Sohil ko‘chasi 68",e1e33e8e182edae4,67bb2b686fd120f4,active,,true
+903583371,MUSTAHKAM TA’MIR PLYUS MCHJ,2014-12-21,194000000,41.20,Наманганская область,"Namangan sh., Guliston ko‘chasi 35",eebbc1e0bf188b0a,d40178b59848acb5,active,,true
+903689437,SHAFAQ YO‘L PLYUS MCHJ,2012-10-19,360000000,41.20,Ферганская область,"Farg‘ona sh., Ipak yo‘li ko‘chasi 155",1a242e2734655475,f924b5cd7412a705,active,,true
+904810853,MUSTAHKAM MONTAJ SAVDO MCHJ,2016-03-01,1106000000,41.20,Ташкентская область,"Nurafshon sh., Chorbog‘ ko‘chasi 105",e610df26a59a9374,b756fc3c05ad193a,active,,true
+905051970,SHAMOL QURILISH PRO MCHJ,2012-02-10,837000000,41.20,город Ташкент,"Toshkent sh., Bunyodkor ko‘chasi 112",047ec0f3e6a8ecd8,3bc23d6048592865,active,,true
+905165707,KAMALAK OBOD INJINIRING MCHJ,2021-01-21,37000000,43.21,Хорезмская область,"Urganch sh., Bog‘ishamol ko‘chasi 49",62443ba1b7db2982,79ba7c19a9a6d5b3,active,,true
+905174975,SARVAR BUNYODKOR XOLDING MCHJ,2011-07-07,433000000,41.20,Бухарская область,"Buxoro sh., Sohil ko‘chasi 149",2227c480478be14f,608441066f4e0750,active,,true
+906207315,QOYA QURILISH SAVDO MCHJ,2026-03-16,2000000000,46.73,Кашкадарьинская область,"Qarshi sh., Ipak yo‘li ko‘chasi 63",6958fae91127b73e,491178e8df5b2b3e,active,,true
+906275544,SAHRO MEGA MAX MCHJ,2015-09-30,628000000,43.39,Ферганская область,"Farg‘ona sh., Oqtepa ko‘chasi 69",16bfb0e547b9151b,cf1a8fb493aec68a,active,,true
+906635281,ISTIQBOL TA’MIR SERVIS MCHJ,2023-01-02,375000000,42.21,Хорезмская область,"Urganch sh., Ipak yo‘li ko‘chasi 109",4923870dd2f6e42e,b0b5026f744c1e9c,active,,true
+906790234,UMID ARXITEKT PLYUS MCHJ,2025-06-15,256000000,46.73,Хорезмская область,"Urganch sh., Bog‘ishamol ko‘chasi 104",dc9574e5fbd12a7d,f6eb57ed85c0be0d,active,,true
+907152978,OSMON QURUVCHI SERVIS MCHJ,2020-03-08,931000000,42.11,Бухарская область,"Buxoro sh., Mustaqillik ko‘chasi 37",cef151c2668f5cef,e8afb6e8bae8003e,active,,true
+907158731,ZAMIN INVEST PRO AJ,2010-05-25,13000000,43.99,город Ташкент,"Toshkent sh., Guliston ko‘chasi 39",cfc5fc310b711065,dd0b45440d4d9e71,active,,true
+907318069,KO‘K INVEST TRADE MCHJ,2018-03-20,233000000,41.20,Кашкадарьинская область,"Qarshi sh., Navro‘z ko‘chasi 90",342af8433546d7a2,316c8b6088b37031,active,,true
+907584166,ARSLON STROY PLYUS AJ,2023-02-19,1112000000,43.39,Навоийская область,"Navoiy sh., Navro‘z ko‘chasi 87",f6384eec05a4fc59,b88e1b408e09e97d,active,,true
+908502460,BUNYOD ARXITEKT MAX MCHJ,2021-11-27,291000000,42.11,Самаркандская область,"Samarqand sh., Zarafshon ko‘chasi 129",f57824c67e774592,91c1561afc829fdd,active,,true
+908637501,GULZOR TARMOQ INJINIRING MCHJ,2012-04-19,98000000,42.11,Бухарская область,"Buxoro sh., Ipak yo‘li ko‘chasi 89",2806d1aaddc6ee79,65d7d7198df0988c,active,,true
+908866054,BUNYOD TARMOQ XOLDING MCHJ,2023-05-17,406000000,43.22,Джизакская область,"Jizzax sh., Bunyodkor ko‘chasi 160",bd148e8d247394c2,2675fcb3597df37f,active,,true
+908975324,OLTIN TEXNO KOMPLEKS MCHJ,2019-10-11,153000000,42.21,Сурхандарьинская область,"Termiz sh., Bahor ko‘chasi 16",e21554a2a042c2e8,9ce6ee2b548eb3a0,active,,true
+909993181,YANGI YO‘L INJINIRING MCHJ,2013-04-06,590000000,41.20,Ташкентская область,"Nurafshon sh., Do‘stlik ko‘chasi 119",7bcae61b901f4a35,fd881704ddb69e86,active,,true
+910300269,BUNYOD QURILISH PLYUS MCHJ,2017-09-21,120000000,42.11,Сырдарьинская область,"Guliston sh., Bog‘ishamol ko‘chasi 143",4dabca937a2105f9,7aed0813c3245f4f,active,,true
+910349841,KO‘K QURUVCHI SAVDO MCHJ,2021-01-25,765000000,41.20,Республика Каракалпакстан,"Nukus sh., Yoshlik ko‘chasi 178",f06951b2a8d2136b,f7d9e0ea12468302,active,,true
+910497972,MUSTAHKAM MEGA INJINIRING MCHJ,2018-06-28,140000000,41.20,Кашкадарьинская область,"Qarshi sh., Oqtepa ko‘chasi 57",1b87d7cceceb5d8b,b26edd93549f47c8,active,,true
+910907192,LOCHIN MEGA TRADE MCHJ,2013-11-06,1028000000,41.20,Сырдарьинская область,"Guliston sh., Bunyodkor ko‘chasi 48",b1673fb99152906d,21b2cdd9fd69c7f1,active,,true
+912409466,LOCHIN TEXNO KOMPLEKS MCHJ,2016-12-17,284000000,41.20,Сурхандарьинская область,"Termiz sh., Mehrjon ko‘chasi 21",27d605fa03b9f0c7,46b2db996c48ed89,active,,true
+912949359,QOYA MEGA SAVDO MCHJ,2018-06-05,564000000,42.21,Андижанская область,"Andijon sh., Chorbog‘ ko‘chasi 75",ae9d7eaf6e45f282,1e1187e67b96affc,active,,true
+914028815,SARVAR MEGA SAVDO MCHJ,2021-10-24,81000000,43.39,Хорезмская область,"Urganch sh., Bahor ko‘chasi 69",51a6b2e3ec56c1c7,214e9139deda5d8f,active,,true
+914638983,TONG INVEST INJINIRING AJ,2020-05-21,58000000,41.20,город Ташкент,"Toshkent sh., Navro‘z ko‘chasi 15, «Sharq» biznes markazi, 7-ofis",398f7bf4356a5583,d7858f3d76cc9eb3,active,,true
+914867205,BOSTON TARMOQ KOMPLEKS MCHJ,2020-10-15,78000000,41.20,Ферганская область,"Farg‘ona sh., Mehrjon ko‘chasi 128",e8a6550aeee0368b,8fe28889f031a03d,active,,true
+915074417,QOYA MEGA GROUP XK,2018-08-21,863000000,41.10,Андижанская область,"Andijon sh., Olmazor ko‘chasi 89",f2649ccd2b162566,1ed3bef8cfc49c4e,active,,true
+915208474,UMID OBOD GROUP MCHJ,2025-11-17,10000000,41.20,Андижанская область,"Andijon sh., Sohil ko‘chasi 138",9d5a6db4312c8628,8cb3f4db817f7c89,active,,true
+915349221,ISTIQBOL BETON SAVDO MCHJ,2012-04-21,328000000,43.99,Ташкентская область,"Nurafshon sh., Do‘stlik ko‘chasi 70",5aef1032f90adf31,1300b9397af62393,active,,true
+915419089,BARAKA STROY PRO MCHJ,2022-03-01,161000000,42.13,Сырдарьинская область,"Guliston sh., Olmazor ko‘chasi 179",816902ea0bef6059,1df5aef5c749646f,active,,true
+915627398,OLTIN INVEST SERVIS MCHJ,2012-08-20,1076000000,43.22,Наманганская область,"Namangan sh., Bog‘ishamol ko‘chasi 74",22041a182375d060,d63b8e58833f6b17,active,,true
+916563308,ZAMIN YO‘L KOMPLEKS MCHJ,2019-11-10,204000000,41.20,Наманганская область,"Namangan sh., Yangi hayot ko‘chasi 173",80a6150ec3154cda,53052417bf57c495,active,,true
+916968343,ZAMIN TARMOQ TRADE AJ,2023-01-07,1346000000,41.20,Ферганская область,"Farg‘ona sh., Do‘stlik ko‘chasi 16",bdbf83d63867e88c,7d9c7142298ac755,active,,true
+917665995,SHAMOL ARXITEKT MAX MCHJ,2016-04-12,1622000000,41.20,Навоийская область,"Navoiy sh., Yangi hayot ko‘chasi 116",a3a1430546ab8093,59ac8b96e141e94d,active,,true
+918003870,GULZOR STROY SAVDO MCHJ,2012-12-17,73000000,43.39,Республика Каракалпакстан,"Nukus sh., Olmazor ko‘chasi 91",81ed19548fcaab3f,d1424533af16751e,active,,true
+919222561,LOCHIN MONTAJ XOLDING MCHJ,2016-04-04,114000000,43.22,Хорезмская область,"Urganch sh., Nurafshon ko‘chasi 23",c3aea23af0ccc036,2325f8263db69cf2,active,,true
+919527718,ARSLON INVEST PRO MCHJ,2019-08-19,492000000,41.20,Бухарская область,"Buxoro sh., Bunyodkor ko‘chasi 97",07bb74cf172679f2,f1bca153f31ba4ee,active,,true
+920186725,SAHRO BUNYODKOR TRADE MCHJ,2011-07-07,2788000000,41.10,Сырдарьинская область,"Guliston sh., Bog‘ishamol ko‘chasi 112",ba139f33b59e8e99,604c585d03282de2,active,,true
+920272176,OSMON OBOD MAX MCHJ,2012-11-25,114000000,41.20,Ташкентская область,"Nurafshon sh., Yangi hayot ko‘chasi 82",bde8b7e8a026f5c8,948b4208c29f8eef,active,,true
+920698516,KAMALAK LOYIHA TRADE MCHJ,2013-04-19,2938000000,41.20,Андижанская область,"Andijon sh., Bog‘ishamol ko‘chasi 168",b4c37ccb947c38a9,4e5bf1b4e00948db,active,,true
+921094814,KO‘K BUNYODKOR SAVDO MCHJ,2023-03-09,207000000,41.20,Джизакская область,"Jizzax sh., Zarafshon ko‘chasi 108",d514d62da1503f16,e564f712b8c50f8d,active,,true
+921174111,QOYA QURUVCHI MAX MCHJ,2012-09-02,190000000,71.12,Самаркандская область,"Samarqand sh., Navro‘z ko‘chasi 90",cb570718b0b26f2d,37ca04442b4ff5fd,active,,true
+922595201,SAXOVAT BETON PRO MCHJ,2023-05-16,653000000,42.11,Самаркандская область,"Samarqand sh., Chorbog‘ ko‘chasi 96",ada37beb68234a26,7e4a47c4717bab1a,active,,true
+923846645,TONG STROY KOMPLEKS MCHJ,2015-08-12,71000000,41.20,Наманганская область,"Namangan sh., Yoshlik ko‘chasi 95",092a495ab2ffc856,918e2d42e73d5d6c,active,,true
+924513264,TONG MEGA INJINIRING MCHJ,2017-03-04,640000000,42.21,город Ташкент,"Toshkent sh., Nurafshon ko‘chasi 141",75d0535d266548a4,ba4a774c882780ba,active,,true
+925017106,TOG‘ TARMOQ SERVIS MCHJ,2020-01-18,62000000,43.21,Бухарская область,"Buxoro sh., Ipak yo‘li ko‘chasi 114",fd5911b4f1502f69,fe724a3e97b8098c,active,,true
+925714204,TONG TEXNO XOLDING AJ,2018-06-05,528000000,41.20,Бухарская область,"Buxoro sh., Oqtepa ko‘chasi 99",f272a3d14137cc3a,4e6a2f498ba015e0,liquidated,2025-09-30,true
+926299219,ZARIN TEXNO SAVDO XK,2013-09-25,452000000,43.22,Ташкентская область,"Nurafshon sh., Sohil ko‘chasi 32",bcea7e5c7a41c274,b2eeb4e1d8eea622,active,,true
+926738249,OLTIN BUNYODKOR TRADE MCHJ,2017-06-04,1397000000,43.39,город Ташкент,"Toshkent sh., Sohil ko‘chasi 6",1785931b2c31eb45,34e5aa2913653788,active,,true
+927384837,OLTIN YO‘L MAX MCHJ,2018-12-16,98000000,41.20,Бухарская область,"Buxoro sh., Yangi hayot ko‘chasi 114",e184c36f15b55ad9,b7784e19ece26579,active,,true
+928195150,YULDUZ INVEST TRADE AJ,2013-07-16,2488000000,41.20,город Ташкент,"Toshkent sh., Navro‘z ko‘chasi 15, «Sharq» biznes markazi, 3-ofis",74617bd802f5b22d,30b0ac6b8c6c7649,active,,true
+928747302,ZAMIN BUNYODKOR KOMPLEKS MCHJ,2021-02-16,190000000,41.20,Ташкентская область,"Nurafshon sh., Nurafshon ko‘chasi 172",cdce71ff7c07bf5b,f3ad39a9cb6d2996,active,,true
+929006642,OQ TA’MIR KOMPLEKS MCHJ,2011-04-05,133000000,41.20,Бухарская область,"Buxoro sh., Kamolon ko‘chasi 35",8971cf354c73197a,6d55fbc124dedf14,active,,true
+929121627,DIYOR TEXNO TRADE MCHJ,2014-04-30,651000000,41.20,Джизакская область,"Jizzax sh., Ipak yo‘li ko‘chasi 18",55db7f18dfc7d1ab,ba6fdc4a77e05558,active,,true
+929613302,DIYOR QURILISH GROUP MCHJ,2018-01-29,85000000,41.20,Ферганская область,"Farg‘ona sh., Guliston ko‘chasi 34",23f91c50ee53ec15,6861a32678a0ec9c,active,,true
+930071233,QOYA STROY SERVIS MCHJ,2021-08-12,131000000,42.11,Андижанская область,"Andijon sh., Ipak yo‘li ko‘chasi 179",3c4767aaf08c8b19,c3100446c929ab00,active,,true
+930296463,SARVAR ARXITEKT SAVDO MCHJ,2010-04-27,84000000,42.21,город Ташкент,"Toshkent sh., Bobur ko‘chasi 80",aba9a304eab023d6,62bf1917352cd2c3,active,,true
+930320208,GULZOR TEXNO KOMPLEKS AJ,2022-12-18,98000000,42.11,Хорезмская область,"Urganch sh., Do‘stlik ko‘chasi 15",fa634e31f6c8f6b9,121cdb54fd696b3b,active,,true
+930594300,KO‘K TARMOQ SAVDO AJ,2010-08-05,180000000,41.20,Андижанская область,"Andijon sh., Ipak yo‘li ko‘chasi 126",ef40bf8eb5fba5b3,1fcf797c067217e6,active,,true
+931122311,KO‘K BETON KOMPLEKS AJ,2011-11-30,78000000,43.39,город Ташкент,"Toshkent sh., Kamolon ko‘chasi 168",add92bc0a6706a7d,5d311d1fc79620f3,active,,true
+931138731,ZAMIN TARMOQ XOLDING MCHJ,2010-05-06,75000000,43.39,Кашкадарьинская область,"Qarshi sh., Olmazor ko‘chasi 121",dd744906c688cae1,e3e726c0bde21879,active,,true
+931604406,SAHRO MEGA SERVIS XK,2020-01-21,245000000,43.21,Сырдарьинская область,"Guliston sh., Mustaqillik ko‘chasi 87",ed4a1b1641cbba6a,b0cd37e1b52408d8,active,,true
+931745477,SARVAR BETON MAX XK,2019-06-04,458000000,42.99,Республика Каракалпакстан,"Nukus sh., Chorbog‘ ko‘chasi 171",ce14445e72ced09c,b79d5e71348dcc3a,active,,true
+931825056,TONG TEXNO SAVDO MCHJ,2020-12-02,245000000,43.39,город Ташкент,"Toshkent sh., Bog‘ishamol ko‘chasi 166",d67d3ed46a7479d9,519ccde815db6106,active,,true
+932046144,SAXOVAT YO‘L GROUP MCHJ,2015-09-25,546000000,42.22,Хорезмская область,"Urganch sh., Chorbog‘ ko‘chasi 64",3907fdcf459fd203,d97fb849f499d27c,active,,true
+932397955,LOCHIN BUNYODKOR SAVDO MCHJ,2017-11-30,196000000,41.20,Сырдарьинская область,"Guliston sh., Zarafshon ko‘chasi 119",ca807c116145941d,ed23bc52449d0de5,active,,true
+932423661,ARSLON INVEST INJINIRING MCHJ,2012-08-11,104000000,43.99,город Ташкент,"Toshkent sh., Yoshlik ko‘chasi 144",88ea24cd2337d8b9,d226577f82e4dc69,active,,true
+933308838,SAXOVAT STROY SERVIS MCHJ,2022-09-08,338000000,43.21,Кашкадарьинская область,"Qarshi sh., Istiqlol ko‘chasi 94",82eb9ba3dae9e0c5,985a3ebc2f53ab56,active,,true
+934220475,SHAMOL STROY SERVIS MCHJ,2021-08-13,123000000,42.11,Республика Каракалпакстан,"Nukus sh., Nurafshon ko‘chasi 148",84b676828df60dbf,5483303c9f846b9a,active,,true
+934675467,CHINOR LOYIHA PRO AJ,2025-12-03,263000000,46.73,Джизакская область,"Jizzax sh., Yoshlik ko‘chasi 84",9144c315e4a82762,6d92e8b5804fd0c3,active,,true
+935965035,ISTIQBOL STROY SAVDO AJ,2012-09-10,94000000,42.11,Ташкентская область,"Nurafshon sh., Bobur ko‘chasi 133",0328b674bf2ee471,3fa4b986ea0c6748,active,,true
+936491936,SAHRO BUNYODKOR INJINIRING MCHJ,2016-01-25,171000000,42.22,Бухарская область,"Buxoro sh., Chorbog‘ ko‘chasi 26",c89abcfd43d4b039,d03050fe6950d384,active,,true
+936809327,TONG MONTAJ INJINIRING MCHJ,2015-11-11,416000000,43.99,Сурхандарьинская область,"Termiz sh., Yangi hayot ko‘chasi 171",5cca5e49f7ffc590,ef55beb663721068,active,,true
+936998437,OQ BUNYODKOR GROUP MCHJ,2021-11-22,153000000,41.20,Навоийская область,"Navoiy sh., Chorbog‘ ko‘chasi 128",6dce8ed8ea1f720f,fafdb9b42e674434,active,,true
+937230694,BARAKA OBOD MAX XK,2018-06-30,360000000,42.21,Хорезмская область,"Urganch sh., Chorbog‘ ko‘chasi 79",eb9c21bc8bd67516,174805fc43a51522,active,,true
+937392184,KO‘K OBOD MAX MCHJ,2018-10-15,3087000000,41.10,Ферганская область,"Farg‘ona sh., Yangi hayot ko‘chasi 58",946c654db910b4d1,05e09ed4a7a394b7,active,,true
+937912506,YULDUZ MONTAJ INJINIRING MCHJ,2018-01-01,624000000,42.13,Сурхандарьинская область,"Termiz sh., Bog‘ishamol ko‘chasi 111",a543355c977ff226,9ee782c256f82048,active,,true
+938430666,BARAKA ARXITEKT SAVDO MCHJ,2018-07-29,1241000000,42.11,Ферганская область,"Farg‘ona sh., Chorbog‘ ko‘chasi 84",e7d4638ed1a02db0,de7f568b81d3c116,active,,true
+939096061,TOG‘ LOYIHA XOLDING MCHJ,2011-12-14,635000000,41.20,Наманганская область,"Namangan sh., Bahor ko‘chasi 3",e0d383e2e156b4ca,fded511fb4bd1b61,active,,true
+940216910,SAXOVAT QURILISH SAVDO MCHJ,2018-03-15,715000000,43.22,Наманганская область,"Namangan sh., Yoshlik ko‘chasi 160",ffde90a86337c051,c0e421e73836a2e6,active,,true
+940427646,UMID BETON PRO XK,2014-08-29,799000000,42.21,Навоийская область,"Navoiy sh., Sohil ko‘chasi 52",42d9e289beec3389,c5f8c6b473600738,active,,true
+940499406,QOYA YO‘L INJINIRING MCHJ,2013-04-23,579000000,43.39,Наманганская область,"Namangan sh., Bog‘ishamol ko‘chasi 160",e32486e4f061a7c5,abeb2fb4e7d66c1c,active,,true
+941228722,MUSTAHKAM INVEST XOLDING MCHJ,2016-10-29,46000000,42.21,Сырдарьинская область,"Guliston sh., Olmazor ko‘chasi 25",62f3938a50d7c4f4,0d58f11d0ee51a29,active,,true
+941885960,BOSTON STROY GROUP XK,2014-12-10,700000000,41.20,Самаркандская область,"Samarqand sh., Bahor ko‘chasi 179",18df961a583f1f10,c9274b23be9e7ce5,active,,true
+941930099,YULDUZ YO‘L TRADE MCHJ,2019-05-27,565000000,41.20,Самаркандская область,"Samarqand sh., Bahor ko‘chasi 149",aeee297f99863417,c908eacf93155417,active,,true
+942280861,ISTIQBOL BETON PRO MCHJ,2020-02-04,611000000,41.10,Республика Каракалпакстан,"Nukus sh., Bahor ko‘chasi 148",9e314b2c4a5a5d10,6489c4a27963dd3c,active,,true
+943060990,SAXOVAT BETON SAVDO MCHJ,2017-06-10,3731000000,43.99,город Ташкент,"Toshkent sh., Istiqlol ko‘chasi 40",c82a22b71959c5f5,f9df2e38b39218b1,active,,true
+944099363,ZAMIN QURUVCHI GROUP AJ,2017-05-20,131000000,43.22,Сурхандарьинская область,"Termiz sh., Istiqlol ko‘chasi 153",a51b6122077a43bf,0513eda3dfdda984,active,,true
+944526737,NUR ARXITEKT INJINIRING MCHJ,2011-10-28,93000000,42.22,Сурхандарьинская область,"Termiz sh., Mehrjon ko‘chasi 123",ae07d741d28cfdae,ce0545488684fc4c,active,,true
+944830739,ARSLON ARXITEKT XOLDING MCHJ,2020-08-31,80000000,43.39,Республика Каракалпакстан,"Nukus sh., Oqtepa ko‘chasi 51",f50b604401ab2da1,65bb1d3a886898bf,active,,true
+945046083,YULDUZ QURUVCHI XOLDING MCHJ,2010-11-22,297000000,41.20,Ташкентская область,"Nurafshon sh., Mehrjon ko‘chasi 162",f7f2f7cb2bfecf89,65caa44a2586e6c5,active,,true
+945069344,SAXOVAT MONTAJ KOMPLEKS MCHJ,2011-06-11,398000000,43.99,Джизакская область,"Jizzax sh., Istiqlol ko‘chasi 54",fb70f818e200277e,7df7c3395ae87e95,active,,true
+945146154,BUNYOD MONTAJ XOLDING MCHJ,2019-05-14,465000000,41.20,Самаркандская область,"Samarqand sh., Zarafshon ko‘chasi 25",18bb2496a5c0249f,830bf7babe0d9069,active,,true
+945433350,YANGI TARMOQ TRADE MCHJ,2017-11-19,127000000,41.20,Джизакская область,"Jizzax sh., Kamolon ko‘chasi 67",4549a24de557d8b8,9ff97d0804251bcb,active,,true
+945837629,YANGI QURUVCHI KOMPLEKS MCHJ,2010-05-27,157000000,43.39,Республика Каракалпакстан,"Nukus sh., Ipak yo‘li ko‘chasi 108",ecd551b267b0a3cf,6b6dbd3c79a5b806,active,,true
+946181273,TOG‘ YO‘L INJINIRING XK,2015-05-25,144000000,41.20,Сурхандарьинская область,"Termiz sh., Mustaqillik ko‘chasi 137",d11edc6658a16d09,7d076ed6744a16ac,active,,true
+946516814,QOYA OBOD SAVDO MCHJ,2019-07-15,496000000,43.22,Андижанская область,"Andijon sh., Ipak yo‘li ko‘chasi 100",16c9a466b2601b47,4dc136c51310c663,active,,true
+946722993,ZARIN INVEST PLYUS XK,2014-05-09,31000000,42.11,Ферганская область,"Farg‘ona sh., Bobur ko‘chasi 123",520c228836d114a3,f075f832520cf75e,active,,true
+946759893,ARSLON YO‘L PLYUS MCHJ,2023-02-25,558000000,71.12,Хорезмская область,"Urganch sh., Bog‘ishamol ko‘chasi 153",788544369f95ce50,439fb449bca10790,active,,true
+946841664,ISTIQBOL BUNYODKOR SERVIS MCHJ,2010-02-12,619000000,42.21,Бухарская область,"Buxoro sh., Nurafshon ko‘chasi 122",6d34b7627bb2ef4e,739d14e404e7d7e2,active,,true
+947478259,YANGI LOYIHA INJINIRING MCHJ,2019-09-06,121000000,42.13,Навоийская область,"Navoiy sh., Bahor ko‘chasi 76",fa619197da2ad8e7,71855b49315756ed,active,,true
+948981342,YULDUZ TEXNO TRADE MCHJ,2013-01-06,192000000,42.11,Сурхандарьинская область,"Termiz sh., Olmazor ko‘chasi 64",8e9bbe214a5897b1,902dddb98149bb28,active,,true
+949181258,OLTIN YO‘L PRO MCHJ,2019-01-09,112000000,42.11,Сырдарьинская область,"Guliston sh., Nurafshon ko‘chasi 101",50f8db7e0b129bf7,6993d4b05af95238,active,,true
+949673811,NUR OBOD SAVDO MCHJ,2014-04-23,106000000,42.11,Наманганская область,"Namangan sh., Istiqlol ko‘chasi 119",dace7b76a0e2f9a1,28b9c9b215e43c98,active,,true
+949764770,SARVAR TA’MIR MAX MCHJ,2022-06-10,430000000,42.21,Ферганская область,"Farg‘ona sh., Bahor ko‘chasi 44",5808c0c4ca40c614,6a1b9417f0c45d19,active,,true
+949936745,OSMON BETON TRADE MCHJ,2022-11-04,267000000,71.12,Андижанская область,"Andijon sh., Istiqlol ko‘chasi 108",45571c2deb4d2ed2,ceb128a1497082f1,active,,true
+950576231,LOCHIN TA’MIR MAX MCHJ,2017-03-09,51000000,41.20,Хорезмская область,"Urganch sh., Bunyodkor ko‘chasi 70",1d411079984427aa,87f25d35fca897a8,active,,true
+950927091,ARSLON BETON KOMPLEKS MCHJ,2023-02-04,464000000,71.12,Ташкентская область,"Nurafshon sh., Yangi hayot ko‘chasi 100",af6149ec7bf7b1bd,191bef90ee93f04a,active,,true
+951438544,UMID INVEST INJINIRING MCHJ,2017-08-07,320000000,42.22,Сырдарьинская область,"Guliston sh., Chorbog‘ ko‘chasi 85",9d99082d786c1014,d99856f1d47d2203,active,,true
+952007191,YULDUZ STROY GROUP MCHJ,2014-10-07,158000000,41.20,Бухарская область,"Buxoro sh., Bobur ko‘chasi 49",2dc1c64079c264f4,6bafce07b2d13272,active,,true
+952491038,OSMON MEGA MAX MCHJ,2020-04-21,190000000,41.20,Сурхандарьинская область,"Termiz sh., Istiqlol ko‘chasi 147",ae3596808ce38057,4d00dd9ae3bf423d,active,,true
+952903939,SHAMOL BUNYODKOR GROUP MCHJ,2012-08-17,654000000,41.20,Самаркандская область,"Samarqand sh., Bog‘ishamol ko‘chasi 85",891c3dee7f1652d1,e212ca852a7eb6ef,active,,true
+952962524,BOSTON BUNYODKOR PRO MCHJ,2023-05-11,472000000,41.20,Бухарская область,"Buxoro sh., Bog‘ishamol ko‘chasi 39",e20c01ce18a0b348,02152d624323f2fc,active,,true
+953034611,TONG ARXITEKT KOMPLEKS MCHJ,2022-03-16,715000000,41.20,город Ташкент,"Toshkent sh., Navro‘z ko‘chasi 15, «Sharq» biznes markazi, 12-ofis",036351dc27f4620c,3b3f3c698761236a,active,,true
+953248008,YULDUZ MONTAJ SAVDO XK,2014-10-30,1740000000,41.20,город Ташкент,"Toshkent sh., Sohil ko‘chasi 6",4945564401c446e7,00cc47e40033411c,active,,true
+954208292,SHAMOL QURILISH INJINIRING XK,2020-02-06,118000000,42.11,Ферганская область,"Farg‘ona sh., Mehrjon ko‘chasi 94",58421f3bbf377f05,c41c30b3217acd3d,active,,true
+954344451,UMID STROY GROUP MCHJ,2013-03-13,193000000,41.20,Джизакская область,"Jizzax sh., Kamolon ko‘chasi 163",cbc31166106c9560,86b8cb65659466bf,active,,true
+954347930,SHAFAQ TA’MIR GROUP MCHJ,2015-10-14,114000000,41.20,Республика Каракалпакстан,"Nukus sh., Bunyodkor ko‘chasi 149",157576aec30af589,0ea4b99a401f4c4d,active,,true
+955831720,YANGI OBOD XOLDING XK,2016-10-18,253000000,43.22,Андижанская область,"Andijon sh., Bunyodkor ko‘chasi 57",2e3217080898a282,d7e02a7a684c18b0,active,,true
+955924223,SAHRO STROY INJINIRING MCHJ,2010-06-01,415000000,42.11,Сурхандарьинская область,"Termiz sh., Navro‘z ko‘chasi 85",88ecbbe79b337117,84ad16e1a0e17f03,active,,true
+956781150,SAHRO MONTAJ XOLDING MCHJ,2021-11-10,2225000000,42.13,Кашкадарьинская область,"Qarshi sh., Bog‘ishamol ko‘chasi 49",fa7a7a171646e6b2,a37c9c124238b65d,active,,true
+958416215,ISTIQBOL STROY INJINIRING MCHJ,2022-09-08,445000000,42.99,Сырдарьинская область,"Guliston sh., Mustaqillik ko‘chasi 47",d92e1fd340a30c4b,d700c998ca087be3,active,,true
+958461321,SHAMOL OBOD PRO MCHJ,2015-07-01,261000000,41.20,Ферганская область,"Farg‘ona sh., Sohil ko‘chasi 165",30f8f6b24fd76145,09fb49c9ac83d6da,active,,true
+959019538,CHINOR TA’MIR SERVIS MCHJ,2013-10-15,1811000000,41.20,Хорезмская область,"Urganch sh., Bobur ko‘chasi 162",2de4d160659f2ce3,0fb2325962b23f22,active,,true
+959763817,UMID BETON KOMPLEKS XK,2022-01-10,1372000000,43.39,Ферганская область,"Farg‘ona sh., Guliston ko‘chasi 152",f3f314cf0dc2e58a,5e9b66067b10940c,active,,true
+960771540,BOSTON TEXNO XOLDING MCHJ,2012-02-01,117000000,43.39,Сырдарьинская область,"Guliston sh., Yoshlik ko‘chasi 98",fd4f8bb226193666,462379942dfa9054,active,,true
+960830085,UMID LOYIHA KOMPLEKS MCHJ,2021-04-09,85000000,41.20,Андижанская область,"Andijon sh., Mehrjon ko‘chasi 103",0c797e11c7d35f37,d2b86a7fdaf33e3d,active,,true
+961154360,TONG QURILISH SERVIS MCHJ,2012-12-16,48000000,41.20,город Ташкент,"Toshkent sh., Bobur ko‘chasi 67",417fe6de8940f140,cde462b4ccc1abdd,active,,true
+961989047,SHAMOL MONTAJ XOLDING MCHJ,2013-04-04,692000000,41.20,Сурхандарьинская область,"Termiz sh., Istiqlol ko‘chasi 158",66bb86ce256cef32,30bc2583a64c929b,active,,true
+962189777,SHAMOL MEGA PRO MCHJ,2013-07-20,481000000,41.20,Наманганская область,"Namangan sh., Sohil ko‘chasi 126",e37e10a9a1bd90c5,c5e770d7c0f633f6,active,,true
+962353627,IRMOQ TEXNO PLYUS MCHJ,2020-02-24,572000000,41.20,Наманганская область,"Namangan sh., Mehrjon ko‘chasi 9",edfff95e96ff7eba,508b5b0804a3f4d3,active,,true
+962892610,OQ LOYIHA INJINIRING AJ,2017-07-08,521000000,41.20,Ташкентская область,"Nurafshon sh., Bunyodkor ko‘chasi 36",e8492578251f70ae,6fc668929744ab91,active,,true
+963859119,YANGI ARXITEKT SAVDO MCHJ,2013-09-29,104000000,41.20,Ферганская область,"Farg‘ona sh., Kamolon ko‘chasi 33",1c65c7341e90f665,4e4bde081ad605ee,active,,true
+963925034,TOG‘ LOYIHA INJINIRING MCHJ,2018-04-16,29000000,41.20,Джизакская область,"Jizzax sh., Bobur ko‘chasi 95",1b1a645dcc357723,9beb8795cf5dd964,active,,true
+964126534,SHAMOL BUNYODKOR SAVDO MCHJ,2022-04-02,354000000,41.20,Кашкадарьинская область,"Qarshi sh., Bunyodkor ko‘chasi 83",dd744906c688cae1,2fa25052d2263f44,active,,true
+964487311,SAXOVAT TA’MIR INJINIRING MCHJ,2018-02-18,60000000,71.12,Самаркандская область,"Samarqand sh., Yoshlik ko‘chasi 81",9e3947bdd9331e96,0bc7f16ed7e141b4,active,,true
+964535352,TONG MEGA KOMPLEKS MCHJ,2018-09-03,497000000,41.20,Навоийская область,"Navoiy sh., Bunyodkor ko‘chasi 11",16c10aa45484536f,0d74ef9857fb4c03,active,,true
+965604760,TONG TEXNO SAVDO AJ,2015-12-14,427000000,41.20,Бухарская область,"Buxoro sh., Guliston ko‘chasi 52",b11846d3ef64010e,5dce7cf9ced73c6a,active,,true
+966161965,SARVAR BETON TRADE XK,2016-08-18,1157000000,41.20,Самаркандская область,"Samarqand sh., Kamolon ko‘chasi 137",9a4c4bc01f07f020,1bf50ef9a254ec46,active,,true
+967473655,SAHRO TEXNO SAVDO MCHJ,2020-01-23,299000000,41.20,Сурхандарьинская область,"Termiz sh., Do‘stlik ko‘chasi 130",a308107f46d84404,bc4abaaea5b66524,active,,true
+967491833,TONG QURILISH XOLDING MCHJ,2022-11-25,60000000,43.21,Навоийская область,"Navoiy sh., Bog‘ishamol ko‘chasi 84",82f4b0d85132c5d6,c35d830aa18be334,active,,true
+967803360,BUNYOD BUNYODKOR MAX MCHJ,2011-10-15,570000000,43.39,Самаркандская область,"Samarqand sh., Yoshlik ko‘chasi 170",18f845aab1bf3f3c,6f80eaece0f4e685,active,,true
+968041119,IRMOQ BETON PRO MCHJ,2010-04-06,193000000,42.11,Сурхандарьинская область,"Termiz sh., Zarafshon ko‘chasi 108",632ee197edb8dc34,3eea85cad0643655,active,,true
+968181672,TOG‘ ARXITEKT TRADE MCHJ,2019-12-08,193000000,41.20,Ферганская область,"Farg‘ona sh., Mustaqillik ko‘chasi 71",63eeb536d78a83ae,a59338e4e9d1c3df,active,,true
+968965238,GULZOR LOYIHA PRO MCHJ,2013-04-27,122000000,43.22,город Ташкент,"Toshkent sh., Guliston ko‘chasi 162",dc2a2204a14421ce,6a750c2833bae4e9,active,,true
+969192147,KO‘K TARMOQ SERVIS MCHJ,2014-11-18,312000000,41.20,Джизакская область,"Jizzax sh., Chorbog‘ ko‘chasi 52",61ff2b45163a535c,4860216fab4f596b,active,,true
+969672494,OLTIN QURUVCHI GROUP MCHJ,2014-10-05,207000000,41.20,Ферганская область,"Farg‘ona sh., Navro‘z ko‘chasi 37",73a06945321fa56d,7fd473028f35d541,active,,true
+969782482,BUNYOD TA’MIR SAVDO MCHJ,2022-08-24,342000000,42.11,Джизакская область,"Jizzax sh., Kamolon ko‘chasi 32",359d936d453be671,222788b868e8491e,active,,true
+970938632,IRMOQ QURUVCHI GROUP MCHJ,2020-01-22,232000000,41.20,Самаркандская область,"Samarqand sh., Nurafshon ko‘chasi 175",9b612363baba25c3,fd656d965f3b19e4,active,,true
+971757667,GULZOR QURILISH TRADE MCHJ,2012-06-27,284000000,41.20,Сурхандарьинская область,"Termiz sh., Bunyodkor ko‘chasi 167",2a025cc151519d7d,3bf069c93829efd7,active,,true
+971895898,TONG LOYIHA PLYUS MCHJ,2015-10-27,191000000,41.20,Наманганская область,"Namangan sh., Ipak yo‘li ko‘chasi 137",e33683cb7f97574c,4de443ffa6c51e94,active,,true
+972045915,SARVAR INVEST MAX MCHJ,2010-02-19,327000000,42.11,Наманганская область,"Namangan sh., Olmazor ko‘chasi 156",c668d839e7dcddc4,e539db549e22554e,active,,true
+972703948,MUSTAHKAM STROY KOMPLEKS MCHJ,2025-11-06,15000000,46.73,Ташкентская область,"Nurafshon sh., Oqtepa ko‘chasi 106",f7262d7e3a01abfe,fd03d7f4db1243fc,active,,true
+972991091,KO‘K YO‘L MAX MCHJ,2017-10-24,391000000,42.22,Кашкадарьинская область,"Qarshi sh., Bobur ko‘chasi 92",f54f2ceb1cc3ff54,c6f363d54ea1e27c,active,,true
+973041925,ARSLON YO‘L KOMPLEKS AJ,2026-03-11,15000000,46.73,Наманганская область,"Namangan sh., Do‘stlik ko‘chasi 144",2511306040435908,e3276244b2cc53d0,active,,true
+973379556,YANGI LOYIHA MAX MCHJ,2019-08-08,332000000,41.10,город Ташкент,"Toshkent sh., Ipak yo‘li ko‘chasi 116",37bcb1c92862962e,b2d6f0aecae63c0f,active,,true
+973595861,NUR INVEST PRO MCHJ,2021-03-10,658000000,41.20,город Ташкент,"Toshkent sh., Navro‘z ko‘chasi 15, «Sharq» biznes markazi, 21-ofis",edc83734862b5d7a,22580ee4c1afa57d,active,,true
+974490059,TOG‘ QURUVCHI KOMPLEKS MCHJ,2011-08-27,186000000,43.39,Наманганская область,"Namangan sh., Mustaqillik ko‘chasi 176",de6b2298dc3f0208,66969f91516869aa,active,,true
+974851446,ARSLON TA’MIR GROUP MCHJ,2021-06-24,2241000000,42.11,Хорезмская область,"Urganch sh., Istiqlol ko‘chasi 85",4a061b5b5e86cacd,7839223ecbcc700b,active,,true
+974973131,ARSLON OBOD TRADE XK,2010-08-17,221000000,41.20,Ферганская область,"Farg‘ona sh., Sohil ko‘chasi 127",d51029229eba24cb,4911bcd4f6b7f338,active,,true
+975964305,TOG‘ INVEST INJINIRING MCHJ,2022-09-30,312000000,43.39,Ферганская область,"Farg‘ona sh., Ipak yo‘li ko‘chasi 65",a4385ab973059fb9,aa0637d68df03c8c,active,,true
+976232608,ISTIQBOL LOYIHA SERVIS MCHJ,2016-01-24,795000000,42.13,Ташкентская область,"Nurafshon sh., Bog‘ishamol ko‘chasi 34",e34abb8507c10865,89bada5ead9920ab,active,,true
+976243170,QOYA MONTAJ INJINIRING MCHJ,2013-09-06,487000000,41.20,Ташкентская область,"Nurafshon sh., Kamolon ko‘chasi 60",623f0e7732bfbb90,3b28bcf83f2b0a07,active,,true
+976399816,KAMALAK OBOD PLYUS MCHJ,2016-07-05,549000000,41.20,Ферганская область,"Farg‘ona sh., Bobur ko‘chasi 21",cc22fd7cdac631d7,6912ffd7bbef92e9,active,,true
+976421035,BOSTON TEXNO SAVDO MCHJ,2012-11-24,491000000,41.20,город Ташкент,"Toshkent sh., Istiqlol ko‘chasi 14",3c8675165f69f274,ef1f076a38588983,active,,true
+976746938,BOSTON TARMOQ PLYUS MCHJ,2013-07-02,2197000000,41.20,город Ташкент,"Toshkent sh., Yangi hayot ko‘chasi 57",0f2928723870a3ca,b79b6492b6f5157c,active,,true
+977207680,ARSLON QURUVCHI TRADE MCHJ,2016-07-15,193000000,43.22,Сурхандарьинская область,"Termiz sh., Sohil ko‘chasi 19",7f2c8683901eea66,4a1be57a679962a8,active,,true
+977995623,ISTIQBOL BETON PLYUS MCHJ,2014-07-19,806000000,42.21,Навоийская область,"Navoiy sh., Zarafshon ko‘chasi 150",de15f4142cf88ae0,f978dd9f06ff3310,active,,true
+980298929,DIYOR TEXNO MAX XK,2016-06-01,876000000,41.20,Самаркандская область,"Samarqand sh., Chorbog‘ ko‘chasi 11",56479f2f8276ba91,c7e62f0bbc05ad1e,active,,true
+980810814,OLTIN TEXNO PRO XK,2018-06-17,201000000,42.22,Кашкадарьинская область,"Qarshi sh., Chorbog‘ ko‘chasi 139",e38ab595ca3b5eaa,272b271c078c24cf,active,,true
+981290534,SARVAR TARMOQ XOLDING MCHJ,2013-10-29,243000000,41.20,Навоийская область,"Navoiy sh., Guliston ko‘chasi 73",762afdc84417d857,d7a1cfe731364ceb,active,,true
+981880990,SHAFAQ QURILISH XOLDING MCHJ,2018-04-17,2007000000,42.11,Наманганская область,"Namangan sh., Bobur ko‘chasi 30",5caf2bd588a8a39f,c5a461739107abbf,active,,true
+981971967,TONG YO‘L SAVDO MCHJ,2017-02-20,217000000,43.39,Навоийская область,"Navoiy sh., Yoshlik ko‘chasi 165",4022ed8067dcd4f2,b09b54ebb92e183e,active,,true
+983213042,SAHRO OBOD KOMPLEKS MCHJ,2013-05-01,513000000,42.22,Кашкадарьинская область,"Qarshi sh., Do‘stlik ko‘chasi 95",8c4a036396c5bf3a,734b274495062d22,active,,true
+983246021,BARAKA TEXNO SAVDO MCHJ,2010-12-07,469000000,41.20,Андижанская область,"Andijon sh., Ipak yo‘li ko‘chasi 132",661a37ce7f5c10df,4b204049a717aa24,active,,true
+983683100,QOYA INVEST XOLDING MCHJ,2017-09-19,78000000,43.39,Сурхандарьинская область,"Termiz sh., Chorbog‘ ko‘chasi 49",91b5ebc42f118fd5,90cc42e2b09b9738,active,,true
+984265462,KAMALAK QURILISH MAX MCHJ,2012-01-16,580000000,41.20,Кашкадарьинская область,"Qarshi sh., Olmazor ko‘chasi 38",78eac2edc2737bb8,523f823a69029f00,active,,true
+984523862,KAMALAK BETON XOLDING MCHJ,2014-04-13,387000000,42.21,Республика Каракалпакстан,"Nukus sh., Bunyodkor ko‘chasi 23",cfd574f6798f3fde,cbe653a5cd6acc91,active,,true
+984688623,TOG‘ TEXNO GROUP MCHJ,2010-04-18,366000000,41.20,Джизакская область,"Jizzax sh., Bobur ko‘chasi 76",b2a0422c18abdeda,2fab06157ae03ba5,active,,true
+984934370,DIYOR BETON XOLDING MCHJ,2014-11-06,248000000,42.21,Джизакская область,"Jizzax sh., Yangi hayot ko‘chasi 179",703805a84ec5f29c,ec7a5a3597c7e67d,active,,true
+985179296,YULDUZ YO‘L MAX MCHJ,2013-07-31,489000000,41.10,Сурхандарьинская область,"Termiz sh., Navro‘z ko‘chasi 159",50801ec387b72ba3,8d91ef982e307f4d,active,,true
+985567365,LOCHIN TEXNO SERVIS MCHJ,2015-04-18,203000000,42.11,Самаркандская область,"Samarqand sh., Istiqlol ko‘chasi 25",f39cc45d72c8be6c,2b719beff2c2549e,active,,true
+985985005,YANGI BUNYODKOR SAVDO XK,2021-05-17,21000000,41.20,Ферганская область,"Farg‘ona sh., Guliston ko‘chasi 86",63ecb6ffa1dbf06c,a6735417d24b06fa,active,,true
+988135749,BARAKA YO‘L KOMPLEKS AJ,2011-02-02,582000000,41.20,Республика Каракалпакстан,"Nukus sh., Bunyodkor ko‘chasi 3",9fd055cb3b652d7b,459f9504a3db27c4,active,,true
+988251397,KAMALAK LOYIHA XOLDING MCHJ,2010-06-12,44000000,41.20,Наманганская область,"Namangan sh., Navro‘z ko‘chasi 60",85f6dea9af1a44c7,e4033530b5257cdc,active,,true
+988353153,NUR TARMOQ XOLDING MCHJ,2022-08-14,715000000,41.20,Самаркандская область,"Samarqand sh., Do‘stlik ko‘chasi 143",b103017a30495158,37c15c3a81c1e8ef,active,,true
+988757108,MUSTAHKAM ARXITEKT TRADE MCHJ,2014-09-12,703000000,41.20,Андижанская область,"Andijon sh., Oqtepa ko‘chasi 2",3030a4e2530d04a0,63e82e8d68b0a2ae,active,,true
+988949860,KAMALAK MEGA INJINIRING MCHJ,2025-12-10,20000000,41.20,Бухарская область,"Buxoro sh., Sohil ko‘chasi 116",4a4c1450b7399050,86c47e5b1413045d,active,,true
+990384542,BARAKA QURUVCHI GROUP MCHJ,2020-02-13,208000000,43.21,Ферганская область,"Farg‘ona sh., Chorbog‘ ko‘chasi 38",84df508dc06233ab,a88471d5996078c1,active,,true
+990710362,BUNYOD ARXITEKT PLYUS AJ,2012-08-07,175000000,42.13,Джизакская область,"Jizzax sh., Do‘stlik ko‘chasi 131",57f0a20325faa8fe,2fd8e5a447e22bcd,active,,true
+990834567,SHAFAQ LOYIHA PLYUS MCHJ,2013-05-17,2341000000,41.20,Ферганская область,"Farg‘ona sh., Bahor ko‘chasi 175",51373f0b70718837,12ab4d607b7e34d2,active,,true
+991402006,IRMOQ ARXITEKT INJINIRING MCHJ,2022-04-20,798000000,41.20,Ферганская область,"Farg‘ona sh., Mustaqillik ko‘chasi 167",9eaba70798418125,a601bdfd84e71420,active,,true
+991574485,UMID QURUVCHI TRADE XK,2020-09-12,750000000,71.12,Самаркандская область,"Samarqand sh., Bahor ko‘chasi 52",74a25445991f297c,8cceffd6392bc7eb,active,,true
+991788221,ZAMIN OBOD INJINIRING MCHJ,2023-03-02,26000000,41.20,город Ташкент,"Toshkent sh., Oqtepa ko‘chasi 40",2150d5d31abd10b2,1f7134359bcb1b62,active,,true
+992247393,YANGI ARXITEKT INJINIRING AJ,2022-10-30,134000000,41.20,Ферганская область,"Farg‘ona sh., Oqtepa ko‘chasi 168",13c7e1709ac76452,40cf2c5fdb94cc68,active,,true
+992273909,SHAMOL INVEST SERVIS MCHJ,2012-11-08,97000000,41.20,Кашкадарьинская область,"Qarshi sh., Mustaqillik ko‘chasi 32",0017ec32d9b3516f,df95975214f09a65,active,,true
+992312844,QOYA QURILISH SERVIS MCHJ,2021-06-15,445000000,42.21,Республика Каракалпакстан,"Nukus sh., Bunyodkor ko‘chasi 81",28555be124b09973,5b931186d3fddc5a,active,,true
+993146192,YANGI BUNYODKOR GROUP MCHJ,2020-02-20,1475000000,43.99,Кашкадарьинская область,"Qarshi sh., Chorbog‘ ko‘chasi 168",fec6357c0c435268,edd058f25251bfc1,active,,true
+993475715,CHINOR BETON TRADE MCHJ,2017-12-15,516000000,42.21,Сырдарьинская область,"Guliston sh., Kamolon ko‘chasi 123",6d48079a08ffd3d9,c9e2076436b9dcd2,active,,true
+994256840,LOCHIN BUNYODKOR PLYUS MCHJ,2022-10-12,290000000,43.39,Андижанская область,"Andijon sh., Bobur ko‘chasi 142",d2af11a2a1c567d5,8a3f4c78dc38ca86,active,,true
+994785118,OLTIN MONTAJ SAVDO MCHJ,2015-10-11,419000000,42.21,Ташкентская область,"Nurafshon sh., Olmazor ko‘chasi 75",223e1c5b2f34d15b,a568ad43e1d42a00,active,,true
+994957277,TONG ARXITEKT SERVIS MCHJ,2017-06-12,270000000,43.39,Кашкадарьинская область,"Qarshi sh., Do‘stlik ko‘chasi 52",09c96b840acb4485,74b758801bbb762b,active,,true
+996098458,IRMOQ BETON XOLDING MCHJ,2019-10-07,885000000,41.20,Ферганская область,"Farg‘ona sh., Olmazor ko‘chasi 129",95fd5ff34eec0881,d6a2a078f71e1504,active,,true
+996207965,BUNYOD QURUVCHI PRO MCHJ,2022-05-09,268000000,41.20,город Ташкент,"Toshkent sh., Oqtepa ko‘chasi 149",084109c9e0e69c96,f5302e55dd7785db,active,,true
+996981511,OSMON STROY PLYUS MCHJ,2021-02-01,58000000,41.20,Навоийская область,"Navoiy sh., Yoshlik ko‘chasi 92",32858e83d39a2883,c8aca2fff3e1841b,active,,true
+997094598,ZARIN TA’MIR SAVDO MCHJ,2012-07-11,16000000,43.22,Навоийская область,"Navoiy sh., Kamolon ko‘chasi 134",cb1b3c45f7e9b056,0b64d88789618ddb,active,,true
+997366407,YULDUZ MONTAJ PRO XK,2013-03-07,328000000,42.13,Самаркандская область,"Samarqand sh., Istiqlol ko‘chasi 56",fb5eb6e2ea886b3d,44f1f74472cb0d2b,active,,true
+997917529,SAHRO ARXITEKT INJINIRING MCHJ,2018-02-12,523000000,43.39,Республика Каракалпакстан,"Nukus sh., Bobur ko‘chasi 13",6d4e96670930709a,010726d684b6b24a,active,,true
+997984965,TONG YO‘L PLYUS MCHJ,2017-11-09,233000000,43.39,Ферганская область,"Farg‘ona sh., Istiqlol ko‘chasi 30",1a4f0a5c692f7fcc,5b20a9052405bf3a,active,,true
+998714716,BUNYOD BUNYODKOR SERVIS MCHJ,2015-03-02,54000000,41.20,Сурхандарьинская область,"Termiz sh., Bobur ko‘chasi 26",59832cd93f4fb969,dd731f447842d085,active,,true
+999014561,YULDUZ MEGA KOMPLEKS MCHJ,2012-11-10,162000000,42.13,Ташкентская область,"Nurafshon sh., Navro‘z ko‘chasi 91",5a0fac3d569a3a74,2b0aced27e63945d,active,,true
+999120003,YANGI OBOD MAX MCHJ,2018-04-07,49000000,41.20,Хорезмская область,"Urganch sh., Oqtepa ko‘chasi 54",ad094aabac632be5,33505e96544b02b5,active,,true
+999224487,KO‘K OBOD KOMPLEKS MCHJ,2017-01-05,495000000,41.20,Хорезмская область,"Urganch sh., Olmazor ko‘chasi 13",3bfa39b16c8de285,5987a0472eba291e,active,,true
+999226667,YANGI TA’MIR KOMPLEKS MCHJ,2020-07-08,469000000,43.22,Сырдарьинская область,"Guliston sh., Bog‘ishamol ko‘chasi 60",0c2b4ad8cd08f25c,87177a82254db67b,active,,true
+999650525,BOSTON BETON SAVDO MCHJ,2010-09-04,252000000,42.11,Ферганская область,"Farg‘ona sh., Bahor ko‘chasi 62",99d49c231dd4646c,87cb122a506fde4e,active,,true
+999860951,ZAMIN MEGA GROUP MCHJ,2010-05-11,4979000000,43.99,Ферганская область,"Farg‘ona sh., Bahor ko‘chasi 53",cda58e84541e2374,0bafc729bf7cf57d,active,,true

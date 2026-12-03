@@ -1,0 +1,20 @@
+# Проверенные версии (Python 3.12–3.13). Обновлять вместе с прогоном pytest.
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+shap==0.54.1
+threadpoolctl==3.8.0
+networkx==3.7
+joblib==1.6.0
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+# разработка и проверка
+pytest==9.2.0
+httpx==0.29.0
+ruff==0.17.6
+
+# пакеты проекта: ML-ядро bidrig и бэкенд app (ставить из папки backend)
+-e ../ML
+-e .

@@ -1,0 +1,17 @@
+# UzBrias — бэкенд (пакет app). ML-ядро bidrig ставится из ../ML (см. requirements.txt).
+# Установка из папки backend: pip install -r requirements.txt
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uzbrias-backend"
+version = "1.0.0"
+description = "API очереди проверки госзакупок и чат инспектора на локальной модели"
+requires-python = ">=3.12"
+
+[tool.setuptools]
+packages = ["app", "app.intents"]
+
+[tool.setuptools.package-data]
+"app.intents" = ["*.csv"]

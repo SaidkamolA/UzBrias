@@ -1,0 +1,127 @@
+scenario_id,entity_type,entity_id,expected_fired,expected_not_fired,expected_level,note,is_synthetic
+S1,tender,SYN-000136,C1;C2;C6;C7,,urgent,лот 1 из 13 в ротации,true
+S1,tender,SYN-000259,C1;C2;C6;C7;D8,,urgent,лот 2 из 13 в ротации; D8=4,true
+S1,tender,SYN-000357,C1;C2;C6;C7;D8,,urgent,лот 3 из 13 в ротации; D8=4,true
+S1,tender,SYN-000456,C1;C2;C6;C7;D8,,urgent,лот 4 из 13 в ротации; D8=4,true
+S1,tender,SYN-000551,C1;C2;C6;C7;D8,,urgent,лот 5 из 13 в ротации; D8=4,true
+S1,tender,SYN-000662,C1;C2;C6;C7;D8,,urgent,лот 6 из 13 в ротации; D8=4,true
+S1,tender,SYN-000760,C1;C2;C6;C7;D5;D8,,urgent,лот 7 из 13 в ротации; D8=4,true
+S1,tender,SYN-000860,C1;C2;C6;C7;D8,,urgent,лот 8 из 13 в ротации; D8=4,true
+S1,tender,SYN-000962,C1;C2;C6;C7;D8,,urgent,лот 9 из 13 в ротации; D8=4,true
+S1,tender,SYN-001057,C1;C2;C6;C7;D5;D8,,urgent,лот 10 из 13 в ротации; D8=4,true
+S1,tender,SYN-001157,C1;C2;C6;C7;D8,,urgent,лот 11 из 13 в ротации; D8=4,true
+S1,tender,SYN-001255,C1;C2;C6;C7;D8,,urgent,лот 12 из 13 в ротации; D8=4,true
+S1,tender,SYN-001344,C1;C2;C6;C7;D5;D8,,urgent,лот 13 из 13 в ротации; D8=4,true
+S1,contract,SYN-C-001157,C8,,medium,20+ контактов между участниками (ответ оператора),true
+S1,contract,SYN-C-001255,C8,,medium,20+ контактов между участниками (ответ оператора),true
+S1,contract,SYN-C-001344,C8,,medium,20+ контактов между участниками (ответ оператора),true
+S1,company,917665995,C1;C2;C6;C7;C8,,urgent,"лидер картеля, общий учредитель с B, берёт крупные лоты",true
+S1,company,964535352,C1;C2;C6;C7;C8,,urgent,общий учредитель с A,true
+S1,company,981971967,C1;C2;C6;C7;C8,,urgent,третий участник ротации,true
+S2,tender,SYN-001448,C1;A4;A1;A3,,urgent,член комиссии = директор победителя; 6 рабочих дней,true
+S2,company,945146154,C1;A4;A1;A3,,urgent,"победитель, директор входит в комиссию заказчика",true
+S3,tender,SYN-001287,D1;D2;D7;D4,,low,"D1=8; фирме 4 мес., фонд 2 млрд при лоте 3 млрд, ОКЭД 46.73",true
+S3,company,906207315,D1;D2;D7;D4,,low,"однодневка, в налоговом списке с 2026-05-15",true
+S4,tender,SYN-000521,B4,,low,"старт в 1,7 раза выше рынка",true
+S4,contract,SYN-C-000521,C4;B3;B5,,high,"3 допсоглашения, +18%, срок продлён; субподряд 35% проигравшему",true
+S4,company,958461321,B4;C4;B3;B5,,high,победитель с раздутой ценой,true
+S4,company,997984965,C4,,high,"проигравший, получил субподряд 35%",true
+S5,tender,SYN-000303,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-000391,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-000474,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-000553,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-000642,,,low,"договор, который создаёт нагрузку (активен до 2027-03-31)",true
+S5,tender,SYN-001058,D7;D5,,low,"выручка 2025 = 2 млрд, активных договоров 5 на 9 млрд",true
+S5,company,904810853,D7;D5,,low,выручка упала с 12 до 2 млрд,true
+S6,tender,SYN-000082,C2;C7,,low,"лот 2025 г., по нему решение confirmed (CASE-0001)",true
+S6,tender,SYN-001187,D8;D1,,low,D8=8 (наследование через директора); D1=4,true
+S6,company,925714204,C2;C7,,low,ликвидирована 2025-09-30 после решения confirmed,true
+S6,company,988949860,D8;D1,,low,новая фирма с тем же директором,true
+S7,tender,SYN-000746,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-000818,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-000889,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001017,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001097,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001163,,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001296,D5,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001354,D5,,low,лот постоянного победителя у заказчика,true
+S7,tender,SYN-001427,D5,,low,лот постоянного победителя у заказчика,true
+S7,company,910907192,D5,,low,≈80% закупок заказчика за последние 12 мес.,true
+T1,tender,SYN-000620,,A1;A3;A4;B4;D1;D2;D8;C1;C2;C6;C7;D4;D7;D5,low,"4 фирмы в одном бизнес-центре, разные офисы",true
+T2,tender,SYN-000960,,A1;A3;A4;B4;D1;D2;D8;C1;C2;C6;C7;D4;D7;D5,low,две заявки в последний день с разницей 3 часа,true
+T3,contract,SYN-C-000374,,B3;C4;C8;B5,low,одно допсоглашение +6%,true
+T4,tender,SYN-001073,D1,A1;A3;A4;B4;D2;D8;C1;C2;C6;C7;D4;D7;D5,low,"D1=4; фирме 5 мес., лот 45 млн, фонд 10 млн",true
+T5,contract,SYN-C-000929,,B3;C4;C8;B5,low,пары участников с 0–2 контактами,true
+T5,contract,SYN-C-001133,,B3;C4;C8;B5,low,пары участников с 0–2 контактами,true
+T6,tender,SYN-000757,,A1;A3;A4;B4;D1;D2;D8;C1;C2;C6;C7;D4;D7;D5,low,две одинаковые цены ровно на пределе скидки 5%,true
+V1,tender,SYN-000156,A1;C2;C6;C7,,medium,"пара с общим адресом, лот 1 из 4",true
+V1,contract,SYN-C-000156,B3;C4,,high,"+15% после подписания, субподряд 30% проигравшему",true
+V1,tender,SYN-000457,A1;C2;C6;C7;D8,,medium,"пара с общим адресом, лот 2 из 4",true
+V1,contract,SYN-C-000457,B3;C4;C8;B5,,high,"+15% после подписания, субподряд 30% проигравшему",true
+V1,tender,SYN-000743,A1;C2;C6;C7;D8,,medium,"пара с общим адресом, лот 3 из 4",true
+V1,contract,SYN-C-000743,B3;C4;C8,,high,"+15% после подписания, субподряд 30% проигравшему",true
+V1,tender,SYN-001027,A1;C2;C6;C7;D8,,medium,"пара с общим адресом, лот 4 из 4",true
+V1,contract,SYN-C-001027,B3;C4;C8;B5,,high,"+15% после подписания, субподряд 30% проигравшему",true
+V2,tender,SYN-000236,C1;A1;A3;A4;B4,,urgent,директор победителя в комиссии; 7 рабочих дней,true
+V2,tender,SYN-000779,C1;A1;A3;A4;B4;D8,,urgent,директор победителя в комиссии; 7 рабочих дней; D8=8,true
+V2,tender,SYN-001254,C1;A1;A3;A4;B4;D8,,urgent,директор победителя в комиссии; 7 рабочих дней; D8=8,true
+V3,tender,SYN-000604,D1;D2;D4;D7;A3,,medium,"однодневка, ОКЭД 46.73, налоговый список; D1=8",true
+V3,tender,SYN-000900,D1;D2;D4;D7;A1;A3,,medium,"однодневка, ОКЭД 46.73, налоговый список; D1=4",true
+V3,tender,SYN-001107,D1;D2;D4;D7,,low,"однодневка, ОКЭД 46.73, налоговый список; D1=8",true
+V3,tender,SYN-001313,D1;D2;D4;D7;A1,,medium,"однодневка, ОКЭД 46.73, налоговый список; D1=4",true
+V4,tender,SYN-000325,B4,,low,"старт в 1,75 раза выше рынка",true
+V4,contract,SYN-C-000325,B3;B5,,medium,"два допсоглашения, рост цены >10%",true
+V4,tender,SYN-000624,B4,,low,"старт в 1,75 раза выше рынка",true
+V4,contract,SYN-C-000624,B3;B5,,medium,"два допсоглашения, рост цены >10%",true
+V4,tender,SYN-000919,B4,,low,"старт в 1,75 раза выше рынка",true
+V4,contract,SYN-C-000919,B3;B5,,medium,"два допсоглашения, рост цены >10%",true
+V4,tender,SYN-001136,B4,,low,"старт в 1,75 раза выше рынка",true
+V4,contract,SYN-C-001136,B3;B5;C4,,high,"два допсоглашения, рост цены >10%",true
+V5,tender,SYN-000373,,,low,постоянный победитель у заказчика,true
+V5,tender,SYN-000491,,,low,постоянный победитель у заказчика,true
+V5,tender,SYN-000581,,,low,постоянный победитель у заказчика,true
+V5,tender,SYN-000705,,,low,постоянный победитель у заказчика,true
+V5,tender,SYN-000810,D5,,low,постоянный победитель у заказчика,true
+V5,tender,SYN-000904,D5,,low,постоянный победитель у заказчика,true
+V5,tender,SYN-001019,D5,,low,постоянный победитель у заказчика,true
+V7,tender,SYN-000520,A1;A3;C2;C7,,medium,"отбор за 3 рабочих дня, общий IP",true
+V7,tender,SYN-000825,A1;A3;C2;C7;D8,,medium,"отбор за 3 рабочих дня, общий IP",true
+V7,tender,SYN-001171,A1;A3;C2;C7;D8,,medium,"отбор за 3 рабочих дня, общий IP",true
+V8,tender,SYN-000405,C1;C2;C6;C7;A1;A3;A4;B4,,urgent,общий учредитель и телефон,true
+V8,contract,SYN-C-000405,C8,,medium,контакты участников по ответу оператора,true
+V8,tender,SYN-000917,C1;C2;C6;C7;A1;A3;A4;B4;D8,,urgent,общий учредитель и телефон; D8=8,true
+V8,contract,SYN-C-000917,C8,,medium,контакты участников по ответу оператора,true
+V8,tender,SYN-001328,C1;C2;C6;C7;A1;A3;A4;B4;D8,,urgent,общий учредитель и телефон; D8=8,true
+V8,contract,SYN-C-001328,C8,,medium,контакты участников по ответу оператора,true
+V9,tender,SYN-000964,A1;D2;D7,,low,выручка 350 млн при лотах 600–800 млн,true
+V9,tender,SYN-001109,A1;D2;D7,,low,выручка 350 млн при лотах 600–800 млн,true
+V9,tender,SYN-001237,A1;D2;D7;D4,,low,выручка 350 млн при лотах 600–800 млн,true
+BG,tender,SYN-001496,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000121,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000957,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000001,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000549,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000150,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000720,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000059,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-001421,A4,,low,"заточенные требования, фон",true
+BG,tender,SYN-000650,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001381,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000770,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000931,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000647,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000315,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000267,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000895,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000413,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000023,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001352,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000245,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000906,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000471,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000312,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001140,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000459,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000552,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-001006,,A4,low,"нормальные требования, фон",true
+BG,tender,SYN-000651,,A4,low,"нормальные требования, фон",true

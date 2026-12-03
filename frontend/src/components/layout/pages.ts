@@ -1,0 +1,13 @@
+import { Building2, FileText, LayoutGrid, LifeBuoy, ListChecks, MessageSquareText, Network, type LucideIcon } from 'lucide-react'
+import type { DictKey } from '@/i18n'
+
+/** Разделы сайта: боковая навигация и палитра команд. */
+export const PAGES: { to: string; label: DictKey; icon: LucideIcon; group: 'analysis' | 'tools' }[] = [
+  { to: '/', label: 'nav.overview', icon: LayoutGrid, group: 'analysis' },
+  { to: '/tenders', label: 'nav.queue', icon: FileText, group: 'analysis' },
+  { to: '/groups', label: 'nav.groups', icon: Network, group: 'analysis' },
+  { to: '/companies', label: 'nav.companies', icon: Building2, group: 'analysis' },
+  { to: '/how', label: 'nav.how', icon: ListChecks, group: 'analysis' },
+  { to: '/chat', label: 'nav.chat', icon: MessageSquareText, group: 'tools' },
+  { to: '/help', label: 'nav.help', icon: LifeBuoy, group: 'tools' },
+]

@@ -1,0 +1,441 @@
+text,intent
+Почему лот SYN-001207 надо проверить?,explain_lot
+syn-000886 lotida qaysi belgilar ishladi?,explain_lot
+MC-331779 lotining ballini oddiy so‘zlar bilan tushuntir,explain_lot
+syn-001344 lotini nega tekshirish kerak?,explain_lot
+syn-000674 lotida nima shubhali?,explain_lot
+почему syn-000718 помечен как срочный?,explain_lot
+MC-386513 lotini nega tekshirish kerak?,explain_lot
+Объясни простыми словами MC-316194,explain_lot
+почему у syn-001115 такой высокий балл,explain_lot
+почему у syn-000772 такой высокий балл?,explain_lot
+какой уровень у syn-001056 и почему?,explain_lot
+Что подозрительного в лоте SYN-001396?,explain_lot
+Nima uchun MC-332629 shoshilinch deb belgilangan?,explain_lot
+за что syn-000144 получил баллы?,explain_lot
+Что подозрительного в лоте SYN-000317,explain_lot
+Откуда у лота SYN-000693 баллы риска?,explain_lot
+Почему у MC-234910 такой высокий балл?,explain_lot
+Объясни простыми словами MC-394829,explain_lot
+разбери балл лота syn-001447,explain_lot
+syn-000419 lotida nima shubhali,explain_lot
+объясни лот syn-001051,explain_lot
+Откуда у лота syn-000289 баллы риска?,explain_lot
+syn-000968 lotini tushuntir,explain_lot
+какие признаки сработали в лоте mc-278582?,explain_lot
+почему лот syn-000664 в очереди,explain_lot
+откуда у лота syn-001447 баллы риска?,explain_lot
+Nega SYN-000365 loti yuqori ball olgan?,explain_lot
+nega syn-000955 loti yuqori ball olgan?,explain_lot
+почему лот syn-001485 в очереди?,explain_lot
+почему лот syn-000215 надо проверить?,explain_lot
+nega mc-375341 loti yuqori ball olgan?,explain_lot
+SYN-001082 lotida qaysi belgilar ishladi?,explain_lot
+почему лот mc-222146 в очереди?,explain_lot
+Объясни простыми словами SYN-000857,explain_lot
+почему syn-000955 помечен как срочный,explain_lot
+Разбери балл лота SYN-000231,explain_lot
+SYN-000456 loti nima uchun navbatda,explain_lot
+разбери балл лота syn-000508,explain_lot
+за что syn-001046 получил баллы?,explain_lot
+mc-312046 lotida qaysi belgilar ishladi?,explain_lot
+Какие признаки сработали в лоте syn-000943?,explain_lot
+Какой уровень у SYN-001169 и почему?,explain_lot
+За что SYN-000763 получил баллы?,explain_lot
+объясни лот syn-000044,explain_lot
+SYN-001361 lotining ishtirokchilari,lot_participants
+Покажи карточку лота MC-268254,lot_participants
+Кто участвовал в MC-344572 и кто выиграл?,lot_participants
+syn-000874 bo‘yicha takliflarni ko‘rsat,lot_participants
+Кто заказчик лота MC-220395?,lot_participants
+syn-000749 lotining ishtirokchilari,lot_participants
+Какая цена победителя в SYN-001005?,lot_participants
+Какие ставки были в SYN-000861?,lot_participants
+mc-362238 lotida kim qatnashgan va kim yutgan?,lot_participants
+SYN-000672 lotida nechta ishtirokchi bo‘lgan?,lot_participants
+Сколько участников было в MC-368183,lot_participants
+SYN-000129 lotida kim qatnashgan va kim yutgan?,lot_participants
+SYN-001478 lotining ishtirokchilari,lot_participants
+кто участвовал в syn-000886 и кто выиграл?,lot_participants
+syn-000111 lotida nechta ishtirokchi bo‘lgan?,lot_participants
+Кто подавал заявки на MC-238373?,lot_participants
+syn-000339 lotida qanday takliflar bo‘lgan?,lot_participants
+syn-000589 lotida kim g‘olib?,lot_participants
+какая цена победителя в syn-001458?,lot_participants
+Покажи заявки по лоту SYN-000743,lot_participants
+Какая цена победителя в MC-392079?,lot_participants
+syn-001339 lotining buyurtmachisi kim?,lot_participants
+syn-001057 lotining buyurtmachisi kim?,lot_participants
+syn-000543 lotida g‘olib narxi qancha?,lot_participants
+syn-000475 lotida g‘olib narxi qancha?,lot_participants
+Участники лота MC-227882,lot_participants
+SYN-000202 bo‘yicha takliflarni ko‘rsat,lot_participants
+Покажи заявки по лоту SYN-000381,lot_participants
+SYN-000064 lotida kim qatnashgan va kim yutgan?,lot_participants
+MC-248689 lotida g‘olib narxi qancha?,lot_participants
+Кто победил в лоте SYN-000762?,lot_participants
+стартовая цена и победитель лота mc-294164,lot_participants
+Стартовая цена и победитель лота SYN-000779,lot_participants
+Участники лота SYN-000446,lot_participants
+Какие ставки были в SYN-001360,lot_participants
+кто победил в лоте mc-368971?,lot_participants
+Кто подавал заявки на syn-000165?,lot_participants
+Покажи карточку лота SYN-000766,lot_participants
+Кто заказчик лота syn-001330,lot_participants
+syn-000405 lotida qanday takliflar bo‘lgan?,lot_participants
+Кто победил в лоте MC-203699?,lot_participants
+Сколько участников было в syn-000186?,lot_participants
+Кто заказчик лота MC-207938,lot_participants
+SYN-000774 lotida kim g‘olib?,lot_participants
+Расскажи о компании 904672128,company_profile
+969206073 qaysi lotlarda qatnashgan?,company_profile
+Где ещё участвовала фирма 935110943?,company_profile
+У каких заказчиков выигрывает 909246924?,company_profile
+978239956 firmasi profili,company_profile
+970015044 kompaniyasi haqida ma’lumot,company_profile
+Сколько побед у 947246106?,company_profile
+Информация по ИНН 963002019,company_profile
+кто такая компания 920895883,company_profile
+Сколько побед у 930677423?,company_profile
+у каких заказчиков выигрывает 984691487?,company_profile
+С кем чаще всего участвует 911829855?,company_profile
+информация по инн 913094932,company_profile
+954964410 nechta g‘alaba qozongan?,company_profile
+951772808 firmasi yana qayerda qatnashgan?,company_profile
+Где ещё участвовала фирма 933765416?,company_profile
+Расскажи о компании 937688929,company_profile
+921522806 STIR bo‘yicha ma’lumot,company_profile
+977643226 firmasi profili,company_profile
+Покажи историю участия компании 966808897,company_profile
+Расскажи о компании 915828058,company_profile
+Где ещё участвовала фирма 922092442?,company_profile
+покажи историю участия компании 901427017,company_profile
+911446078 kompaniyasi haqida ma’lumot,company_profile
+в каких лотах участвовала 988008905,company_profile
+Профиль фирмы 985984302,company_profile
+996393040 qaysi buyurtmachilardan yutadi?,company_profile
+профиль фирмы 973202498,company_profile
+в каких лотах участвовала 953704801?,company_profile
+962454585 qaysi lotlarda qatnashgan,company_profile
+Кто такая компания 997941598?,company_profile
+989718903 nechta g‘alaba qozongan?,company_profile
+Кто такая компания 977869804?,company_profile
+Сколько заявок подала фирма 963813605?,company_profile
+970042665 stir bo‘yicha ma’lumot,company_profile
+933615914 kim bilan ko‘proq qatnashadi?,company_profile
+В каких лотах участвовала 900775444?,company_profile
+Покажи историю участия компании 922626044,company_profile
+943154473 firmasi profili,company_profile
+946294601 qaysi buyurtmachilardan yutadi?,company_profile
+920283041 kompaniyasi haqida ma’lumot,company_profile
+998105897 stir bo‘yicha ma’lumot,company_profile
+с кем чаще всего участвует 968960007?,company_profile
+985379403 kim bilan ko‘proq qatnashadi,company_profile
+913283028 bilan 954964723 birga qatnashgan lotlar,company_pairs
+Чередуются ли победы у 990810105 и 993718224,company_pairs
+960131974 va 915165038 birga qatnashganda kim yutgan?,company_pairs
+сколько раз 900376121 и 904297821 подавали заявки вместе,company_pairs
+933342501 и 953757765 встречались в торгах?,company_pairs
+"кто выигрывал, когда участвовали 998774966 и 911790654?",company_pairs
+История совместного участия 932016493 и 943480170,company_pairs
+"покажи лоты, где были обе фирмы 991880705 и 977690980",company_pairs
+922806854 va 948103103 qayerda birga qatnashgan,company_pairs
+Общие лоты 953291368 и 960898787,company_pairs
+945824764 va 920923656 necha marta birga taklif bergan?,company_pairs
+955436458 va 913872277 qayerda birga qatnashgan?,company_pairs
+чередуются ли победы у 933464430 и 929917063?,company_pairs
+Сколько раз 989671723 и 903963730 подавали заявки вместе,company_pairs
+Где вместе участвовали 913713975 и 996482862?,company_pairs
+947403585 и 976486250 встречались в торгах?,company_pairs
+Общие лоты 984704977 и 920991605,company_pairs
+Общие лоты 934030897 и 932129000,company_pairs
+Общие лоты 947767865 и 954140498,company_pairs
+984254409 bilan 982323230 birga qatnashgan lotlar,company_pairs
+"Покажи лоты, где были обе фирмы 932810472 и 991411540",company_pairs
+954505663 va 927692524 necha marta birga taklif bergan,company_pairs
+История совместного участия 925723203 и 960376289,company_pairs
+950943992 va 960704428 umumiy lotlari,company_pairs
+972642211 va 976867438 qayerda birga qatnashgan?,company_pairs
+979987474 va 959102343 qaysi lotlarda uchrashgan?,company_pairs
+Сколько раз 905368512 и 981675468 подавали заявки вместе,company_pairs
+967048440 va 951093209 necha marta birga taklif bergan?,company_pairs
+"кто выигрывал, когда участвовали 976526285 и 966825902?",company_pairs
+996253077 va 944523387 qaysi lotlarda uchrashgan?,company_pairs
+994987943 va 919043893 umumiy lotlari,company_pairs
+984100117 va 996851428 umumiy lotlari,company_pairs
+943730676 va 927421960 birga qatnashganda kim yutgan?,company_pairs
+Чередуются ли победы у 992792669 и 911436233?,company_pairs
+949381004 va 947367942 birga qatnashganda kim yutgan?,company_pairs
+История совместного участия 975836139 и 976655155,company_pairs
+Чередуются ли победы у 981325776 и 946707086?,company_pairs
+"кто выигрывал, когда участвовали 921041424 и 969581669?",company_pairs
+998775968 bilan 951649349 birga qatnashgan lotlar,company_pairs
+969450684 va 969426217 qaysi lotlarda uchrashgan?,company_pairs
+В каких лотах пересекались 985566058 и 931675829?,company_pairs
+Где вместе участвовали 933458391 и 956658153?,company_pairs
+969834155 и 901834385 встречались в торгах?,company_pairs
+"Покажи лоты, где были обе фирмы 972842866 и 943445562",company_pairs
+Какие фирмы чаще всего участвуют вместе у Yangi Hayot?,top_pairs_customer
+какие фирмы чаще всего участвуют вместе у yangi hayot?,top_pairs_customer
+zamin obod buyurtmachisida tez-tez uchraydigan juftlar,top_pairs_customer
+Топ пар компаний у Yangi Hayot,top_pairs_customer
+Самые частые пары участников,top_pairs_customer
+топ пар компаний у yangi hayot,top_pairs_customer
+Самые частые пары у заказчика Bunyodkor Makon,top_pairs_customer
+eng ko‘p birga qatnashgan firmalar juftlari,top_pairs_customer
+Какие фирмы чаще всего участвуют вместе у Zamin Obod?,top_pairs_customer
+tez-tez birga qatnashadigan juftlarni ko‘rsat,top_pairs_customer
+Istiqbol Makoni buyurtmachisida tez-tez uchraydigan juftlar,top_pairs_customer
+Zamin Obod buyurtmachisida tez-tez uchraydigan juftlar,top_pairs_customer
+самые частые пары участников,top_pairs_customer
+Eng ko‘p birga qatnashgan firmalar juftlari,top_pairs_customer
+Самые частые пары у заказчика Istiqbol Makoni,top_pairs_customer
+"пары, которые часто участвуют вместе",top_pairs_customer
+Yashil Vodiy buyurtmachisida eng ko‘p birga qatnashgan juftlar,top_pairs_customer
+Какие пары фирм встречаются чаще всего?,top_pairs_customer
+istiqbol makoni buyurtmachisida tez-tez uchraydigan juftlar,top_pairs_customer
+yashil vodiy buyurtmachisida eng ko‘p birga qatnashgan juftlar,top_pairs_customer
+istiqbol makoni buyurtmachisidagi top juftlar,top_pairs_customer
+Какие фирмы чаще всего участвуют вместе у Yashil Vodiy?,top_pairs_customer
+Покажи частые пары по всей базе,top_pairs_customer
+самые частые пары у заказчика sharq yulduzi,top_pairs_customer
+Топ пар компаний у Zamin Obod,top_pairs_customer
+Istiqbol Makoni buyurtmachisidagi top juftlar,top_pairs_customer
+qaysi firmalar yashil vodiy xaridlarida ko‘p birga qatnashadi?,top_pairs_customer
+Самые частые пары у заказчика Yangi Hayot,top_pairs_customer
+какие пары фирм встречаются чаще всего?,top_pairs_customer
+qaysi firmalar sharq yulduzi xaridlarida ko‘p birga qatnashadi?,top_pairs_customer
+кто постоянно ходит парами в закупках bunyodkor makon?,top_pairs_customer
+топ пар компаний у yashil vodiy,top_pairs_customer
+Yangi Hayot buyurtmachisida tez-tez uchraydigan juftlar,top_pairs_customer
+Tez-tez birga qatnashadigan juftlarni ko‘rsat,top_pairs_customer
+qaysi firmalar bunyodkor makon xaridlarida ko‘p birga qatnashadi?,top_pairs_customer
+yangi hayot buyurtmachisidagi top juftlar,top_pairs_customer
+топ пар компаний у bunyodkor makon,top_pairs_customer
+Частые пары участников у заказчика Bunyodkor Makon,top_pairs_customer
+частые пары участников у заказчика zamin obod,top_pairs_customer
+istiqbol makoni buyurtmachisida eng ko‘p birga qatnashgan juftlar,top_pairs_customer
+Топ пар компаний у Sharq Yulduzi,top_pairs_customer
+Sharq Yulduzi buyurtmachisida tez-tez uchraydigan juftlar,top_pairs_customer
+какие фирмы чаще всего участвуют вместе у sharq yulduzi,top_pairs_customer
+Частые пары участников у заказчика Yangi Hayot,top_pairs_customer
+Какие лоты в Хорезмской области?,search_lots
+Andijon viloyatida tekshirish kerak bo‘lgan lotlar,search_lots
+Лоты со средним уровнем риска в Ташкентской области,search_lots
+Buxoro viloyatida tekshirish kerak bo‘lgan lotlar,search_lots
+Найди лоты по ремонту школ в Ферганской области,search_lots
+Найди лоты по ремонту школ в Каракалпакстане,search_lots
+Найди лоты по ремонту школ в Ташкентской области,search_lots
+Какие лоты требуют проверки в Самаркандской области,search_lots
+Buxoro viloyatida maktab ta’mirlash lotlarini top,search_lots
+какие лоты в городе ташкенте?,search_lots
+найди лоты заказчика yashil vodiy,search_lots
+Покажи последние лоты в Ташкентской области,search_lots
+какие лоты в ташкентской области?,search_lots
+yo‘l qurilishi bo‘yicha lotlarni top,search_lots
+toshkent viloyatida qaysi lotlar bor?,search_lots
+Покажи срочные лоты в Каракалпакстане,search_lots
+farg‘ona viloyatida qaysi lotlar bor?,search_lots
+какие лоты требуют проверки в андижанской области?,search_lots
+Покажи срочные лоты в Навоийской области,search_lots
+список лотов по капремонту,search_lots
+qashqadaryo viloyatida shoshilinch lotlarni ko‘rsat,search_lots
+лоты дороже 1 млрд сум в ташкентской области,search_lots
+лоты дороже 1 млрд сум в навоийской области,search_lots
+Лоты со средним уровнем риска в Навоийской области,search_lots
+kapital ta’mirlash lotlari ro‘yxati,search_lots
+Toshkent shahrida maktab ta’mirlash lotlarini top,search_lots
+найди лоты заказчика yangi hayot,search_lots
+Yuqori darajadagi lotlarni ko‘rsat,search_lots
+Zamin Obod buyurtmachisining lotlarini top,search_lots
+Список лотов по капремонту,search_lots
+Найди лоты заказчика Bunyodkor Makon,search_lots
+Покажи последние лоты в Андижанской области,search_lots
+Покажи последние лоты в Кашкадарьинской области,search_lots
+Yo‘l qurilishi bo‘yicha lotlarni top,search_lots
+Лоты дороже 1 млрд сум в Ферганской области,search_lots
+Sharq Yulduzi buyurtmachisining lotlarini top,search_lots
+bunyodkor makon buyurtmachisining lotlarini top,search_lots
+Какие лоты в Самаркандской области?,search_lots
+Kapital ta’mirlash lotlari ro‘yxati,search_lots
+Покажи лоты с высоким уровнем,search_lots
+Navoiy viloyatida shoshilinch lotlarni ko‘rsat,search_lots
+Покажи срочные лоты в Ферганской области,search_lots
+Andijon viloyatida qaysi lotlar bor?,search_lots
+Найди лоты заказчика Yangi Hayot,search_lots
+Сколько срочных лотов по регионам,stats
+Сколько лотов в Ферганской области за 2026 год?,stats
+сумма стартовых цен по регионам,stats
+Сколько лотов в Андижанской области за 2026 год,stats
+Медианная скидка в Навоийской области,stats
+Сколько всего лотов за 2025 год?,stats
+Какая доля лотов с одним участником?,stats
+Сколько срочных лотов по регионам?,stats
+Сумма стартовых цен по регионам,stats
+samarqand viloyatida 2025 yilda nechta lot bo‘lgan,stats
+Daraja bo‘yicha lotlar taqsimoti,stats
+2026 yilda jami nechta lot?,stats
+2025 yilda jami nechta lot,stats
+Oylar bo‘yicha g‘olibning o‘rtacha chegirmasi,stats
+сколько лотов по месяцам в 2025?,stats
+распределение лотов по уровням риска,stats
+какая доля лотов с одним участником?,stats
+сколько лотов в бухарской области за 2025 год?,stats
+Распределение лотов по уровням риска,stats
+Toshkent viloyatida 2025 yilda nechta lot bo‘lgan?,stats
+Nechta shoshilinch lot bor?,stats
+oylar bo‘yicha g‘olibning o‘rtacha chegirmasi,stats
+Nechta shoshilinch lot bor,stats
+xorazm viloyatida 2026 yilda nechta lot bo‘lgan?,stats
+Сколько лотов в Навоийской области за 2025 год?,stats
+Медианная скидка в Хорезмской области,stats
+viloyatlar bo‘yicha boshlang‘ich narxlar yig‘indisi,stats
+Сколько лотов с 2 участниками по регионам за 2026 год,stats
+Сколько лотов с 2 участниками по регионам за 2026 год?,stats
+Средняя скидка победителя по месяцам,stats
+какая доля лотов с одним участником,stats
+2026 yilda jami nechta lot,stats
+toshkent viloyatida 2026 yilda nechta lot bo‘lgan?,stats
+Медианная скидка в Ташкентской области,stats
+сколько срочных лотов по регионам?,stats
+nechta shoshilinch lot bor?,stats
+Медианная скидка в Ферганской области,stats
+Сколько лотов по месяцам в 2025?,stats
+сколько всего лотов за 2026 год,stats
+средний балл по категориям,stats
+Медианная скидка в городе Ташкенте,stats
+сколько лотов с 2 участниками по регионам за 2026 год?,stats
+Toifalar bo‘yicha o‘rtacha ball,stats
+сколько всего лотов за 2025 год?,stats
+UzBrias qanday ishlaydi?,methodology
+UzBrias qaysi modellardan foydalanadi va ular qanchalik aniq,methodology
+Ball qanday hisoblanadi?,methodology
+UzBrias qanday ishlaydi,methodology
+Как считается итоговый балл лота?,methodology
+Ball qanday hisoblanadi,methodology
+Как работает UzBrias,methodology
+shkalada qaysi belgilar bor?,methodology
+как считается балл,methodology
+uzbrias qanday ishlaydi?,methodology
+Lotning yakuniy bali qanday hisoblanadi,methodology
+takliflar modelining aniqligi qanday?,methodology
+какие пороги у уровней риска?,methodology
+takliflar modelining aniqligi qanday,methodology
+какие модели использует uzbrias и насколько они точны?,methodology
+Сколько баллов даёт ML?,methodology
+Model qaysi ma’lumotlarda o‘qitilgan?,methodology
+Что такое ROC-AUC модели?,methodology
+Какие признаки в шкале?,methodology
+Takliflar modelining aniqligi qanday,methodology
+lotning yakuniy bali qanday hisoblanadi?,methodology
+Какая точность у модели ставок?,methodology
+Как считается итоговый балл лота,methodology
+Как работает UzBrias?,methodology
+На каких данных обучена модель?,methodology
+Какая точность у модели ставок,methodology
+Как считается балл?,methodology
+Daraja chegaralari qanday?,methodology
+что такое балл 1 и балл 2,methodology
+Takliflar modelining aniqligi qanday?,methodology
+что такое roc-auc модели?,methodology
+Какие пороги у уровней риска,methodology
+какая точность у модели ставок?,methodology
+На каких данных обучена модель,methodology
+Какие пороги у уровней риска?,methodology
+Как считается балл,methodology
+Daraja chegaralari qanday,methodology
+сколько баллов даёт ml,methodology
+daraja chegaralari qanday,methodology
+Что такое ROC-AUC модели,methodology
+model qaysi ma’lumotlarda o‘qitilgan?,methodology
+какие признаки в шкале?,methodology
+daraja chegaralari qanday?,methodology
+1-ball va 2-ball nima?,methodology
+Что такое субподряд проигравшего,law
+что такое субподряд проигравшего?,law
+Что такое C8 и какой порог,law
+почему новая фирма — это риск?,law
+"Как проверить, что требования написаны под одну фирму",law
+Shartnoma narxini imzodan keyin oshirish mumkinmi?,law
+Что означает проверка A1?,law
+Что означает проверка A4?,law
+какие бывают схемы сговора на торгах?,law
+yutqazgan ishtirokchi subpudratchi bo‘lsa nima bo‘ladi,law
+Qanday xarid usullari bor?,law
+Davlat xaridlari to‘g‘risidagi qonun muddatlar haqida nima deydi?,law
+c2 nima va chegarasi qanday?,law
+Doimiy g‘olib nima degani?,law
+Какие статьи закона в основе проверок,law
+Можно ли поднимать цену договора после подписания?,law
+Yangi firma nega xavfli?,law
+Почему новая фирма — это риск?,law
+объясни признак c6 простыми словами,law
+что такое постоянный победитель?,law
+b4 tekshiruvi nimani bildiradi?,law
+Qonun bo‘yicha taklif muddati qancha?,law
+Tekşiruv D8 nima?,law
+Savdolarda qanday til biriktirish sxemalari bor?,law
+Takliflar berish uchun necha ish kuni beriladi?,law
+komissiya a’zosi ishtirokchi bilan bog‘liq bo‘lishi mumkinmi?,law
+Какие статьи закона в основе проверок?,law
+Можно ли члену комиссии быть связанным с участником?,law
+navbatdagi lot bilan inspektor nima qiladi?,law
+Что делать инспектору с лотом из очереди,law
+какие способы закупки бывают?,law
+что значит заточенные требования,law
+Xarid usullari va muddatlari,law
+tenderda minimal muddat qancha,law
+Что запрещает закон о конкуренции?,law
+tender tanlovdan nimasi bilan farq qiladi?,law
+что такое d5 и какой порог?,law
+Когда можно запросить звонки участников,law
+Какая статья закона у признака D2?,law
+что говорит закон о государственных закупках про сроки?,law
+Что говорит закон о государственных закупках про сроки?,law
+Можно ли поднимать цену договора после подписания,law
+какая статья закона у признака b5?,law
+Что значит заточенные требования?,law
+сколько будет 2+2?,unknown
+Как дела?,unknown
+palov qanday tayyorlanadi?,unknown
+Ertaga ob-havo qanday?,unknown
+какая завтра погода,unknown
+Latifa aytib ber,unknown
+как дела?,unknown
+Привет,unknown
+Кто президент Франции,unknown
+расскажи анекдот,unknown
+Ishlaring qalay,unknown
+Кто президент Франции?,unknown
+Palov qanday tayyorlanadi?,unknown
+Как приготовить плов?,unknown
+Что ты умеешь,unknown
+кто президент франции?,unknown
+напиши код на python,unknown
+что ты умеешь?,unknown
+Какая завтра погода?,unknown
+Напиши код на Python,unknown
+Python’da kod yoz,unknown
+Напиши стихотворение,unknown
+ertaga ob-havo qanday?,unknown
+Futbol bo‘yicha jahon chempioni kim,unknown
+посоветуй фильм,unknown
+Что ты умеешь?,unknown
+futbol bo‘yicha jahon chempioni kim?,unknown
+Qanday film ko‘rsam bo‘ladi?,unknown
+ertaga ob-havo qanday,unknown
+Кто выиграл чемпионат мира по футболу,unknown
+ishlaring qalay?,unknown
+кто президент франции,unknown
+Как дела,unknown
+напиши стихотворение,unknown
+Переведи на английский слово дом,unknown
+Расскажи анекдот,unknown
+Salom,unknown
+Сколько будет 2+2?,unknown
+python’da kod yoz,unknown
+Ishlaring qalay?,unknown
+Кто выиграл чемпионат мира по футболу?,unknown
+Palov qanday tayyorlanadi,unknown
+she’r yoz,unknown
+latifa aytib ber,unknown

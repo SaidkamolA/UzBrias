@@ -1,0 +1,17 @@
+tender_id,company_stir,company_name,bid_price_uzs,total_score,is_winner,is_reserve,is_disqualified,submitted_at
+T-1,300000001,Firma Alfa,950000000,40.1,True,False,False,2026-01-10 10:00:00
+T-1,300000002,Firma Beta,1000000000,35.0,False,True,False,2026-01-10 10:02:00
+T-2,300000001,Firma Alfa,760000000,41.0,True,False,False,2026-02-05 09:00:00
+T-2,300000002,Firma Beta,800000000,30.0,False,True,False,2026-02-07 15:00:00
+T-2,300000003,Firma Gamma,790000000,31.0,False,False,False,2026-02-08 11:00:00
+T-3,300000001,Firma Alfa,1140000000,42.0,True,False,False,2026-03-05 12:00:00
+T-3,300000002,Firma Beta,1200000000,33.0,False,True,False,2026-03-05 12:04:00
+T-4,300000001,Firma Alfa,855000000,40.0,True,False,False,2026-04-06 10:00:00
+T-4,300000002,Firma Beta,900000000,32.0,False,True,False,2026-04-08 10:00:00
+T-4,300000003,Firma Gamma,880000000,34.0,False,False,False,2026-04-09 10:00:00
+T-5,300000001,Firma Alfa,1425000000,43.0,True,False,False,2026-05-08 10:00:00
+T-5,300000002,Firma Beta,1500000000,31.0,False,True,False,2026-05-08 10:01:00
+T-6,300000003,Firma Gamma,475000000,44.0,True,False,False,2026-05-05 10:00:00
+T-6,300000004,Firma Delta,490000000,40.0,False,True,False,2026-05-05 16:00:00
+T-6,300000005,Firma Epsilon,495000000,39.0,False,False,False,2026-05-05 18:00:00
+T-6,300000006,Firma Zeta,500000000,38.0,False,False,False,2026-05-06 09:00:00
