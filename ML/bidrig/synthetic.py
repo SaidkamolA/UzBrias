@@ -67,7 +67,8 @@ def frames(t):
 
 
 def to_lots(t, tenders, bids):
-    co = t["companies"].set_index("company_stir")
+    # plain dicts, built once: row access through pandas .loc per lot made this the slowest step on big sets
+    co = t["companies"].set_index("company_stir").to_dict("index")
     people = defaultdict(list)          # firm -> [(person, from, to)] founders and directors
     by_person = defaultdict(set)
     for r in t["company_persons"].itertuples():
@@ -91,16 +92,18 @@ def to_lots(t, tenders, bids):
     subs = t["subcontracts"].groupby("contract_id").subcontractor_stir.agg(list).to_dict()
     comms = [{"a": r.stir_a, "b": r.stir_b, "from": r.period_from, "to": r.period_to,
               "n": int(r.n_calls) + int(r.n_messages)} for r in t["contacts"].itertuples()]
-    raw = t["tenders"].set_index("tender_id")
-    books = {k: g for k, g in bids.groupby("tender_id", sort=False)}
+    raw = t["tenders"].set_index("tender_id").to_dict("index")
+    books = defaultdict(list)
+    for b in bids.to_dict("records"):
+        books[b["tender_id"]].append(b)
 
     lots = []
     for r in tenders.to_dict("records"):
         tid, w = r["tender_id"], r["winner_stir"]
-        x = raw.loc[tid]
+        x = raw[tid]
         pub, aw = _d(r["published_date"]), _d(r["award_date"])
         book = books.get(tid)
-        firms = list(dict.fromkeys(book.company_stir)) if book is not None else []
+        firms = list(dict.fromkeys(b["company_stir"] for b in book)) if book else []
 
         def persons_at(f):
             return {h for h, a, b in people[f] if (a is None or a <= aw) and (b is None or b >= pub)}
@@ -109,7 +112,7 @@ def to_lots(t, tenders, bids):
         load = sum(max(0.0, float(c.price_uzs) - float(c.paid_uzs)) for c in by_winner[w]
                    if c.tender_id != tid and _d(c.signed_date) < aw
                    and (not c.actual_end_date or _d(c.actual_end_date) > aw))
-        mp = market.get((x.category, x.region, x.unit, pub.replace(day=1).isoformat()))
+        mp = market.get((x["category"], x["region"], x["unit"], pub.replace(day=1).isoformat()))
         flags = {"A4": tailored[tid]} if tid in tailored else {}
         pair = [c for c in comms if c["a"] in firms and c["b"] in firms and c["a"] != c["b"]]
         lots.append({
@@ -120,21 +123,21 @@ def to_lots(t, tenders, bids):
             "published": r["published_date"], "bid_deadline": r["bid_deadline"], "award_date": r["award_date"],
             "contract_price_final": r["contract_price_final"], "n_agreements": r["n_agreements"],
             "term_extended": bool(r["term_extended"]),
-            "winner_registered": co.loc[w, "registration_date"], "winner_charter_capital": co.loc[w, "charter_capital_uzs"],
-            "winner_activity_matches": any(co.loc[w, "okved"].startswith(p) for p in okved.get(r["category"], [])),
+            "winner_registered": co[w]["registration_date"], "winner_charter_capital": co[w]["charter_capital_uzs"],
+            "winner_activity_matches": any(co[w]["okved"].startswith(p) for p in okved.get(r["category"], [])),
             "winner_capacity": fin.get((w, aw.year - 1), 0.0), "winner_open_load": load, "winner_linked": linked,
-            "market_price": mp * float(x.volume) if mp else None,
+            "market_price": mp * float(x["volume"]) if mp else None,
             "persons": {f: persons_at(f) for f in firms}, "commission": commission.get(tid, set()),
-            "contacts": {f: {"telefon": co.loc[f, "phone_hash"], "e-mail": co.loc[f, "email_hash"],
-                             "manzil": co.loc[f, "address"], "IP": ips.get((tid, f), [])} for f in firms},
+            "contacts": {f: {"telefon": co[f]["phone_hash"], "e-mail": co[f]["email_hash"],
+                             "manzil": co[f]["address"], "IP": ips.get((tid, f), [])} for f in firms},
             "documents": {f: docs[tid].get(f, []) for f in firms},
             "subcontractors": subs.get(r["contract_id"], []),
             "communications": pair or None,
             "flags": flags,
-            "bids": [] if book is None else [
+            "bids": [
                 {"bidder_id": b["company_stir"], "price": b["bid_price_uzs"], "is_winner": bool(b["is_winner"]),
                  "is_disqualified": bool(b["is_disqualified"]), "submitted_at": b["submitted_at"]}
-                for b in book.to_dict("records")],
+                for b in book or ()],
         })
     return lots
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import math
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -107,6 +108,37 @@ def _normalize_explanations(raw: Any) -> dict[str, list[dict]]:
     return {str(k): list(v or []) for k, v in raw.items()}
 
 
+class LotChecks(Mapping):
+    """Проверки по лотам из компактного checks.json: в памяти — только статус, баллы и причина каждой
+    проверки (кортежи), полный вид (как прежде: id, phase, status, points, max, title_*, law, source, reason,
+    why) собирается при обращении к лоту. 72 000 лотов: ~0,2 ГБ памяти вместо ~1,3 ГБ."""
+
+    def __init__(self, meta: list, lots: dict):
+        self._meta = meta
+        self._lots = {k: tuple(map(tuple, v)) for k, v in lots.items()}
+
+    def __getitem__(self, tid):
+        from bidrig.uzbrias import expand_checks
+        return expand_checks(self._meta, self._lots[tid])
+
+    def __iter__(self):
+        return iter(self._lots)
+
+    def __len__(self):
+        return len(self._lots)
+
+    def __contains__(self, tid):
+        return tid in self._lots
+
+
+def load_checks(path: Path) -> Mapping:
+    """checks.json в любом формате: компактный (compact-1) или прежний {лот: [проверки]}."""
+    raw = _read_json(path)
+    if isinstance(raw, dict) and raw.get("format") == "compact-1":
+        return LotChecks(raw["meta"], raw["lots"])
+    return raw or {}
+
+
 @dataclass
 class Store:
     path: Path
@@ -115,7 +147,7 @@ class Store:
     bids: pd.DataFrame | None = None
     groups: list[dict] = field(default_factory=list)
     explanations: dict[str, list[dict]] = field(default_factory=dict)
-    checks: dict[str, list[dict]] = field(default_factory=dict)
+    checks: Mapping[str, list[dict]] = field(default_factory=dict)
     metrics: dict = field(default_factory=dict)
     coverage: dict = field(default_factory=dict)
     ml: dict = field(default_factory=dict)   # tender_id -> ML signal (bidrig.ml_signal), ml_signals.json
@@ -152,12 +184,17 @@ class Store:
         if self.bids is None:
             return pd.DataFrame()
         b = self.bids[self.bids["bidder_id"] == str(company_id)]
-        cols = [c for c in ["tender_id", "announce_date", "title", "region", "category", "procuring_entity",
-                            "estimated_price", "risk_score", "risk_level"] if c in self.tenders.columns]
+        cols = [c for c in ["tender_id", "lot_number", "announce_date", "published_date", "award_date", "title",
+                            "region", "category", "procuring_entity", "customer_name", "customer_stir",
+                            "estimated_price", "starting_price_uzs", "winning_price_uzs", "n_bidders", "winner_id",
+                            "winner_stir", "risk_score", "risk_level", "checks_during", "checks_after"]
+                if c in self.tenders.columns]
         cols = [c for c in cols if c == "tender_id" or c not in b.columns]
         h = b.merge(self.tenders[cols], on="tender_id", how="left")
-        if "announce_date" in h.columns:
-            h = h.sort_values("announce_date")
+        for day in ("award_date", "published_date", "announce_date", "submitted_at"):
+            if day in h.columns:
+                h = h.sort_values(day, na_position="first", kind="stable")
+                break
         return h
 
     def group(self, group_id: str) -> dict | None:
@@ -421,7 +458,7 @@ def load_store(path: Path | str | None = None, data_path: Path | str | None = No
 
     store.groups = _normalize_groups(_read_json(art / "cartel_groups.json"))
     store.explanations = _normalize_explanations(_read_json(art / "explanations.json"))
-    store.checks = _read_json(art / "checks.json") or {}
+    store.checks = load_checks(art / "checks.json")
     store.ml = _read_json(art / "ml_signals.json") or {}
     store.metrics = _read_json(art / "metrics.json") or {}
     if real:

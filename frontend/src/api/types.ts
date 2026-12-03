@@ -455,6 +455,14 @@ export interface HistoryRow {
   submitted_at?: string | null
   risk_score?: number | null
   risk_level?: RiskLevel | null
+  lot_number?: string | null
+  customer_name?: string | null
+  procuring_entity?: string | null
+  award_date?: string | null
+  published_date?: string | null
+  starting_price_uzs?: number | null
+  checks_during?: string | null
+  checks_after?: string | null
 }
 
 export interface CompanyDetail {

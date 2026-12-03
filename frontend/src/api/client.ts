@@ -48,20 +48,19 @@ export async function apiGet<T>(path: string, query?: Query, signal?: AbortSigna
   return res.json() as Promise<T>
 }
 
-/** Скачивание текстового ресурса API (CSV, Markdown) под заданным именем файла. */
+/** Скачивание ресурса API (CSV, Markdown, Word) под заданным именем файла. Байты не перекодируются. */
 export async function apiDownload(path: string, query: Query | undefined, filename: string): Promise<void> {
-  let body: string
-  let type: string
+  let blob: Blob
   if (USE_MOCKS) {
     const { mockText } = await import('@/mocks')
-    ;({ body, type } = mockText(path, query))
+    const { body, type } = mockText(path, query)
+    blob = new Blob([body], { type })
   } else {
     const res = await fetch(apiUrl(path, query))
     if (!res.ok) throw await parseError(res)
-    body = await res.text()
-    type = res.headers.get('content-type') ?? 'text/plain'
+    blob = await res.blob()
   }
-  const url = URL.createObjectURL(new Blob([body], { type }))
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = filename
@@ -69,6 +68,20 @@ export async function apiDownload(path: string, query: Query | undefined, filena
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Отправка файла (multipart, поле file). Возвращает JSON ответа. */
+export async function apiUpload<T>(path: string, file: File, query?: Query): Promise<T> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+  let res: Response
+  try {
+    res = await fetch(apiUrl(path, query), { method: 'POST', body: form })
+  } catch {
+    throw new ApiError(0, 'network')
+  }
+  if (!res.ok) throw await parseError(res)
+  return res.json() as Promise<T>
 }
 
 /**

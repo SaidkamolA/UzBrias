@@ -10,6 +10,8 @@ from contextlib import asynccontextmanager
 
 import io
 import json
+import os
+import tempfile
 import threading
 from typing import Any, Literal
 
@@ -23,8 +25,9 @@ from app import methodology as method
 from app.check_details import check_details
 from app.explain import explain_lot
 from app.report import lot_report_html
+from app.report_docx import company_report_docx, lot_report_docx
 from bidrig import ml_signal, rules
-from app.data import INSUFFICIENT, artifacts_dir, clean, first_url, load_store, records, strip_urls
+from app.data import INSUFFICIENT, artifacts_dir, clean, data_dir, first_url, load_store, records, strip_urls
 
 TAGS = [
     {"name": "Служебное", "description": "Состояние сервиса, охват данных, методика и метрики моделей."},
@@ -32,6 +35,7 @@ TAGS = [
     {"name": "Компании", "description": "Профили участников торгов."},
     {"name": "Группы", "description": "Пары и тройки компаний — кандидаты для проверки на сговор."},
     {"name": "Скоринг", "description": "Оценка новых книг заявок."},
+    {"name": "Данные", "description": "Загрузка новых данных в базу: проверка, слияние, пересчёт."},
 ]
 
 app = FastAPI(
@@ -542,6 +546,25 @@ def tender_report(tender_id: str, lang: Literal["ru", "uz"] = Query("ru", descri
     return HTMLResponse(lot_report_html(d, ex, lang, gen),
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+@app.get("/tenders/{tender_id}/report.docx", tags=["Тендеры"], summary="Справка по лоту (Word, служебный документ)",
+         response_class=Response,
+         description=("Справка в формате Word (.docx) по форме служебного документа: гриф, наименование органа, "
+                      "место для регистрационного номера и даты, заголовок «СПРАВКА», разделы с таблицами, блок "
+                      "подписей, нумерация страниц. Содержание то же, что у report.html. `lang` — ru или uz."))
+def tender_report_docx(tender_id: str, lang: Literal["ru", "uz"] = Query("ru", description="Язык справки")):
+    d = tender(tender_id)
+    ex = tender_explain(tender_id)
+    gen = ((_store().metrics or {}).get("uzbekistan") or {}).get("generated_at")
+    tid = d["tender"].get("lot_number") or d["tender"].get("tender_id") or tender_id
+    name = f"UzBrias_{'spravka' if lang == 'ru' else 'malumotnoma'}_{tid}.docx"
+    return Response(lot_report_docx(d, ex, lang, gen), media_type=DOCX_MIME,
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
 def _url(t: dict) -> str | None:
     """Ссылка на протокол или карточку лота; пустые значения (NaN из CSV) -> None."""
     for k in ("protocol_url", "source_url"):
@@ -600,6 +623,25 @@ def company(company_id: str, history_limit: int = Query(200, ge=0, le=5000, desc
         "history": records(hist.tail(history_limit)) if not hist.empty else [],
     })
 
+
+
+@app.get("/companies/{company_id}/report.docx", tags=["Компании"], summary="Справка по компании (Word)",
+         response_class=Response,
+         description=("Справка в формате Word (.docx) по форме служебного документа: итоги участия компании в "
+                      "закупках, признаки сговора в её лотах, связи с другими участниками, заказчики, перечень "
+                      "тендеров, что проверить. `lang` — ru или uz."))
+def company_report(company_id: str, lang: Literal["ru", "uz"] = Query("ru", description="Язык справки")):
+    s = _store()
+    c = s.company(company_id)
+    if c is None:
+        raise HTTPException(404, f"Компания {company_id} не найдена")
+    hist = s.company_history(company_id)
+    history = clean(records(hist)) if not hist.empty else []
+    groups = clean([_group_summary(s, g) for g in s.company_groups(company_id)])
+    gen = ((s.metrics or {}).get("uzbekistan") or {}).get("generated_at")
+    name = f"UzBrias_kompaniya_{'spravka' if lang == 'ru' else 'malumotnoma'}_{company_id}.docx"
+    return Response(company_report_docx(clean(c), history, groups, lang, gen), media_type=DOCX_MIME,
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 def _group_out(s, g: dict, rank: int | None = None) -> dict:
     out = {**g, "member_names": [s.company_name(m) for m in g["members"]],
@@ -758,6 +800,101 @@ async def score(request: Request):
     except Exception as e:  # noqa: BLE001
         raise HTTPException(400, f"Ошибка скоринга: {type(e).__name__}: {e}") from e
     return clean({"n_tenders": len(result), "by_level": {}, "items": result})
+
+
+# --- приём данных в базу ------------------------------------------------------------------
+# Файл принимается потоком на диск (без чтения целиком в память), проверка, слияние и пересчёт идут в фоне;
+# по завершении API сам подхватывает новые артефакты (кэш Store привязан ко времени изменения файлов).
+
+IMPORT_MAX_MB = int(os.environ.get("BIDRIG_IMPORT_MAX_MB", "4096"))
+_IMPORT_LOCK = threading.Lock()
+_IMPORT: dict[str, Any] = {"state": "idle"}
+
+
+def _run_import(path: str, name: str, dry_run: bool):
+    from bidrig.ingest import ingest
+
+    def step(s):
+        _IMPORT["step"] = s
+
+    try:
+        rep = ingest(path, data_dir(), name=name, dry_run=dry_run, rescore=not dry_run,
+                     artifacts=artifacts_dir(), progress=step)
+        _IMPORT.update(state="done" if rep.ok else "rejected", report=rep.as_dict())
+        if rep.rescored:
+            _MEMO.clear()
+            _warm_groups()
+    except Exception as e:  # noqa: BLE001 — отчёт об ошибке виден в /data/import/status
+        _IMPORT.update(state="error", error=f"{type(e).__name__}: {e}")
+    finally:
+        _IMPORT["finished"] = pd.Timestamp.now().isoformat(timespec="seconds")
+        _IMPORT.pop("step", None)
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        _IMPORT_LOCK.release()
+
+
+@app.post("/data/import", tags=["Данные"], status_code=202, summary="Загрузить данные в базу",
+          description=(
+              "Принимает новые данные: ZIP с CSV-таблицами или один CSV (имя файла = имя таблицы: tenders.csv, "
+              "bids.csv, companies.csv …; схема — data/synthetic/README.md). Тело — multipart (поле `file`) или "
+              "сам файл (`Content-Type: application/zip` / `text/csv`, имя в `?name=`). Файл пишется на диск "
+              "потоком, размер до `BIDRIG_IMPORT_MAX_MB` (по умолчанию 4096 МБ).\n\n"
+              "Дальше в фоне: проверка колонок, чисел и дат → добавление без дублей (строки с тем же ключом "
+              "обновляются, книга заявок лота заменяется целиком) → копия прежних файлов в `.backup/` → полный "
+              "пересчёт 18 проверок и ML → подмена артефактов. При ошибках база не меняется. "
+              "`dry_run=true` — только проверить. Ход и отчёт — `GET /data/import/status`. Если задан "
+              "`BIDRIG_IMPORT_TOKEN`, нужен заголовок `X-Import-Token`."))
+async def data_import(request: Request, dry_run: bool = Query(False, description="Только проверить, не менять базу"),
+                      name: str | None = Query(None, description="Имя таблицы для сырого CSV, напр. bids.csv")):
+    token = os.environ.get("BIDRIG_IMPORT_TOKEN")
+    if token and request.headers.get("x-import-token") != token:
+        raise HTTPException(401, "Нужен заголовок X-Import-Token")
+    if not _IMPORT_LOCK.acquire(blocking=False):
+        raise HTTPException(409, "Уже идёт загрузка — дождитесь окончания (GET /data/import/status)")
+    limit = IMPORT_MAX_MB * 2**20
+    fd, path = tempfile.mkstemp(prefix="uzbrias-import-", suffix=".bin")
+    size = 0
+    try:
+        with os.fdopen(fd, "wb") as out:
+            if request.headers.get("content-type", "").startswith("multipart/"):
+                form = await request.form(max_part_size=limit)
+                up = form.get("file")
+                if up is None or isinstance(up, str):
+                    raise HTTPException(422, "Нет файла в поле file")
+                name = name or up.filename
+                while chunk := await up.read(1 << 20):
+                    size += len(chunk)
+                    if size > limit:
+                        raise HTTPException(413, f"Файл больше {IMPORT_MAX_MB} МБ")
+                    out.write(chunk)
+            else:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    if size > limit:
+                        raise HTTPException(413, f"Файл больше {IMPORT_MAX_MB} МБ")
+                    out.write(chunk)
+        if size == 0:
+            raise HTTPException(422, "Пустой файл")
+    except BaseException:
+        _IMPORT_LOCK.release()
+        os.remove(path)
+        raise
+    _IMPORT.clear()
+    _IMPORT.update(state="running", step="read", file=name or "upload", size_mb=round(size / 2**20, 1),
+                   dry_run=dry_run, started=pd.Timestamp.now().isoformat(timespec="seconds"))
+    threading.Thread(target=_run_import, args=(path, name, dry_run), name="data-import", daemon=True).start()
+    return dict(_IMPORT)
+
+
+@app.get("/data/import/status", tags=["Данные"], summary="Ход и отчёт последней загрузки",
+         description=("state: idle / running (step: read, validate, write, rescore) / done / rejected (ошибки в "
+                      "данных, база не менялась) / error. report: по каждой таблице сколько пришло, добавлено, "
+                      "обновлено, итого; ошибки и предупреждения; папка резервной копии."))
+def data_import_status():
+    return dict(_IMPORT)
 
 
 @app.get("/", include_in_schema=False)

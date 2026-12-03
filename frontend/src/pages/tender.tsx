@@ -4,7 +4,7 @@ import { useChat } from '@/components/chat/chat-context'
 import { ChevronDown, Download, FileText, MessagesSquare, Printer, Sparkles } from 'lucide-react'
 import { apiDownload } from '@/api/client'
 import { useCheckDetail, useTender, useTenderExplain } from '@/api/hooks'
-import type { ApiCheck, DetailCell, L2, MlSignal, TenderDetail, TenderExplain } from '@/api/types'
+import type { ApiCheck, DetailCell, L2, TenderDetail, TenderExplain } from '@/api/types'
 import {
   ErrorState,
   ExtLink,
@@ -17,7 +17,7 @@ import {
 } from '@/components/app/kit'
 import { btnPrimary, btnSecondary } from '@/lib/ui'
 import { useI18n } from '@/i18n'
-import { fmtDate, fmtDateTime, fmtDec, fmtInt, fmtPct, fmtScore, fmtUzs } from '@/lib/format'
+import { fmtDate, fmtDateTime, fmtDec, fmtPct, fmtScore, fmtUzs } from '@/lib/format'
 import { asLevel, levelVar } from '@/lib/risk'
 import { LotStory } from '@/components/app/plain'
 import { cn } from '@/lib/utils'
@@ -259,112 +259,6 @@ function AllChecks({ checks }: { checks: ApiCheck[] }) {
   )
 }
 
-/* ------------------------------------------------------------------ ML и SHAP */
-
-function MlBlock({ ml, d }: { ml: MlSignal | null; d: TenderDetail }) {
-  const { t } = useI18n()
-  if (!ml)
-    return (
-      <p className="border-l-4 border-rule py-2 pl-4 text-[0.9375rem]">
-        {t('lot.ml_absent', { n: d.final.ml_min_lots })}
-      </p>
-    )
-  return (
-    <div>
-      <dl className="sheet grid gap-x-6 gap-y-3 p-5 text-[0.9375rem] @lg:grid-cols-2 @4xl:grid-cols-4">
-        <div>
-          <dt className="eyebrow flex items-center gap-1">
-            {t('lot.ml_score')}
-            <HelpTip label={t('lot.ml_score')} source={t('help.src_ml')}>{t('lot.ml_score_help')}</HelpTip>
-          </dt>
-          <dd className="num text-[2rem] leading-tight font-semibold">{fmtDec(ml.score, t)}</dd>
-        </div>
-        <div>
-          <dt className="eyebrow">{t('lot.ml_effect')}</dt>
-          <dd className="num font-semibold">+{fmtDec(d.final.ml_points, t, 1)} {t('lot.points_of', { max: d.final.ml_max })}</dd>
-        </div>
-        <div>
-          <dt className="eyebrow">{t('lot.ml_trio')}</dt>
-          <dd>
-            <ul className="mt-0.5">
-              {ml.members.map((m, i) => (
-                <li key={m}>
-                  <Link to={`/companies/${m}`} className="text-primary underline">{ml.member_names[i] ?? m}</Link>
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </div>
-        <div>
-          <dt className="eyebrow">{t('lot.ml_lots')}</dt>
-          <dd className="num font-semibold">{fmtInt(ml.n_lots, t)}</dd>
-        </div>
-      </dl>
-      <MlCriteria ml={ml} />
-    </div>
-  )
-}
-
-/** Критерии модели ставок: значение, типичные значения у картелей и честных торгов, баллы и «почему». */
-function MlCriteria({ ml }: { ml: MlSignal }) {
-  const { t, l } = useI18n()
-  const c = ml.criteria
-  const pts = (v: number) => `${v >= 0 ? '+' : '−'}${fmtDec(Math.abs(v), t)}`
-  return (
-    <div className="mt-4 overflow-x-auto rounded-xl border bg-paper shadow-sm">
-      <table className="data-table min-w-[980px]">
-        <caption className="px-3 py-2 text-left">
-          <span className="inline-flex items-center gap-1 font-semibold">
-            {t('lot.ml_criteria_title')}
-            <HelpTip label={t('lot.ml_criteria_title')} source={t('help.src_shap')}>{t('lot.shap_help')}</HelpTip>
-          </span>
-          <span className="block text-[0.8125rem] font-normal text-muted-foreground">{t('lot.ml_criteria_lead')}</span>
-        </caption>
-        <thead>
-          <tr>
-            <th>{t('col.ml_criterion')}</th>
-            <th className="r">{t('col.ml_value')}</th>
-            <th className="r">{t('col.ml_cartel')}</th>
-            <th className="r">{t('col.ml_honest')}</th>
-            <th className="r">{t('col.points')}</th>
-            <th>{t('col.why')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className="text-muted-foreground">{t('lot.ml_base')}</td>
-            <td /><td /><td />
-            <td className="r num">{fmtDec(c.base_points, t)}</td>
-            <td className="text-[0.8125rem] text-muted-foreground">{t('lot.ml_base_why')}</td>
-          </tr>
-          {c.criteria.map((r) => (
-            <tr key={r.feature}>
-              <td className="max-w-[220px]">{l(r.name)}</td>
-              <td className="r num">{fmtDec(r.value, t)}</td>
-              <td className="r num">{fmtDec(r.cartel_median, t)}</td>
-              <td className="r num">{fmtDec(r.competitive_median, t)}</td>
-              <td className="r num font-semibold" style={{ color: r.points >= 0 ? 'var(--lvl-high)' : 'var(--primary)' }}>{pts(r.points)}</td>
-              <td className="max-w-[380px] text-[0.8125rem]">{l(r.why)}</td>
-            </tr>
-          ))}
-          <tr>
-            <td className="text-muted-foreground">{t('lot.ml_other', { n: c.n_other_features })}</td>
-            <td /><td /><td />
-            <td className="r num">{pts(c.other_points)}</td>
-            <td />
-          </tr>
-          <tr className="bg-subtle font-semibold">
-            <td>{t('lot.total')}</td>
-            <td /><td /><td />
-            <td className="r num">{fmtDec(c.points, t)}</td>
-            <td className="text-[0.8125rem] font-normal text-muted-foreground">{t('lot.ml_total_note', { max: c.points_max })}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 /* ------------------------------------------------------------------ объяснение и заключение */
 
 function Explain({ e }: { e: TenderExplain }) {
@@ -423,8 +317,8 @@ export default function TenderPage() {
     if (!id) return
     setReportBusy(true)
     try {
-      const name = `UzBrias_${lang === 'uz' ? 'malumotnoma' : 'spravka'}_${d?.tender.lot_number || id}.html`
-      await apiDownload(`/tenders/${encodeURIComponent(id)}/report.html`, { lang }, name)
+      const name = `UzBrias_${lang === 'uz' ? 'malumotnoma' : 'spravka'}_${d?.tender.lot_number || id}.docx`
+      await apiDownload(`/tenders/${encodeURIComponent(id)}/report.docx`, { lang }, name)
     } finally {
       setReportBusy(false)
     }
@@ -508,14 +402,6 @@ export default function TenderPage() {
 
       <Section id="fired" title={t('lot.fired_title')} className="mt-8 scroll-mt-20">
         <FiredChecks checks={d.checks} url={url} tid={String(tr.tender_id)} />
-      </Section>
-
-      <Section
-        title={t('lot.ml_title')}
-        help={<HelpTip label={t('lot.ml_title')} source={t('help.src_ml')}>{t('lot.ml_help')}</HelpTip>}
-        aside={<Link to="/how#models" className="no-print text-sm text-primary underline">{t('lot.ml_how')}</Link>}
-      >
-        <MlBlock ml={d.ml} d={d} />
       </Section>
 
       <Section title={t('lot.bids_title', { n: d.bids.length })}>

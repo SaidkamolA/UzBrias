@@ -38,8 +38,7 @@ UzBrias/
 ├── backend/        API, чат инспектора, тесты, настройки Python (requirements.txt, pyproject.toml, .env.example)
 ├── frontend/       веб-интерфейс инспектора (React + Vite), ru и uz
 ├── ML/             ядро оценки bidrig, модели, пайплайн, model card; артефакты пайплайна (ML/artifacts*, не в git)
-├── data/           синтетический демо-набор и инструменты открытых данных площадки
-└── presentation/   скриншоты экранов и документы проекта (план, журнал работ, уборка)
+└── data/           синтетический демо-набор и инструменты открытых данных площадки
 ```
 
 | Папка | Что внутри |
@@ -48,18 +47,9 @@ UzBrias/
 | [`frontend/`](frontend/) | веб-интерфейс инспектора (React + Vite), ru и uz |
 | [`ML/`](ML/) | ядро оценки `ML/bidrig`: 18 проверок по закону, ML-модель ставок, пайплайн; ноутбук EDA, генератор и проверка синтетики; [`ML/MODEL_CARD.md`](ML/MODEL_CARD.md) |
 | [`data/`](data/) | синтетический демо-набор `data/synthetic` и инструменты открытых данных площадки `data/Uzbek_BRIAS_Data` |
-| [`presentation/`](presentation/) | скриншоты экранов 1366×768 и 1920×1080, ru и uz; [`presentation/docs/`](presentation/docs/) — план, журнал работ, уборка |
 
 Python-пакеты: `backend/` (импортируется как `app`) и `ML/` (как `bidrig`). Их ставит
 `pip install -r requirements.txt` из папки `backend/`; команды запуска ниже выполняются из корня репозитория.
-
-## Экраны
-
-| Обзор | Очередь | Карточка лота | Как работает |
-|---|---|---|---|
-| ![](presentation/screenshots/01-overview-ru-1366x768.jpg) | ![](presentation/screenshots/02-queue-ru-1366x768.jpg) | ![](presentation/screenshots/04-lot-ru-1366x768.jpg) | ![](presentation/screenshots/07-how-ru-1366x768.jpg) |
-
-Все экраны в 1366×768 и 1920×1080, ru и uz — `presentation/screenshots/` (снимает `frontend/scripts/screenshots.mjs`).
 
 ## Запуск
 
@@ -76,6 +66,24 @@ cd frontend && npx pnpm@9 install && npx pnpm@9 dev          # http://localhost:
   `python -m bidrig.pipeline --source real` и `BIDRIG_SOURCE=real` для API (скачанное в git не попадает).
 - Фронтенд без бэкенда: `VITE_USE_MOCKS=1` (плашка «демо-режим»). По умолчанию — реальный API.
 - Публичный показ: `UZBRIAS_PUBLIC_DEMO=1` — фирмы показываются кодами.
+
+## Загрузка новых данных
+
+Новые лоты, заявки, фирмы, договоры и любые другие из 18 таблиц (схема — [`data/synthetic/README.md`](data/synthetic/README.md))
+загружаются в базу без ручной работы: страница сайта **«Загрузка данных»** (`/data`), `POST /data/import` или команда
+
+```bash
+python -m bidrig.ingest выгрузка.zip --dry-run   # только проверить: что добавится, что обновится, какие ошибки
+python -m bidrig.ingest выгрузка.zip             # добавить в data/synthetic и пересчитать баллы
+```
+
+- ZIP с CSV или один CSV; имя файла = имя таблицы. Можно присылать часть таблиц.
+- Проверяются колонки, числа, даты и флаги. При ошибке база не меняется, в отчёте — строка и причина.
+- Строки с тем же ключом обновляются, новые добавляются; книга заявок лота заменяется целиком. Дублей нет.
+- Перед записью прежние файлы копируются в `data/synthetic/.backup/<время>/` (откат — скопировать обратно).
+- Пересчёт пишет артефакты во временную папку и подменяет их целиком: работающий API подхватывает новые
+  данные сам, без перезапуска. Файл принимается потоком на диск (до `BIDRIG_IMPORT_MAX_MB`, по умолчанию 4 ГБ);
+  `BIDRIG_IMPORT_TOKEN` включает проверку заголовка `X-Import-Token`.
 
 ## Чат инспектора
 
@@ -107,5 +115,3 @@ cd frontend && npx pnpm@9 lint && npx pnpm@9 build
   и у таких лотов ML-сигнала нет. Поэтому основа балла — проверки по закону, ML — один из сигналов.
   Модель будет дообучаться на решениях инспекторов.
 - Часть проверок ждёт данных Комитета (комиссия, документы заявок, субподряд, переписка).
-
-Структура репозитория и уборка — [`presentation/docs/CLEANUP.md`](presentation/docs/CLEANUP.md), план работ — [`presentation/docs/PLAN.md`](presentation/docs/PLAN.md).

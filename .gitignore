@@ -31,5 +31,8 @@ ML/artifacts_synthetic/
 # Zip-архивы для передачи (копии кода)
 archives/
 
-# Скриншоты проверки интерфейса (scripts/screenshots.mjs)
-presentation/screenshots/_tmp/
+# Презентация, скриншоты и демо-видео — только локально, в репозиторий не входят
+presentation/
+
+# резервные копии при загрузке данных (bidrig.ingest)
+.backup/

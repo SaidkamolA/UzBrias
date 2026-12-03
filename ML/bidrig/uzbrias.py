@@ -157,6 +157,30 @@ def _all_checks(res):
     return out
 
 
+CHECK_META = ("id", "phase", "max", "title_uz", "title_ru", "law", "source")
+STATUSES = ("clear", "fired", "na")
+
+
+def compact_checks(checks: dict) -> dict:
+    """checks.json без повторов: постоянные поля 18 проверок один раз (meta), по лоту — только
+    [статус, баллы, причина, почему не посчитано] в порядке meta. 72 000 лотов: ~40 МБ вместо ~380 МБ;
+    полный вид восстанавливает expand_checks (app.data отдаёт его по запросу лота)."""
+    order = [(p, c) for p in (rules.DURING, rules.AFTER) for c in rules.PHASE_CHECKS[p]]
+    meta = [[c.id, p, c.points, c.title_uz, c.title_ru, c.law, c.source] for p, c in order]
+    code = {s: i for i, s in enumerate(STATUSES)}
+    lots = {}
+    for tid, rows in checks.items():
+        by = {(r["id"], r["phase"]): r for r in rows}
+        lots[tid] = [[code[r["status"]], r["points"], r["reason"], r["why"]] for r in (by[(c.id, p)] for p, c in order)]
+    return {"format": "compact-1", "meta_fields": list(CHECK_META), "meta": meta, "lots": lots}
+
+
+def expand_checks(meta: list, row: list) -> list[dict]:
+    """Строка лота из compact_checks -> список проверок в прежнем виде (как _all_checks)."""
+    return [{"id": m[0], "phase": m[1], "status": STATUSES[r[0]], "points": r[1], "max": m[2], "title_uz": m[3],
+             "title_ru": m[4], "law": m[5], "source": m[6], "reason": r[2], "why": r[3]} for m, r in zip(meta, row)]
+
+
 def pairs(bids, tenders):
     """Candidate pairs: two firms that meet often and keep winning between themselves."""
     winners = dict(zip(tenders.tender_id, tenders.winner_stir)) if len(tenders) else {}
@@ -290,7 +314,8 @@ def write_artifacts(out, tenders, bids, lots, risky=None, decisions=None, metric
     scores.to_csv(out / "tender_scores.csv", index=False)
     firms.to_csv(out / "company_scores.csv", index=False)
     b.to_csv(out / "bids_enriched.csv", index=False)
-    for name, obj in [("cartel_groups", groups), ("explanations", expl), ("checks", checks), ("metrics", metrics),
+    for name, obj in [("cartel_groups", groups), ("explanations", expl), ("checks", compact_checks(checks)),
+                      ("metrics", metrics),
                       ("ml_signals", ml)]:
         (out / f"{name}.json").write_text(json.dumps(obj, ensure_ascii=False, default=str), encoding="utf-8")
     return metrics

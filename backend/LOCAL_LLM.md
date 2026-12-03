@@ -246,7 +246,7 @@ powercfg /change hibernate-timeout-ac 0
 .venv\Scripts\python -m app.agent_eval
 ```
 
-Результат — `ML/artifacts/agent_eval_local.json`. Замеры на ПК разработчика — `presentation/docs/PROGRESS.md`, шаг 13.
+Результат — `ML/artifacts/agent_eval_local.json`.
 
 ### Ограничения
 

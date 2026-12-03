@@ -1,7 +1,9 @@
 """Pipeline on a tiny fixture (fake firms): two 0-100 scores per lot, artifacts the API serves, empty start."""
+import io
 import json
 from pathlib import Path
 
+import docx
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
@@ -27,7 +29,11 @@ def test_scores_on_fixture(art):
     assert t5.checks_after == "B3:30;B5:15" and t5.score_after == 45
     assert set(t6.checks_during.split(";")) == {"A3:4", "D4:4"}          # 2 working days, winner on tax list
     assert s.score_during.between(0, 100).all() and s.score_after.between(0, 100).all()
-    checks = json.loads((art / "checks.json").read_text(encoding="utf-8"))
+    from app.data import load_checks
+    raw = json.loads((art / "checks.json").read_text(encoding="utf-8"))
+    assert raw["format"] == "compact-1" and len(raw["meta"]) == 18
+    checks = load_checks(art / "checks.json")
+    assert len(checks["T-1"]) == 18 and set(checks["T-1"][0]) >= {"id", "phase", "max", "title_ru", "law", "reason"}
     assert len(checks["T-1"]) == 18 and {c["status"] for c in checks["T-1"]} <= {"fired", "clear", "na"}
     m = json.loads((art / "metrics.json").read_text(encoding="utf-8"))["uzbekistan"]
     assert m["n_catalog"] == 6 and m["checks"]["C1"]["computed"] == 0
@@ -147,6 +153,27 @@ def test_methodology_and_overview(monkeypatch, art):
         r = c.get("/tenders/T-5/report.html", params={"lang": lang})
         assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
         assert "B3" in r.text and "<table>" in r.text
+        r = c.get("/tenders/T-5/report.docx", params={"lang": lang})
+        assert r.status_code == 200 and r.headers["content-type"].startswith("application/vnd.openxmlformats")
+        assert r.headers["content-disposition"].endswith('.docx"')
+        doc = docx.Document(io.BytesIO(r.content))
+        body = "\n".join(p.text for p in doc.paragraphs)
+        cells = " ".join(cell.text for t in doc.tables for row in t.rows for cell in row.cells)
+        assert ("СПРАВКА" if lang == "ru" else "MA’LUMOTNOMA") in body and "B3" in cells
+        assert ("(подпись)" if lang == "ru" else "(imzo)") in cells
+        assert "NUMPAGES" in doc.sections[0].footer._element.xml
+    # справка по компании-победителю лота T-5: перечень тендеров, признаки, подписи
+    firm = next(b["bidder_id"] for b in d["bids"] if b.get("is_winner"))
+    hist = c.get(f"/companies/{firm}").json()["history"]
+    assert any(h["tender_id"] == "T-5" and "checks_during" in h for h in hist)
+    for lang in ("ru", "uz"):
+        r = c.get(f"/companies/{firm}/report.docx", params={"lang": lang})
+        assert r.status_code == 200 and r.headers["content-disposition"].endswith('.docx"')
+        doc = docx.Document(io.BytesIO(r.content))
+        cells = " ".join(cell.text for t in doc.tables for row in t.rows for cell in row.cells)
+        assert "T-5" in cells or str(d["tender"].get("lot_number")) in cells
+        assert ("(подпись)" if lang == "ru" else "(imzo)") in cells
+    assert c.get("/companies/NOPE/report.docx").status_code == 404
 
 
 def rules_ml_points():

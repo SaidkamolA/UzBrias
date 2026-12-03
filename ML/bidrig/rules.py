@@ -30,6 +30,7 @@ the firm or its linked firms bid on in the 24 months before.
 """
 from __future__ import annotations
 
+import bisect
 import datetime as dt
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -198,6 +199,7 @@ class Context:
     decisions: list = field(default_factory=list)  # [(firm, date)] inspector decisions «confirmed»
     part: dict = field(default_factory=lambda: defaultdict(list))   # firm -> [(date, lot_id)] lots it bid on
     base: dict = field(default_factory=dict)       # lot_id -> during-tender score without D8
+    d5: dict | None = None                         # D5 index by buyer (_d5_index), built on first use
 
 
 def _day(lot):
@@ -408,22 +410,70 @@ def check_D5(lot, ctx):
     if day is None:
         return _na("D5", "date unknown")
     # Window (award - 365 days; award], the current lot and same-day lots included; share by contract value.
-    done = [r for r in ctx.by_buyer.get(str(lot["buyer_id"]), []) if _present(r.get("winner_id")) and _day(r)
-            and day - dt.timedelta(days=D5_DAYS) < _day(r) <= day]
-    if not any(r is lot or r.get("lot_id") == lot.get("lot_id") for r in done):
-        done.append(lot)
-    if len(done) < D5_MIN_LOTS:
+    # Index per buyer (and buyer + winner): days sorted once with prefix sums of value, the window is two
+    # binary searches — linear in lots instead of lots x lots-of-the-buyer (big buyers have thousands of lots).
+    buyer, winner = str(lot["buyer_id"]), str(lot["winner_id"])
+    idx = _d5_index(ctx)
+    lo_day = (day - dt.timedelta(days=D5_DAYS)).toordinal()
+    lid = lot.get("lot_id")
+    n, total, inside = _d5_window(idx.get(buyer), lo_day, day.toordinal(), lid)
+    n_mine, mine_total, _ = _d5_window(idx.get((buyer, winner)), lo_day, day.toordinal(), lid)
+    if not inside:   # the lot itself always counts (also when scored outside the context)
+        n, total = n + 1, total + _d5_value(lot)
+        n_mine, mine_total = n_mine + 1, mine_total + _d5_value(lot)
+    if n < D5_MIN_LOTS:
         return _na("D5", f"buyer has fewer than {D5_MIN_LOTS} awarded lots in 12 months")
-    value = lambda r: _num(r.get("contract_price")) or _num(r.get("win_price")) or 0  # noqa: E731
-    total = sum(value(r) for r in done)
     if total <= 0:
         return _na("D5", "contract values unknown")
-    mine = [r for r in done if str(r["winner_id"]) == str(lot["winner_id"])]
-    share = sum(value(r) for r in mine) / total
+    share = mine_total / total
     if share > D5_SHARE:
-        return _fired("D5", f"So‘nggi 12 oyda buyurtmachining {len(done)} ta xaridi summasining {100 * share:.0f}% "
-                            f"({len(mine)} ta lot) shu firmaga tushgan.", {"share": round(share, 3), "lots": len(done)})
+        return _fired("D5", f"So‘nggi 12 oyda buyurtmachining {n} ta xaridi summasining {100 * share:.0f}% "
+                            f"({n_mine} ta lot) shu firmaga tushgan.", {"share": round(share, 3), "lots": n})
     return _clear("D5")
+
+
+def _d5_value(r):
+    return _num(r.get("contract_price")) or _num(r.get("win_price")) or 0
+
+
+def _d5_index(ctx):
+    """{buyer: (days, prefix sums, {lot id: positions})}, the same per (buyer, winner); built once per context."""
+    if ctx.d5 is not None:
+        return ctx.d5
+    rows = defaultdict(list)
+    for buyer, lots in ctx.by_buyer.items():
+        for r in lots:
+            if not _present(r.get("winner_id")):
+                continue
+            d = _day(r)
+            if d is None:
+                continue
+            item = (d.toordinal(), _d5_value(r), r.get("lot_id"))
+            rows[buyer].append(item)
+            rows[(buyer, str(r["winner_id"]))].append(item)
+    out = {}
+    for k, items in rows.items():
+        items.sort(key=lambda x: x[0])
+        days, prefix, acc = [], [0.0], 0.0
+        for d, v, _ in items:
+            days.append(d)
+            acc += v
+            prefix.append(acc)
+        where = defaultdict(list)
+        for i, x in enumerate(items):
+            where[x[2]].append(i)
+        out[k] = (days, prefix, where)
+    ctx.d5 = out
+    return out
+
+
+def _d5_window(entry, lo_day, hi_day, lot_id):
+    """Lots with lo_day < day <= hi_day: (count, sum of values, whether lot_id is among them)."""
+    if entry is None:
+        return 0, 0.0, False
+    days, prefix, where = entry
+    lo, hi = bisect.bisect_right(days, lo_day), bisect.bisect_right(days, hi_day)
+    return hi - lo, prefix[hi] - prefix[lo], any(lo <= i < hi for i in where.get(lot_id, ()))
 
 
 def check_D7(lot, ctx):
