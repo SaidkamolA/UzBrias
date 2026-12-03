@@ -3,6 +3,8 @@
 Источник выбирается переменной ``BIDRIG_SOURCE``:
   synthetic (по умолчанию) — синтетический демо-набор ``data/synthetic`` (все данные выдуманы),
         артефакты ``artifacts_synthetic``;
+  committee — выгрузка Комитета в формате data/synthetic (``python -m bidrig.pipeline --source committee
+        --data ПАПКА``): артефакты ``artifacts_committee``, нормализованные таблицы ``artifacts_committee/tables``;
   real  — скачанные открытые данные Shaffof Qurilish: ``artifacts_real`` и ``data/Uzbek_BRIAS_Data/data/external``;
   synth — старый генератор для тестов: ``ML/artifacts`` и ``data``.
 Пути можно переопределить явно:
@@ -24,7 +26,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from bidrig import privacy
+from bidrig import criteria, privacy
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,15 +46,17 @@ URL_RE = r"\s*https?://\S+"
 def source() -> str:
     """synthetic (демо-набор, по умолчанию), real (скачанные открытые данные) или synth (старый генератор)."""
     v = os.environ.get("BIDRIG_SOURCE", "synthetic").strip().lower()
-    return v if v in ("real", "synth") else "synthetic"
+    return v if v in ("real", "synth", "committee") else "synthetic"
 
 
 def artifacts_dir() -> Path:
-    return _resolve("BIDRIG_ARTIFACTS", {"real": "ML/artifacts_real", "synth": "ML/artifacts"}.get(source(),
-                                                                                                 "ML/artifacts_synthetic"))
+    return _resolve("BIDRIG_ARTIFACTS", {"real": "ML/artifacts_real", "synth": "ML/artifacts",
+                                         "committee": "ML/artifacts_committee"}.get(source(), "ML/artifacts_synthetic"))
 
 
 def data_dir() -> Path:
+    if source() == "committee" and "BIDRIG_DATA" not in os.environ:
+        return artifacts_dir() / "tables"   # таблицы выгрузки после bidrig.normalize (тот же формат, что data/synthetic)
     return _resolve("BIDRIG_DATA", {"real": f"{REAL_ROOT}/data/external/shaffof", "synth": "data"}.get(
         source(), "data/synthetic"))
 
@@ -157,7 +161,7 @@ class Store:
     @property
     def is_real(self) -> bool:
         """Артефакты нового формата (два балла): реальные данные или синтетический демо-набор."""
-        return self.source in ("real", "synthetic")
+        return self.source in ("real", "synthetic", "committee")
 
     @property
     def scored(self) -> pd.DataFrame:
@@ -267,7 +271,7 @@ class Store:
 
 def _mtime_key(path: Path) -> tuple:
     files = ["tender_scores.csv", "company_scores.csv", "cartel_groups.json",
-             "explanations.json", "metrics.json", "bids_enriched.csv", "ml_signals.json"]
+             "explanations.json", "metrics.json", "bids_enriched.csv", "ml_signals.json", criteria.FILE]
     return tuple((path / f).stat().st_mtime if (path / f).exists() else 0 for f in files)
 
 
@@ -396,14 +400,20 @@ def load_store(path: Path | str | None = None, data_path: Path | str | None = No
         return _CACHE[key]
 
     store = Store(path=art)
+    # Checks, points and thresholds the artifacts were scored with (criteria.json; none = the defaults), so the
+    # methodology page, the lot cards and the chat show the same scale as the scores.
+    try:
+        criteria.apply_from(art)
+    except criteria.CriteriaError:
+        criteria.reset()
     ts = _read_csv(art / "tender_scores.csv")
     if ts is None:
         return store
     ts["tender_id"] = ts["tender_id"].astype(str)
     store.source = "real" if "bid_coverage" in ts.columns else "synth"
     store.metrics = _read_json(art / "metrics.json") or {}
-    if store.metrics.get("uzbekistan", {}).get("dataset") == "synthetic":
-        store.source = "synthetic"
+    if store.metrics.get("uzbekistan", {}).get("dataset") in ("synthetic", "committee"):
+        store.source = store.metrics["uzbekistan"]["dataset"]
     real = store.is_real
 
     # Дополняем атрибутами тендера из tenders.csv, если их нет в скорах.

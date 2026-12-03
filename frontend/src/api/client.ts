@@ -48,7 +48,27 @@ export async function apiGet<T>(path: string, query?: Query, signal?: AbortSigna
   return res.json() as Promise<T>
 }
 
-/** Скачивание ресурса API (CSV, Markdown, Word) под заданным именем файла. Байты не перекодируются. */
+/** Запрос с телом (PUT / DELETE) — правка критериев. */
+export async function apiSend<T>(method: 'PUT' | 'DELETE' | 'POST', path: string, body?: unknown): Promise<T> {
+  if (USE_MOCKS) {
+    const { mockSend } = await import('@/mocks')
+    return mockSend(method, path, body) as T
+  }
+  let res: Response
+  try {
+    res = await fetch(apiUrl(path), {
+      method,
+      headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'network')
+  }
+  if (!res.ok) throw await parseError(res)
+  return res.json() as Promise<T>
+}
+
+/** Скачивание текстового ресурса API (CSV, Markdown) под заданным именем файла. */
 export async function apiDownload(path: string, query: Query | undefined, filename: string): Promise<void> {
   let blob: Blob
   if (USE_MOCKS) {

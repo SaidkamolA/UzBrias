@@ -22,7 +22,7 @@ function Pipeline({ m }: { m: Methodology }) {
   const lv = m.scale.levels
   const vars: Record<Step, Record<string, string | number>> = {
     data: { lots: fmtInt(m.coverage.n_lots, t), bids: fmtInt(m.coverage.n_bids, t), firms: fmtInt(m.coverage.n_companies, t) },
-    rules: { n: m.scale.checks.length, during: m.scale.phases.during.n_checks, after: m.scale.phases.after.n_checks },
+    rules: { n: m.scale.checks.filter((c) => c.status !== 'off').length, during: m.scale.phases.during.n_checks, after: m.scale.phases.after.n_checks },
     ml: { name: model?.algorithm.name ?? t('common.no_data'), pts: m.scale.ml_points },
     score: {},
     queue: { levels: lv.map((x) => `${t(`level.${x.id}` as DictKey)} ≥ ${x.min}`).join(', ') },
@@ -210,6 +210,7 @@ function Scale({ m }: { m: Methodology }) {
   const synthetic = m.scale.dataset === 'synthetic'
   return (
     <>
+      {m.scale.customized && <p className="mb-4 border-l-4 border-lvl-high bg-subtle px-4 py-3 text-[0.9375rem]">{t('scale.customized')}</p>}
       <div className="mb-4 grid gap-4 @2xl:grid-cols-2">
         <div className="border px-4 py-3">
           <p className="font-semibold">{t('scale.formula')}</p>
@@ -250,17 +251,17 @@ function Scale({ m }: { m: Methodology }) {
           </thead>
           <tbody>
             {m.scale.checks.map((c) => (
-              <tr key={c.id}>
+              <tr key={c.id} className={cn(c.status === 'off' && 'text-muted-foreground')}>
                 <td className="ident font-semibold">{c.id}</td>
                 <td>
                   {l(c.title)}
                   <div className="text-[0.8125rem] text-muted-foreground">{l(m.scale.groups[c.group])} · {c.law}</div>
                 </td>
-                <td className="r num font-semibold">{c.points}</td>
+                <td className={cn('r num font-semibold', c.status === 'off' && 'line-through')}>{c.points}</td>
                 <td className="whitespace-nowrap">{l(m.scale.phases[c.phase])}</td>
                 <td className="text-[0.8125rem]">{l(c.source_name)}</td>
                 <td className="whitespace-nowrap">
-                  {c.status === 'works' ? t('scale.works') : c.status === 'waits_for_data' ? <span className="text-muted-foreground">{t('scale.waits')}</span> : t('common.no_data')}
+                  {c.status === 'off' ? <span className="font-semibold text-muted-foreground">{t('scale.off')}</span> : c.status === 'works' ? t('scale.works') : c.status === 'waits_for_data' ? <span className="text-muted-foreground">{t('scale.waits')}</span> : t('common.no_data')}
                 </td>
                 <td className="r num">
                   {fmtPct(c.rate, t)}
@@ -335,7 +336,12 @@ export default function How() {
           <Section id="limits" title={t('how.limits')} className="mt-10" card>
             <Limits m={m} />
           </Section>
-          <Section id="scale" title={t('scale.title')} className="mt-10">
+          <Section
+            id="scale"
+            title={t('scale.title')}
+            className="mt-10"
+            aside={<Link to="/criteria" className="text-sm font-semibold text-primary underline">{t('scale.edit')}</Link>}
+          >
             <Scale m={m} />
           </Section>
           <p className="mt-8 text-sm">

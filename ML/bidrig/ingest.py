@@ -298,13 +298,18 @@ def ingest(src, data: str | Path = DATA, *, name: str | None = None, dry_run: bo
 
 
 def rescore_all(data: str | Path = DATA, artifacts: str | Path | None = None) -> Path:
-    """Полный пересчёт (18 проверок + ML) во временную папку и подмена папки артефактов целиком."""
+    """Полный пересчёт (все включённые проверки + ML) во временную папку и подмена папки артефактов целиком."""
     from .pipeline import run_synthetic_pipeline
 
     art = Path(artifacts or os.environ.get("BIDRIG_ARTIFACTS") or "ML/artifacts_synthetic").resolve()
     art.parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix=f".{art.name}.new-", dir=art.parent))
     data = Path(data).resolve()
+    # настройки критериев (bidrig.criteria) лежат рядом с артефактами: переносим их, иначе пересчёт
+    # после загрузки молча вернул бы шкалу по умолчанию
+    from . import criteria
+    if criteria.path(art).exists():
+        shutil.copy2(criteria.path(art), criteria.path(tmp))
     cwd = os.getcwd()
     try:
         os.chdir(Path(__file__).resolve().parents[2])   # корень репозитория: там обучающие данные ML

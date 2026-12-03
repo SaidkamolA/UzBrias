@@ -31,7 +31,18 @@ ML/artifacts_synthetic/
 # Zip-архивы для передачи (копии кода)
 archives/
 
-# Презентация, скриншоты и демо-видео — только локально, в репозиторий не входят
+# Скриншоты проверки интерфейса (scripts/screenshots.mjs)
+presentation/screenshots/_tmp/
+
+# Real Committee data and everything computed from it: never commit (the repository is public).
+# Put the export in data/committee/ and run: python -m bidrig.normalize data/committee
+data/committee/
+data/real/
+**/artifacts_committee/
+**/artifacts_real/
+**/ingest_report.json
+
+# Screenshots, demo video and working documents stay local (55 MB)
 presentation/
 
 # резервные копии при загрузке данных (bidrig.ingest)

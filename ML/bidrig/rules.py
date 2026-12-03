@@ -5,6 +5,10 @@ Every lot gets TWO separate scores, each 0-100. There are no levels: lots are ra
     1. During the tender (from the notice until the contract is signed), 14 checks, together exactly 100
     2. After the tender (contract execution),                            4 checks, together exactly 100
 
+These are the defaults. Checks can be switched off, their points and the thresholds below changed for all
+tenders at once (bidrig.criteria, saved as criteria.json next to the artifacts); a switched-off check does not
+run at all. A phase score is still capped at 100.
+
 A score is the sum of the checks that fired. Every check returns one of three states:
     fired -> its points are added, with a reason (Uzbek) and the legal basis
     clear -> the check ran on real inputs and found nothing
@@ -30,8 +34,8 @@ the firm or its linked firms bid on in the 24 months before.
 """
 from __future__ import annotations
 
-import bisect
 import datetime as dt
+from bisect import bisect_right
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -49,6 +53,7 @@ class Check:
     title_ru: str
     law: str
     source: str          # data the check needs
+    enabled: bool = True
 
 
 CHECKS = {c.id: c for c in [
@@ -88,17 +93,29 @@ CHECKS = {c.id: c for c in [
     Check("B5", AFTER, 15, "2+ qo‘shimcha kelishuv yoki muddat uzaytirilgan",
           "2+ доп. соглашения или продление срока", "DX qonuni 71-m.", "contract"),
 ]}
-PHASE_CHECKS = {p: [c for c in CHECKS.values() if c.phase == p] for p in (DURING, AFTER)}
-assert sum(c.points for c in PHASE_CHECKS[DURING]) == 100 and sum(c.points for c in PHASE_CHECKS[AFTER]) == 100
+DEFAULT_CHECKS = dict(CHECKS)
+# Checks that run, by phase. Rebuilt in place by refresh() (bidrig.criteria), so imports of the dict stay valid.
+PHASE_CHECKS = {DURING: [], AFTER: []}
+
+
+def refresh():
+    for p in PHASE_CHECKS:
+        PHASE_CHECKS[p][:] = [c for c in CHECKS.values() if c.phase == p and c.enabled]
+
+
+refresh()
 
 # Thresholds (slide wording in brackets)
 A1_MAX_BIDDERS = 2            # «ishtirokchilar soni minimal (2 ta)»: 1 or 2 bidders
 C7_MINUTES = 5                # «+- 5 daqiqa»; on 3 000 construction lots this fires in 23% (1 minute: 5.7%)
 D1_YOUNG, D1_NEW = 12, 6      # months
+D1_CAPITAL_SHARE = .5         # full D1 points: younger than D1_NEW and charter capital >= this share of the lot
 D5_SHARE, D5_DAYS, D5_MIN_LOTS = .70, 365, 5
 D7_DAYS = 365                 # contracts won in the last 12 months count as the current load
-D8_DAYS, D8_STEPS = 730, ((50, 8), (25, 4))
+D8_DAYS = 730
+D8_HIGH, D8_LOW = 50, 25      # average earlier score: >= HIGH -> full D8 points, >= LOW -> half
 B3_RISE = .10
+B5_MIN_AGREEMENTS = 2
 B4_MARKUP = 1.5              # starting price at least 1.5 x market price
 C6_SIMHASH_BITS = 3          # documents of two bidders: same author, or text simhash within 3 bits
 C8_MIN_CONTACTS = 10         # calls + messages between two bidders over the lot period
@@ -165,6 +182,16 @@ def _values(v):
     return [v] if _present(v) else []
 
 
+def months(days):
+    """Days of a window as months for the reason texts (365 -> 12, 730 -> 24)."""
+    return round(days / 30.44)
+
+
+def half(cid):
+    """The lower step of D1 and D8: half of the check's points (4 of the default 8)."""
+    return max(1, round(CHECKS[cid].points / 2))
+
+
 def _fired(cid, reason, evidence=None, points=None):
     c = CHECKS[cid]
     return {"id": cid, "phase": c.phase, "status": "fired", "points": c.points if points is None else points,
@@ -199,7 +226,55 @@ class Context:
     decisions: list = field(default_factory=list)  # [(firm, date)] inspector decisions «confirmed»
     part: dict = field(default_factory=lambda: defaultdict(list))   # firm -> [(date, lot_id)] lots it bid on
     base: dict = field(default_factory=dict)       # lot_id -> during-tender score without D8
-    d5: dict | None = None                         # D5 index by buyer (_d5_index), built on first use
+    _sorted: dict = field(default_factory=dict)    # (kind, key) -> (sorted dates, lots): window lookups in O(log n)
+
+    def window(self, kind, key, start, end):
+        """Lots of a buyer (kind="buyer") or a winner ("winner") with start < date <= end, by binary search,
+        so real volumes (100k+ lots, buyers with thousands of lots) do not cost O(n²)."""
+        idx = self._sorted.get((kind, key))
+        if idx is None:
+            rows = sorted(((d, i, r) for i, r in enumerate((self.by_buyer if kind == "buyer" else self.by_winner)
+                                                            .get(key, [])) if (d := _day(r))), key=lambda x: x[:2])
+            idx = self._sorted[(kind, key)] = ([d for d, _, _ in rows], [r for _, _, r in rows])
+        days, rows = idx
+        return rows[bisect_right(days, start):bisect_right(days, end)]
+
+    def buyer_window(self, lot, start, end):
+        """D5 in O(log n): awarded lots of the lot's buyer with start < date <= end (the lot itself included) ->
+        (count, total value, count of the lot's winner, its value), from prefix sums per buyer and per winner."""
+        buyer, winner = str(lot["buyer_id"]), str(lot["winner_id"])
+        idx = self._sorted.get(("d5", buyer))
+        if idx is None:
+            rows = sorted(((d, i, r) for i, r in enumerate(self.by_buyer.get(buyer, []))
+                           if _present(r.get("winner_id")) and (d := _day(r))), key=lambda x: x[:2])
+
+            def prefix(items):
+                days, cum = [], [0.0]
+                for d, _, r in items:
+                    days.append(d)
+                    cum.append(cum[-1] + _d5_value(r))
+                return days, cum
+            per = defaultdict(list)
+            for item in rows:
+                per[str(item[2]["winner_id"])].append(item)
+            idx = self._sorted[("d5", buyer)] = (prefix(rows), {w: prefix(v) for w, v in per.items()},
+                                                 {r.get("lot_id") for _, _, r in rows if r.get("lot_id") is not None}
+                                                 | {id(r) for _, _, r in rows})
+
+        def span(days, cum):
+            lo, hi = bisect_right(days, start), bisect_right(days, end)
+            return hi - lo, cum[hi] - cum[lo]
+        (all_days, all_cum), per, members = idx
+        n, total = span(all_days, all_cum)
+        n_mine, mine = span(*per[winner]) if winner in per else (0, 0.0)
+        if id(lot) not in members and lot.get("lot_id") not in members:   # a lot scored outside its batch
+            v = _d5_value(lot)
+            n, total, n_mine, mine = n + 1, total + v, n_mine + 1, mine + v
+        return n, total, n_mine, mine
+
+
+def _d5_value(r):
+    return _num(r.get("contract_price")) or _num(r.get("win_price")) or 0
 
 
 def _day(lot):
@@ -366,11 +441,12 @@ def check_D1(lot, ctx):
         return _na("D1", "registration date after the award (data error)")
     months = (day - reg).days / 30.44
     cap, start = _num(lot.get("winner_charter_capital")), _num(lot.get("start_price"))
-    if add_months(reg, D1_NEW) > day and cap is not None and start is not None and cap >= .5 * start:
-        return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan va ustav fondi lot narxining yarmidan katta.",
-                      {"months": round(months, 1)}, points=8)
+    if add_months(reg, D1_NEW) > day and cap is not None and start is not None and cap >= D1_CAPITAL_SHARE * start:
+        share = "yarmidan" if D1_CAPITAL_SHARE == .5 else f"{100 * D1_CAPITAL_SHARE:.0f}% idan"
+        return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan va ustav fondi lot narxining {share} katta.",
+                      {"months": round(months, 1)})
     if add_months(reg, D1_YOUNG) > day:
-        return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan.", {"months": round(months, 1)}, points=4)
+        return _fired("D1", f"G‘olib {months:.0f} oy oldin tuzilgan.", {"months": round(months, 1)}, points=half("D1"))
     return _clear("D1")
 
 
@@ -410,70 +486,16 @@ def check_D5(lot, ctx):
     if day is None:
         return _na("D5", "date unknown")
     # Window (award - 365 days; award], the current lot and same-day lots included; share by contract value.
-    # Index per buyer (and buyer + winner): days sorted once with prefix sums of value, the window is two
-    # binary searches — linear in lots instead of lots x lots-of-the-buyer (big buyers have thousands of lots).
-    buyer, winner = str(lot["buyer_id"]), str(lot["winner_id"])
-    idx = _d5_index(ctx)
-    lo_day = (day - dt.timedelta(days=D5_DAYS)).toordinal()
-    lid = lot.get("lot_id")
-    n, total, inside = _d5_window(idx.get(buyer), lo_day, day.toordinal(), lid)
-    n_mine, mine_total, _ = _d5_window(idx.get((buyer, winner)), lo_day, day.toordinal(), lid)
-    if not inside:   # the lot itself always counts (also when scored outside the context)
-        n, total = n + 1, total + _d5_value(lot)
-        n_mine, mine_total = n_mine + 1, mine_total + _d5_value(lot)
+    n, total, n_mine, mine = ctx.buyer_window(lot, day - dt.timedelta(days=D5_DAYS), day)
     if n < D5_MIN_LOTS:
-        return _na("D5", f"buyer has fewer than {D5_MIN_LOTS} awarded lots in 12 months")
+        return _na("D5", f"buyer has fewer than {D5_MIN_LOTS} awarded lots in {months(D5_DAYS)} months")
     if total <= 0:
         return _na("D5", "contract values unknown")
-    share = mine_total / total
+    share = mine / total
     if share > D5_SHARE:
-        return _fired("D5", f"So‘nggi 12 oyda buyurtmachining {n} ta xaridi summasining {100 * share:.0f}% "
+        return _fired("D5", f"So‘nggi {months(D5_DAYS)} oyda buyurtmachining {n} ta xaridi summasining {100 * share:.0f}% "
                             f"({n_mine} ta lot) shu firmaga tushgan.", {"share": round(share, 3), "lots": n})
     return _clear("D5")
-
-
-def _d5_value(r):
-    return _num(r.get("contract_price")) or _num(r.get("win_price")) or 0
-
-
-def _d5_index(ctx):
-    """{buyer: (days, prefix sums, {lot id: positions})}, the same per (buyer, winner); built once per context."""
-    if ctx.d5 is not None:
-        return ctx.d5
-    rows = defaultdict(list)
-    for buyer, lots in ctx.by_buyer.items():
-        for r in lots:
-            if not _present(r.get("winner_id")):
-                continue
-            d = _day(r)
-            if d is None:
-                continue
-            item = (d.toordinal(), _d5_value(r), r.get("lot_id"))
-            rows[buyer].append(item)
-            rows[(buyer, str(r["winner_id"]))].append(item)
-    out = {}
-    for k, items in rows.items():
-        items.sort(key=lambda x: x[0])
-        days, prefix, acc = [], [0.0], 0.0
-        for d, v, _ in items:
-            days.append(d)
-            acc += v
-            prefix.append(acc)
-        where = defaultdict(list)
-        for i, x in enumerate(items):
-            where[x[2]].append(i)
-        out[k] = (days, prefix, where)
-    ctx.d5 = out
-    return out
-
-
-def _d5_window(entry, lo_day, hi_day, lot_id):
-    """Lots with lo_day < day <= hi_day: (count, sum of values, whether lot_id is among them)."""
-    if entry is None:
-        return 0, 0.0, False
-    days, prefix, where = entry
-    lo, hi = bisect.bisect_right(days, lo_day), bisect.bisect_right(days, hi_day)
-    return hi - lo, prefix[hi] - prefix[lo], any(lo <= i < hi for i in where.get(lot_id, ()))
 
 
 def check_D7(lot, ctx):
@@ -488,8 +510,12 @@ def check_D7(lot, ctx):
     if open_load is not None:
         load, what = price + open_load, "faol shartnomalar qoldig‘i bilan"
     else:
-        prior = _earlier(ctx.by_winner.get(str(lot["winner_id"]), []), lot, D7_DAYS) or []
-        load, what = sum(_num(r.get("win_price")) or 0 for r in prior) + price, "12 oydagi shartnomalar"
+        day = _day(lot)
+        prior = [] if day is None else [   # earlier lots, at most D7_DAYS before (same as _earlier)
+            r for r in ctx.window("winner", str(lot["winner_id"]), day - dt.timedelta(days=D7_DAYS + 1),
+                                  day - dt.timedelta(days=1))
+            if r is not lot and r.get("lot_id") != lot.get("lot_id")]
+        load, what = sum(_num(r.get("win_price")) or 0 for r in prior) + price, f"{months(D7_DAYS)} oydagi shartnomalar"
     if load > cap:
         return _fired("D7", f"Firmaning yuki ({what}) {load:,.0f} so‘m, imkoniyati {cap:,.0f} so‘m."
                       .replace(",", " "), {"load": load, "capacity": cap})
@@ -508,12 +534,12 @@ def check_D8(lot, ctx):
             if since <= d < day and lid != lot.get("lot_id") and lid in ctx.base}
     confirmed = [f for f, d in ctx.decisions if f in group and d and since <= d < day]
     if confirmed:
-        return _fired("D8", "Firma (yoki uning ta’sischisi / rahbari bilan bog‘liq firma) bo‘yicha 24 oy ichida "
-                            "inspektor qarori «tasdiqlandi».", {"firms": sorted(set(confirmed))}, points=8)
+        return _fired("D8", f"Firma (yoki uning ta’sischisi / rahbari bilan bog‘liq firma) bo‘yicha {months(D8_DAYS)} oy ichida "
+                            "inspektor qarori «tasdiqlandi».", {"firms": sorted(set(confirmed))})
     if not hist:
         return _na("D8", "no earlier tenders of this firm")
     avg = sum(ctx.base[x] for x in hist) / len(hist)
-    for threshold, pts in D8_STEPS:
+    for threshold, pts in ((D8_HIGH, CHECKS["D8"].points), (D8_LOW, half("D8"))):
         if avg >= threshold:
             return _fired("D8", f"Firmaning oldingi {len(hist)} ta tenderdagi o‘rtacha bali {avg:.0f}.",
                           {"average": round(avg, 1), "tenders": len(hist)}, points=pts)
@@ -528,7 +554,8 @@ def check_B3(lot, ctx):
     if any(abs(k - m) / m < .001 for m in (10, 100, 1000)):
         return _na("B3", "decimal typo in the agreement sum (data quality)")
     if k > 1 + B3_RISE:
-        return _fired("B3", f"Shartnoma summasi imzodan keyin {100 * (k - 1):.0f}% oshgan (chegara 10%).",
+        return _fired("B3", f"Shartnoma summasi imzodan keyin {100 * (k - 1):.0f}% oshgan "
+                            f"(chegara {100 * B3_RISE:.0f}%).",
                       {"ratio": k})
     return _clear("B3")
 
@@ -537,8 +564,9 @@ def check_B5(lot, ctx):
     n, ext = _num(lot.get("n_agreements")), lot.get("term_extended")
     if n is None and ext is None:
         return _na("B5", "contract amendments unknown")
-    if (n or 0) >= 2 or ext:
-        return _fired("B5", "Shartnomaga 2 va undan ortiq qo‘shimcha kelishuv tuzilgan yoki muddat uzaytirilgan.",
+    if (n or 0) >= B5_MIN_AGREEMENTS or ext:
+        return _fired("B5", f"Shartnomaga {B5_MIN_AGREEMENTS} va undan ortiq qo‘shimcha kelishuv tuzilgan yoki "
+                            "muddat uzaytirilgan.",
                       {"n_agreements": n, "term_extended": bool(ext)})
     return _clear("B5")
 
@@ -583,7 +611,7 @@ def _phase(results, phase):
 
 def score_lot(lot, ctx=None, only=None):
     ctx = ctx or Context()
-    results = [CHECK_FUNCS[cid](lot, ctx) for cid in CHECKS if only is None or cid in only]
+    results = [CHECK_FUNCS[cid](lot, ctx) for cid, c in CHECKS.items() if c.enabled and (only is None or cid in only)]
     return {"lot_id": lot.get("lot_id"), DURING: _phase(results, DURING), AFTER: _phase(results, AFTER)}
 
 

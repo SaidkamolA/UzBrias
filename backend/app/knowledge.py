@@ -21,10 +21,15 @@ LAWS = {
     "Soliq kodeksi": ("Налоговый кодекс Республики Узбекистан", "Ózbekiston Respublikasi Soliq kodeksi"),
 }
 LEX = "https://lex.uz"
-B4X = str(rules.B4_MARKUP).replace(".", ",")
 
-# id: (порог ru, порог uz, зачем ru, зачем uz, что проверить ru, что проверить uz, ключевые слова)
-_CHECKS = {
+
+def _checks() -> dict:
+    """id: (порог ru, порог uz, зачем ru, зачем uz, что проверить ru, что проверить uz, ключевые слова).
+    Собирается при каждом вызове: пороги и баллы меняются на странице «Критерии» (bidrig.criteria)."""
+    B4X = f"{rules.B4_MARKUP:g}".replace(".", ",")
+    d1, d1h = rules.CHECKS["D1"].points, rules.half("D1")
+    d8, d8h = rules.CHECKS["D8"].points, rules.half("D8")
+    return {
     "A1": (f"в лоте {rules.A1_MAX_BIDDERS} участника или меньше",
            f"lotda {rules.A1_MAX_BIDDERS} ta yoki undan kam iştirokçi",
            "мало участников — слабая конкуренция; при сговоре второй участник часто «для вида»",
@@ -87,10 +92,10 @@ _CHECKS = {
            "время подачи, IP и сертификаты ЭЦП",
            "yuborish vaqti, IP va ERI sertifikatlari",
            "минут время подачи одновременно daqiqa vaqt bir vaqtda"),
-    "D1": (f"победитель зарегистрирован меньше {rules.D1_YOUNG} месяцев назад; 8 баллов — если меньше "
-           f"{rules.D1_NEW} месяцев и уставный фонд не меньше половины стартовой цены",
-           f"ğolib {rules.D1_YOUNG} oydan kam vaqt oldin róyxatdan ótgan; 8 ball — {rules.D1_NEW} oydan kam va "
-           "ustav fondi boşlanğiç narxning yarmidan kam bólmasa",
+    "D1": (f"победитель зарегистрирован меньше {rules.D1_YOUNG} месяцев назад ({d1h} балл.); {d1} балл. — если меньше "
+           f"{rules.D1_NEW} месяцев и уставный фонд не меньше {rules.D1_CAPITAL_SHARE:.0%} стартовой цены",
+           f"ğolib {rules.D1_YOUNG} oydan kam vaqt oldin róyxatdan ótgan ({d1h} ball); {d1} ball — {rules.D1_NEW} oydan "
+           f"kam va ustav fondi boşlanğiç narxning {rules.D1_CAPITAL_SHARE:.0%} dan kam bólmasa",
            "новая фирма без опыта и ресурсов выигрывает крупный лот",
            "tajriba va resurssiz yangi firma yirik lotni yutadi",
            "опыт, персонал, техника, кто учредители",
@@ -126,10 +131,10 @@ _CHECKS = {
            "финотчётность, персонал, графики по другим договорам",
            "moliyaviy hisobot, xodimlar, boşqa şartnomalar jadvali",
            "нагрузка выручка возможност мощност yuk tushum imkoniyat"),
-    "D8": ("средний Балл 1 фирмы и связанных с ней фирм за 24 месяца ≥ 25 (4 балла) или ≥ 50 либо решение "
-           "«confirmed» (8 баллов)",
-           "firma va unga boğliq firmalarning 24 oydagi órtaça 1-bali ≥ 25 (4 ball) yoki ≥ 50 yoki «confirmed» "
-           "qarori (8 ball)",
+    "D8": (f"средний Балл 1 фирмы и связанных с ней фирм за {rules.D8_DAYS} дней ≥ {rules.D8_LOW:g} ({d8h} балл.) "
+           f"или ≥ {rules.D8_HIGH:g} либо решение «confirmed» ({d8} балл.)",
+           f"firma va unga boğliq firmalarning {rules.D8_DAYS} kundagi órtaça 1-bali ≥ {rules.D8_LOW:g} ({d8h} ball) "
+           f"yoki ≥ {rules.D8_HIGH:g} yoki «confirmed» qarori ({d8} ball)",
            "повторные нарушения, в том числе через новую фирму того же директора",
            "takroriy qoidabuzarlik, şu jumladan şu direktorning yangi firmasi orqali",
            "прошлые решения инспекторов и лоты связанных фирм",
@@ -142,8 +147,8 @@ _CHECKS = {
            "основания допсоглашений, акты и смета",
            "qóşimça kelişuvlar asoslari, dalolatnomalar va smeta",
            "допсоглашение рост цены договор qo‘shimcha kelishuv narx oshgan"),
-    "B5": ("два и больше допсоглашения или продление срока",
-           "ikki va undan kóp qóşimça kelişuv yoki muddat uzaytirilgan",
+    "B5": (f"{rules.B5_MIN_AGREEMENTS} и больше допсоглашений или продление срока",
+           f"{rules.B5_MIN_AGREEMENTS} va undan kóp qóşimça kelişuv yoki muddat uzaytirilgan",
            "условия договора меняются после торгов, другие участники такого не получили",
            "şartnoma şartlari savdodan keyin ózgaradi, boşqa iştirokçilar buni olmagan",
            "причины продления и изменений, переписку с заказчиком",
@@ -163,7 +168,7 @@ _CHECKS = {
            "данные операторов связи запрашиваются только в рамках законной проверки с санкцией суда; в демо — синтетика",
            "aloqa operatorlari ma’lumotlari faqat sud ruxsati bilan qonuniy tekşiruvda sóraladi; demoda — sintetik",
            "звонки контакты переписка связь qo‘ng‘iroq xabar aloqa operator"),
-}
+    }
 
 # Процедуры и общие вопросы: (id, заголовок ru, заголовок uz, текст ru, текст uz, ключевые слова)
 _TOPICS = [
@@ -253,9 +258,9 @@ def _norm(text: str) -> str:
 
 def check_card(cid: str) -> dict:
     c = rules.CHECKS[cid]
-    th_ru, th_uz, why_ru, why_uz, todo_ru, todo_uz, _ = _CHECKS[cid]
+    th_ru, th_uz, why_ru, why_uz, todo_ru, todo_uz, _ = _checks()[cid]
     phase = "1" if c.phase == rules.DURING else "2"
-    return {"id": cid, "kind": "check", "stage": phase, "points": c.points,
+    return {"id": cid, "kind": "check", "stage": phase, "points": c.points, "enabled": c.enabled,
             "title": {"ru": c.title_ru, "uz": c.title_uz}, "law": c.law,
             "threshold": {"ru": th_ru, "uz": th_uz}, "why": {"ru": why_ru, "uz": why_uz},
             "verify": {"ru": todo_ru, "uz": todo_uz}}
@@ -284,7 +289,7 @@ def search(query: str, limit: int = 3) -> list[dict]:
         s = sum(1 for w in kw.split() if w in q)
         if s:
             scored.append((s + 0.5, "topic", tid))
-    for cid, row in _CHECKS.items():
+    for cid, row in _checks().items():
         c = rules.CHECKS[cid]
         s = sum(1 for w in row[6].split() if len(w) > 2 and w in q)
         s += sum(1 for w in re.findall(r"\w{5,}", _norm(c.title_ru + " " + c.title_uz)) if w in q)
@@ -305,6 +310,7 @@ def get_knowledge(query: str = "", check_id: str | None = None) -> dict:
     else:
         cards = search(query)
     return {"query": query, "found": bool(cards), "cards": cards or [topic_card("laws"), topic_card("levels")],
-            "all_checks": [{"id": c.id, "title": c.title_ru, "law": c.law} for c in rules.CHECKS.values()],
+            "all_checks": [{"id": c.id, "title": c.title_ru, "law": c.law, "points": c.points, "enabled": c.enabled}
+                           for c in rules.CHECKS.values()],
             "law_texts": LEX, "note": "Справка, не юридическая консультация; решение принимает инспектор.",
             "sources": ["/how"]}

@@ -242,9 +242,14 @@ def get_check_details(tender_id: str, check_id: str, lang: str = "ru") -> dict:
 def get_risk(tender_id: str | None = None, stirs: list[str] | None = None, group_id: str | None = None) -> dict:
     s = store()
     out: dict[str, Any] = {
-        "scale": (f"Балл 1 — до подписания договора ({len(rules.PHASE_CHECKS[rules.DURING])} проверок, 100 баллов), "
-                  f"Балл 2 — после подписания ({len(rules.PHASE_CHECKS[rules.AFTER])} проверки, 100 баллов). "
-                  f"Итоговый балл = больший из двух × 0,85 + {ML_ID} (ML) × {rules.ML_POINTS}. Уровни: "
+        "scale": (f"Балл 1 — до подписания договора ({len(rules.PHASE_CHECKS[rules.DURING])} проверок, "
+                  f"{sum(c.points for c in rules.PHASE_CHECKS[rules.DURING])} баллов, не больше 100), "
+                  f"Балл 2 — после подписания ({len(rules.PHASE_CHECKS[rules.AFTER])} проверки, "
+                  f"{sum(c.points for c in rules.PHASE_CHECKS[rules.AFTER])} баллов, не больше 100). "
+                  + ("Отключены: " + ", ".join(c.id for c in rules.CHECKS.values() if not c.enabled) + ". "
+                     if any(not c.enabled for c in rules.CHECKS.values()) else "")
+                  + f"Итоговый балл = больший из двух × {(100 - rules.ML_POINTS) / 100:.2f}".replace(".", ",")
+                  + f" + {ML_ID} (ML) × {rules.ML_POINTS}. Уровни: "
                   + ", ".join(f"{LEVEL_RU[n]} ≥ {low}" for n, low in rules.LEVELS) + "."),
         "note": "Балл — повод для проверки, а не доказательство сговора.",
     }

@@ -1,9 +1,11 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { apiGet } from './client'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiGet, apiSend } from './client'
 import type {
   AgentStatus,
   CartelGroup,
   CheckDetail,
+  Criteria,
+  CriteriaInput,
   CompanyDetail,
   CompanyList,
   Facets,
@@ -118,5 +120,30 @@ export function useAgentStatus() {
     queryFn: ({ signal }) => apiGet<AgentStatus>('/agent/status', undefined, signal),
     refetchInterval: 30_000,
     retry: false,
+  })
+}
+
+/** Критерии оценки: проверки, баллы, пороги (для всех лотов). */
+export function useCriteria() {
+  return useQuery({
+    queryKey: ['criteria'],
+    queryFn: ({ signal }) => apiGet<Criteria>('/criteria', undefined, signal),
+    staleTime: 0,
+  })
+}
+
+/**
+ * Сохранить критерии (input) или вернуть по умолчанию (null) — сервер пересчитывает все лоты.
+ * После ответа сбрасываются все запросы: баллы, очередь, методика и карточки уже другие.
+ */
+export function useSaveCriteria() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CriteriaInput | null) =>
+      input ? apiSend<Criteria>('PUT', '/criteria', input) : apiSend<Criteria>('DELETE', '/criteria'),
+    onSuccess: (data) => {
+      qc.setQueryData(['criteria'], data)
+      return qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'criteria' })
+    },
   })
 }

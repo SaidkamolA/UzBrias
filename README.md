@@ -85,6 +85,28 @@ python -m bidrig.ingest выгрузка.zip             # добавить в d
   данные сам, без перезапуска. Файл принимается потоком на диск (до `BIDRIG_IMPORT_MAX_MB`, по умолчанию 4 ГБ);
   `BIDRIG_IMPORT_TOKEN` включает проверку заголовка `X-Import-Token`.
 
+## Данные Комитета (реальная база)
+
+Реальная выгрузка подаётся в том же формате, что демо-набор: таблицы и колонки `data/synthetic`
+(описание — [`data/synthetic/README.md`](data/synthetic/README.md)). Обязательны только `tenders` и `bids`;
+нет таблицы или колонки — зависящие от неё проверки показываются как «нет данных», а не как нулевой риск.
+
+```bash
+# 1. выгрузку положить в data/committee/ (в git не попадает): tenders.csv|xlsx, bids.csv|xlsx, companies..., по одной таблице на файл
+python -m bidrig.normalize data/committee                       # предпроверка: что найдено, исправлено, отброшено, какие проверки считаются
+python -m bidrig.normalize data/committee --mapping map.json    # другие имена колонок/файлов: {"tenders": {"lot_id": "tender_id"}, "_files": {"bids": "zayavki.xlsx"}}
+# 2. расчёт и обучение модели -> ML/artifacts_committee/ (в git не попадает)
+python -m bidrig.pipeline --source committee --data data/committee [--mapping map.json]
+# 3. API на этих данных
+BIDRIG_SOURCE=committee uvicorn app.api:app --app-dir backend --port 8000   # Windows: $env:BIDRIG_SOURCE="committee"
+```
+
+`bidrig.normalize` читает CSV (UTF-8, UTF-8 с BOM, Windows-1251; разделитель `,` `;` табуляция `|`), XLSX и Parquet;
+приводит ИНН вида `123456789.0`, суммы `1 234 567,50`, даты `03.12.2026` и серийные даты Excel, флаги `Да/нет`, `1/0`,
+способы закупки на русском и узбекском. ПИНФЛ, телефоны, e-mail, IP, устройства и ЭЦП хешируются при загрузке
+(SHA-256, 16 знаков), если пришли открытыми. Дубли и строки без номера отбрасываются с подсчётом в
+`ML/artifacts_committee/ingest_report.json`. Публичный показ на реальных данных — только с `UZBRIAS_PUBLIC_DEMO=1`.
+
 ## Чат инспектора
 
 Страница «Чат инспектора» (`/chat`) и кнопка «Объяснить лот» в карточке: вопросы о лотах, фирмах и шкале
@@ -99,6 +121,19 @@ python backend/scripts/check_llm.py          # связь, модель, вре�
 ```
 
 Настройка ПК и ноутбука, переменные, API и ограничения — [`backend/LOCAL_LLM.md`](backend/LOCAL_LLM.md).
+
+## Критерии оценки
+
+Страница «Критерии оценки» (`/criteria`) меняет шкалу для всех лотов сразу: какую проверку выключить,
+сколько баллов она даёт и её пороги (число участников A1, минуты C7, доля D5, рост цены B3 и т. д.).
+После «Сохранить» все лоты пересчитываются (на демо-наборе ~10 с); ML-сигнал не переобучается.
+
+- Настройки хранятся в `criteria.json` рядом с артефактами (в git не попадают); `python -m bidrig.pipeline`
+  их читает, поэтому пересборка шкалу не сбрасывает. «Как по умолчанию» или удаление файла — шкала из `bidrig/rules.py`.
+- API: `GET /criteria`, `PUT /criteria` (сохранить и пересчитать), `DELETE /criteria` (по умолчанию).
+- При `UZBRIAS_PUBLIC_DEMO=1` критерии только для просмотра; `UZBRIAS_CRITERIA_EDIT=0/1` выключает или
+  разрешает правку явно. Авторизации у API нет: в открытой сети ставьте `UZBRIAS_CRITERIA_EDIT=0`.
+- Балл стадии по-прежнему не выше 100, даже если сумма баллов включённых проверок не равна 100.
 
 ## Проверки
 
