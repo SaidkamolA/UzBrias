@@ -8,7 +8,9 @@ import { AlertTriangle, CircleHelp, Inbox, RotateCw, type LucideIcon } from 'luc
 import { ApiError, type RiskLevel } from '@/api/types'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useI18n } from '@/i18n'
+import type { Level } from '@/api/types'
 import { levelKey, levelSoftVar, levelVar } from '@/lib/risk'
+import { LEVEL_PLAIN } from './plain'
 import { cn } from '@/lib/utils'
 
 /* ------------------------------------------------------------------ уровень риска */
@@ -18,6 +20,7 @@ export function LevelBadge({ level, className }: { level: RiskLevel; className?:
   const { t } = useI18n()
   return (
     <span
+      title={level in LEVEL_PLAIN ? `${t(levelKey[level])}: ${t(LEVEL_PLAIN[level as Level])}` : undefined}
       className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[0.75rem] font-semibold whitespace-nowrap', className)}
       style={{ color: levelVar[level], background: levelSoftVar[level], borderColor: `color-mix(in oklab, ${levelVar[level]} 45%, transparent)` }}
     >

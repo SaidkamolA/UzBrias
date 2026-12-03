@@ -3,6 +3,7 @@ import { ArrowRight, ChevronRight, Eye, FileWarning, ListChecks, Siren, type Luc
 import { useMethodology, useOverview } from '@/api/hooks'
 import type { HistogramBin, Level, Overview as OverviewData } from '@/api/types'
 import { ErrorState, HelpTip, LevelBadge, Loading, Page, Section } from '@/components/app/kit'
+import { TenderBasics } from '@/components/app/plain'
 import { TenderTable } from '@/components/app/tender-table'
 import { useI18n } from '@/i18n'
 import { fmtDate, fmtInt, fmtPct } from '@/lib/format'
@@ -271,6 +272,7 @@ export default function Overview() {
       {o && (
         <>
           <Hero o={o} />
+          <TenderBasics />
 
           <div className="mt-5 grid gap-4 @lg:grid-cols-2 @5xl:grid-cols-4">
             <KpiCard

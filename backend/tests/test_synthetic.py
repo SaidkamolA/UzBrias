@@ -41,7 +41,9 @@ def test_api_serves_synthetic(monkeypatch, tmp_path):
     from app.api import app
     c = TestClient(app)
     h = c.get("/health").json()
-    assert h["source"] == "synthetic" and h["n_tenders"] == 1500
+    n_lots = len(pd.read_csv(synthetic.DATA / "tenders.csv", usecols=["tender_id"]))  # 1500 базовых + набор ×5
+    assert n_lots >= 1500
+    assert h["source"] == "synthetic" and h["n_tenders"] == n_lots
     ak = pd.read_csv(synthetic.DATA / "answer_key.csv", dtype=str)
     s2 = ak[(ak.scenario_id == "S2") & (ak.entity_type == "tender")].entity_id.iloc[0]
     d = c.get(f"/tenders/{s2}").json()                           # S2: commission member = winner's director
@@ -51,5 +53,5 @@ def test_api_serves_synthetic(monkeypatch, tmp_path):
     assert c.get("/coverage").json()["dataset"] == "synthetic"
     m = json.loads((out / "metrics.json").read_text(encoding="utf-8"))["uzbekistan"]
     assert all(m["checks"][c]["computed"] > 0 for c in rules.CHECKS)
-    assert len(pd.read_csv(out / "tender_scores.csv")) == 1500
+    assert len(pd.read_csv(out / "tender_scores.csv")) == n_lots
     data._CACHE.clear()

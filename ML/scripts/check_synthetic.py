@@ -409,8 +409,9 @@ def check(data, real_dir, skip_repro, seed):
         errs.append("фон: скидка победителя вне 1–20%")
     if not (wd.min() >= 12 and wd.max() <= 30):
         errs.append("фон: срок подачи вне 12–30 рабочих дней")
-    if not (len(co) == 222 and len(cu) == 26 and len(T) == 1500 and T["region"].nunique() == 14):
-        errs.append("объём: ожидалось 222 фирмы, 26 заказчиков, 1500 лотов, 14 регионов")
+    # базовый набор — 222 фирмы, 26 заказчиков, 1500 лотов; объединённый (merge_synthetic.py) — больше
+    if not (len(co) >= 222 and len(cu) >= 26 and len(T) >= 1500 and T["region"].nunique() == 14):
+        errs.append("объём: ожидалось не меньше 222 фирм, 26 заказчиков, 1500 лотов и 14 регионов")
     if b3 / max(1, len(am_c)) > 0.03:
         errs.append("фон: доля допсоглашений с ростом цены >10% больше 3%")
     cnt = defaultdict(int)

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { Building2 } from 'lucide-react'
 import { useCompany } from '@/api/hooks'
+import { PlainNote } from '@/components/app/plain'
 import { ErrorState, LevelBadge, Loading, Page, PageHeader, Section } from '@/components/app/kit'
 import { useI18n } from '@/i18n'
 import { fmtDate, fmtDec, fmtInt, fmtPct, fmtScore, fmtUzs } from '@/lib/format'
@@ -26,6 +27,7 @@ export default function CompanyPage() {
   return (
     <Page>
       <PageHeader icon={Building2} crumbs={[{ to: '/companies', label: t('nav.companies') }]} title={c.name || c.company_id} lead={c.address ? String(c.address) : undefined} />
+      <PlainNote>{t('plain.company')}</PlainNote>
       <dl className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
         {facts.map(([k, v]) => (
           <div key={k} className="sheet px-4 py-3">

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ArrowLeftRight, ChevronDown, Crown, Network, Repeat, Search, Trophy, Users, type LucideIcon } from 'lucide-react'
 import type { CartelGroup, RiskLevel } from '@/api/types'
 import { useGroupGraph, useGroups } from '@/api/hooks'
+import { PlainNote } from '@/components/app/plain'
 import { Empty, ErrorState, HelpTip, LevelBadge, Loading, Page, PageHeader, Section } from '@/components/app/kit'
 import { useI18n } from '@/i18n'
 import { fmtInt, fmtScore, fmtUzs, shortName } from '@/lib/format'
@@ -95,6 +96,7 @@ export default function Groups() {
   return (
     <Page>
       <PageHeader icon={Network} title={t('groups.title')} lead={t('groups.lead')} />
+      <PlainNote>{t('plain.groups')}</PlainNote>
 
       {groups.isPending && <Loading rows={10} />}
       {groups.isError && <ErrorState error={groups.error} onRetry={() => groups.refetch()} />}

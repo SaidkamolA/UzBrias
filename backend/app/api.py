@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 
 import io
 import json
+import threading
 from typing import Any, Literal
 
 import pandas as pd
@@ -63,6 +64,24 @@ def _store():
     if not s.ok:
         raise HTTPException(503, f"Артефакты не найдены в {artifacts_dir()}. Запустите python -m bidrig.pipeline")
     return s
+
+
+# Готовые JSON-ответы тяжёлых эндпоинтов (/groups, /groups/graph: ~1–1,5 с сборки и сотни КБ).
+# Ответ зависит только от загруженных артефактов и параметров, поэтому хранится, пока не сменится Store
+# (load_store создаёт новый Store, когда файлы артефактов меняются).
+_MEMO: dict[tuple, tuple[Any, bytes]] = {}
+_MEMO_MAX = 64
+
+
+def _memo_json(s, key: tuple, build) -> Response:
+    hit = _MEMO.get(key)
+    if hit is None or hit[0] is not s:
+        if len(_MEMO) >= _MEMO_MAX:
+            _MEMO.clear()
+        body = json.dumps(clean(build()), ensure_ascii=False, separators=(",", ":"), allow_nan=False,
+                          default=str).encode("utf-8")
+        hit = _MEMO[key] = (s, body)
+    return Response(content=hit[1], media_type="application/json")
 
 
 def _reasons(s: str) -> list[str]:
@@ -605,17 +624,21 @@ def groups(
     offset: int = Query(0, ge=0, description="Смещение"),
 ):
     s = _store()
-    sel = []
-    for rank, g in enumerate(s.groups, start=1):
-        sc = g.get("score") or 0
-        if min_score is not None and sc < min_score:
-            continue
-        if not include_zero and sc <= 0:
-            continue
-        if type and g.get("type") != type:
-            continue
-        sel.append((rank, g))
-    return clean([_group_out(s, g, rank) for rank, g in sel[offset: offset + limit]])
+
+    def build():
+        sel = []
+        for rank, g in enumerate(s.groups, start=1):
+            sc = g.get("score") or 0
+            if min_score is not None and sc < min_score:
+                continue
+            if not include_zero and sc <= 0:
+                continue
+            if type and g.get("type") != type:
+                continue
+            sel.append((rank, g))
+        return [_group_out(s, g, rank) for rank, g in sel[offset: offset + limit]]
+
+    return _memo_json(s, ("groups", min_score, include_zero, type, limit, offset), build)
 
 
 @app.get("/groups/graph", tags=["Группы"], summary="Граф совместного участия",
@@ -628,6 +651,10 @@ def groups_graph(
     limit: int = Query(200, ge=1, le=5000, description="Максимум групп"),
 ):
     s = _store()
+    return _memo_json(s, ("graph", include_zero, type, limit), lambda: _graph(s, include_zero, type, limit))
+
+
+def _graph(s, include_zero: bool, type: str | None, limit: int) -> dict:  # noqa: A002
     sel = [(rank, g) for rank, g in enumerate(s.groups, start=1)
            if (include_zero or (g.get("score") or 0) > 0) and (not type or g.get("type") == type)][:limit]
     member_groups: dict[str, list[str]] = {}
@@ -653,7 +680,7 @@ def groups_graph(
         edges.append({"source": key[0], "target": key[1], "weight": int(n), "groups": pair_groups.get(key, [])})
     groups_out = [{"group_id": g["group_id"], "rank": rank, "type": g.get("type"), "score": g.get("score"),
                    "members": g["members"], "n_shared_tenders": g.get("n_shared_tenders")} for rank, g in sel]
-    return clean({"groups": groups_out, "nodes": nodes, "edges": edges})
+    return {"groups": groups_out, "nodes": nodes, "edges": edges}
 
 
 @app.get("/groups/{group_id}", tags=["Группы"], summary="Карточка группы",
@@ -748,9 +775,19 @@ app.include_router(agent_router)
 _default_lifespan = app.router.lifespan_context
 
 
+def _warm_groups():
+    """Считает заранее ответы страницы «Группы» (те же параметры, что у веб-интерфейса): первый вход — без ожидания."""
+    try:
+        groups(min_score=None, include_zero=False, type=None, limit=1000, offset=0)
+        groups_graph(include_zero=False, type=None, limit=1000)
+    except Exception:  # noqa: BLE001 — нет артефактов: страница посчитает при первом запросе и покажет ошибку
+        pass
+
+
 @asynccontextmanager
 async def _lifespan(a):
     agent_warmup()          # модель загружается в память в фоне; запуск не ждёт и не падает, если её нет
+    threading.Thread(target=_warm_groups, name="warm-groups", daemon=True).start()
     async with _default_lifespan(a) as state:
         yield state
 

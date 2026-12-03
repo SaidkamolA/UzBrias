@@ -19,6 +19,7 @@ import { btnPrimary, btnSecondary } from '@/lib/ui'
 import { useI18n } from '@/i18n'
 import { fmtDate, fmtDateTime, fmtDec, fmtInt, fmtPct, fmtScore, fmtUzs } from '@/lib/format'
 import { asLevel, levelVar } from '@/lib/risk'
+import { LotStory } from '@/components/app/plain'
 import { cn } from '@/lib/utils'
 
 const PHASE_KEY = { during: 'phase.during', after: 'phase.after' } as const
@@ -474,6 +475,8 @@ export default function TenderPage() {
         <p>{t('banner.disclaimer')}</p>
       </div>
 
+      <LotStory d={d} />
+
       <dl className="mb-8 grid gap-x-10 gap-y-2 text-[0.9375rem] @3xl:grid-cols-2">
         {[
           [t('col.customer'), <Fragment key="v">{d.customer_name || t('common.no_data')}{tr.customer_stir && <span className="num block text-sm text-muted-foreground">{t('common.inn')} {tr.customer_stir}</span>}</Fragment>],
@@ -503,7 +506,7 @@ export default function TenderPage() {
         </section>
       )}
 
-      <Section title={t('lot.fired_title')} className="mt-8">
+      <Section id="fired" title={t('lot.fired_title')} className="mt-8 scroll-mt-20">
         <FiredChecks checks={d.checks} url={url} tid={String(tr.tender_id)} />
       </Section>
 

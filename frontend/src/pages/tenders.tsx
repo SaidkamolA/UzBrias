@@ -4,6 +4,7 @@ import { ChevronDown, Download, FileText, SlidersHorizontal } from 'lucide-react
 import { apiDownload } from '@/api/client'
 import { useFacets, useTenders } from '@/api/hooks'
 import type { TenderQuery } from '@/api/types'
+import { PlainNote } from '@/components/app/plain'
 import { Empty, ErrorState, LevelBadge, Loading, Page, PageHeader } from '@/components/app/kit'
 import { TenderTable, type SortKey } from '@/components/app/tender-table'
 import { btnPrimary, btnSecondary, fieldCls } from '@/lib/ui'
@@ -108,6 +109,7 @@ export default function Tenders() {
           </button>
         }
       />
+      <PlainNote>{t('plain.queue')}</PlainNote>
 
       <fieldset className="mb-4 grid grid-cols-2 gap-3 @4xl:grid-cols-4">
         <legend className="mb-2 text-sm font-medium">{t('tenders.levels_label')}</legend>

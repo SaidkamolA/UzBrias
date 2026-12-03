@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { AlertTriangle, Building2, ChevronDown, Network, Search, Trophy, type LucideIcon } from 'lucide-react'
 import type { CompanyShort, Level } from '@/api/types'
 import { useCompanyList, useMethodology } from '@/api/hooks'
+import { PlainNote } from '@/components/app/plain'
 import { Empty, ErrorState, HelpTip, LevelBadge, Loading, Page, PageHeader } from '@/components/app/kit'
 import { btnSecondary, fieldCls } from '@/lib/ui'
 import { useI18n } from '@/i18n'
@@ -79,6 +80,7 @@ export default function Companies() {
   return (
     <Page>
       <PageHeader icon={Building2} title={t('companies.title')} lead={t('companies.lead')} />
+      <PlainNote>{t('plain.companies')}</PlainNote>
 
       {list.isPending && <Loading rows={10} />}
       {list.isError && <ErrorState error={list.error} onRetry={() => list.refetch()} />}
