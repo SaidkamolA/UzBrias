@@ -97,6 +97,8 @@ def classify(text: str) -> tuple[str, float]:
 
 def lang_of(text: str) -> str:
     """ru, если в вопросе кириллица; иначе узбекский (латиница)."""
+    if re.search(r"[ўқғҳЎҚҒҲ]", text or ""):   # узбекская кириллица
+        return "uz"
     letters = re.findall(r"[^\W\d_]", text or "")
     cyr = sum(bool(CYR.match(c)) for c in letters)
     return "ru" if letters and cyr / len(letters) > 0.3 else "uz"

@@ -80,6 +80,14 @@ SYNTHETIC_NOTE = ("\nСейчас подключён СИНТЕТИЧЕСКИЙ 
                   "в ответе одной фразой.\n")
 
 
+LANG_RULE = {
+    "uz": ("\nMUHIM: foydalanuvchi o‘zbek tilida yozdi. Butun javobni FAQAT o‘zbek tilida (lotin yozuvida: sh, ch, "
+           "o‘, g‘) yoz. Asboblar natijalari rus tilida bo‘lsa ham, ularni o‘zbek tiliga o‘girib yoz. Rus tilida "
+           "javob berma. Nomlar, INN, lot raqamlari va summalarni o‘zgartirmasdan qoldir.\n"),
+}
+UZ_REMINDER = "\n\n(Javobni o‘zbek tilida, lotin yozuvida yoz.)"
+
+
 def system_prompt() -> str:
     try:
         synthetic = agent_tools.store().source == "synthetic"
@@ -171,7 +179,9 @@ def chat_stream(messages: list[dict]) -> Iterator[dict]:
         yield from _template_events(question, lang, t0, fallback=False)
         return
 
-    history: list[dict] = [{"role": "system", "content": system_prompt()}, *msgs]
+    history: list[dict] = [{"role": "system", "content": system_prompt() + LANG_RULE.get(lang, "")}, *msgs]
+    if lang == "uz":   # промпт и данные на русском — без явного указания модель отвечает по-русски
+        history[-1] = {**history[-1], "content": history[-1]["content"] + UZ_REMINDER}
     tool_calls: list[dict] = []
     evidence: list = []
     sources: list[str] = []
