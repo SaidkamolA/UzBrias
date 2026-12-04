@@ -1,17 +1,11 @@
-"""Country transfer of coalition screens (Mendeley x8jwmbcpgn.1)."""
+"""Country transfer of coalition screens (Mendeley x8jwmbcpgn.1).
+
+scipy / scikit-learn импортируются внутри функций: API берёт отсюда только FEATURES и параметры
+бустинга, а импорт sklearn+scipy занимал ~5 с при каждом старте сервера."""
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import ks_2samp
-from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
-from sklearn.model_selection import GroupKFold
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import QuantileTransformer
-from threadpoolctl import threadpool_limits
 
 FILES = {"Switzerland": "Swissdata.csv", "Japan": "Japanesedata.csv", "Italy": "Italiandata.csv"}
 SCREENS = ["cvbid", "skew1", "D", "RD1", "RDnorm", "RDalter", "Diffperc", "Spread", "Kolmo_stat"]
@@ -31,12 +25,21 @@ def load_benchmark(root):
     return pd.concat(frames, ignore_index=True)
 
 
+BOOSTING_PARAMS = dict(max_iter=90, max_leaf_nodes=12, l2_regularization=2, early_stopping=False)
+# learning_rate по умолчанию у HistGradientBoostingClassifier — для страницы методики без импорта sklearn
+BOOSTING_DEFAULTS = dict(learning_rate=0.1)
+
+
 def boosting(seed):
-    return HistGradientBoostingClassifier(max_iter=90, max_leaf_nodes=12, l2_regularization=2,
-                                          early_stopping=False, random_state=seed)
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    return HistGradientBoostingClassifier(**BOOSTING_PARAMS, random_state=seed)
 
 
 def predict_methods(train, test, seed):
+    from sklearn.impute import SimpleImputer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import QuantileTransformer
     x, y = train[FEATURES], train.cartelperiod
     logistic = make_pipeline(SimpleImputer(strategy="median"),
                              QuantileTransformer(n_quantiles=min(100, len(x)), random_state=seed),
@@ -50,6 +53,7 @@ def predict_methods(train, test, seed):
 
 
 def evaluate(test, predictions):
+    from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
     y = test.cartelperiod
     result = {}
     for name, p in predictions.items():
@@ -68,6 +72,7 @@ def evaluate(test, predictions):
 
 def firm_folds(data, seed):
     """Hold out whole firms. Omit cross-boundary triples and opaque group identifiers."""
+    from sklearn.model_selection import GroupKFold
     parsed = data.idfirm_.str.extract(r"^\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$").dropna()
     firms = np.unique(parsed.values)
     if len(firms) < 6:
@@ -82,6 +87,7 @@ def firm_folds(data, seed):
 
 
 def train_benchmark(data, seed=2026):
+    from threadpoolctl import threadpool_limits
     loco, within = {}, {}
     with threadpool_limits(limits=1):
         for country, local in data.groupby("country", sort=False):
@@ -116,6 +122,7 @@ def train_benchmark(data, seed=2026):
 
 def distribution_shift(benchmark, uz):
     """Descriptive effect sizes only: overlapping coalitions are dependent."""
+    from scipy.stats import ks_2samp
     result = {}
     for country, ref in benchmark.groupby("country"):
         comparison = {}

@@ -897,6 +897,41 @@ async def score(request: Request):
     return clean({"n_tenders": len(result), "by_level": {}, "items": result})
 
 
+# --- анализ файла (Word / Excel / CSV) -------------------------------------------------------
+
+@app.post("/analyze/file", tags=["Скоринг"], summary="Анализ файла Word / Excel / CSV",
+          description=(
+              "Файл с заявками (поле `file`, multipart): Word (.docx, таблица), Excel (.xlsx, любой лист) или CSV. "
+              "Колонки распознаются по названию на русском, узбекском или английском (лот, ИНН/СТИР, участник, "
+              "цена предложения, победитель, время подачи…). По каждому лоту — 18 проверок по закону, ML-сигнал "
+              "модели ставок и итоговый балл 0–100 с причинами. База и очередь проверки не меняются."
+          ),
+          openapi_extra={"requestBody": {"required": True, "content": {"multipart/form-data": {"schema": {
+              "type": "object", "required": ["file"],
+              "properties": {"file": {"type": "string", "format": "binary",
+                                      "description": ".docx, .xlsx или .csv с таблицей заявок"}}}}}}})
+async def analyze_file(request: Request):
+    from starlette.concurrency import run_in_threadpool
+
+    from app import file_analysis as fa
+    if not request.headers.get("content-type", "").startswith("multipart/form-data"):
+        raise HTTPException(422, "Нужен файл в поле 'file' (multipart/form-data)")
+    form = await request.form()
+    f = form.get("file")
+    if f is None or isinstance(f, str):
+        raise HTTPException(422, "Нужен файл в поле 'file'")
+    raw = await f.read(fa.MAX_MB * 1024 * 1024 + 1)
+    if len(raw) > fa.MAX_MB * 1024 * 1024:
+        raise HTTPException(413, f"Файл больше {fa.MAX_MB} МБ")
+    try:
+        # скоринг и ML синхронные и тяжёлые: в пуле потоков, чтобы не держать остальные запросы
+        return clean(await run_in_threadpool(fa.analyze, f.filename or "", raw))
+    except fa.FileError as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"Ошибка анализа: {type(e).__name__}: {e}") from e
+
+
 # --- приём данных в базу ------------------------------------------------------------------
 # Файл принимается потоком на диск (без чтения целиком в память), проверка, слияние и пересчёт идут в фоне;
 # по завершении API сам подхватывает новые артефакты (кэш Store привязан ко времени изменения файлов).
@@ -1016,6 +1051,8 @@ def _warm_groups():
         groups_graph(include_zero=False, type=None, limit=1000)
     except Exception:  # noqa: BLE001 — нет артефактов: страница посчитает при первом запросе и покажет ошибку
         pass
+    from app.file_analysis import warm_model
+    warm_model()  # модель ставок для «Анализа файла» обучается в фоне: кнопка отвечает без ожидания
 
 
 @asynccontextmanager

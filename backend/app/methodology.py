@@ -106,7 +106,7 @@ def bid_model(metrics: dict) -> dict | None:
     if not loco:
         return None
     uz = metrics.get("uzbekistan") or {}
-    params = benchmark.boosting(metrics.get("seed", 0)).get_params()
+    params = {**benchmark.BOOSTING_DEFAULTS, **benchmark.BOOSTING_PARAMS}  # без импорта sklearn
     countries = []
     for country, info in loco.items():
         n_test = info.get("n_test")

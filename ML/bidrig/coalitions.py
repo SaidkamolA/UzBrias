@@ -4,7 +4,6 @@ from itertools import combinations
 
 import numpy as np
 import pandas as pd
-import shap
 from threadpoolctl import threadpool_limits
 
 from .benchmark import FEATURES, SCREENS, STATS
@@ -45,6 +44,7 @@ def summarize(frame, keys):
 
 
 def model_outputs(model, matrix):
+    import shap  # лениво: shap тянет sklearn (~5 с), а API импортирует модуль только ради summarize/screens
     with threadpool_limits(limits=1):
         scores = model.predict_proba(matrix[FEATURES])[:, 1]
         explainer = shap.TreeExplainer(model)
