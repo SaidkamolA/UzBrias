@@ -380,7 +380,7 @@ export function Composer({ ctx, variant, autoFocus }: { ctx: ScreenCtx | null; v
         onChange={(e) => setInput(e.target.value)}
         onKeyDown={onKey}
         placeholder={t('chat.placeholder')}
-        className="block w-full resize-none bg-transparent px-4 pt-3 text-[0.9375rem] outline-none placeholder:text-muted-foreground/80"
+        className="block w-full resize-none bg-transparent px-4 pt-3 text-[0.9375rem] outline-none max-sm:h-[3.25rem] placeholder:text-muted-foreground/80"
         maxLength={4000}
       />
       <div className="flex items-center gap-2 px-3 pb-2">

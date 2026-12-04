@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 export const fieldCls =
   'h-10 w-full rounded-lg border border-input bg-paper px-3 text-sm shadow-xs outline-none transition-colors focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/15'
 export const btnCls =
-  'btn inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold whitespace-nowrap select-none outline-none transition-all duration-200 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none [&_svg]:shrink-0 [&_svg]:transition-colors'
+  'btn inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold whitespace-nowrap max-sm:h-auto max-sm:min-h-10 max-sm:max-w-full max-sm:py-2 max-sm:text-center max-sm:whitespace-normal select-none outline-none transition-all duration-200 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none [&_svg]:shrink-0 [&_svg]:transition-colors'
 export const btnPrimary = cn(
   btnCls,
   'btn-p border-transparent bg-gradient-to-r from-[#0a3fd0] to-[#1a8cff] text-white shadow-md shadow-blue-600/25 hover:shadow-lg hover:shadow-blue-600/35 hover:brightness-110',

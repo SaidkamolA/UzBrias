@@ -59,9 +59,9 @@ export default function ChatPage() {
         <Thread variant="page" />
       )}
 
-      <div className="sticky bottom-0 mt-8 bg-gradient-to-t from-background from-70% to-transparent pt-6 pb-4">
+      <div className="sticky bottom-0 mt-8 bg-gradient-to-t from-background from-70% to-transparent pt-6 pb-4 max-sm:pt-3 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <Composer ctx={null} variant="page" autoFocus />
-        <p className="mt-2 text-center text-xs text-muted-foreground">{t('chat.footer')}</p>
+        <p className="mt-2 text-center text-xs text-muted-foreground max-sm:hidden">{t('chat.footer')}</p>
       </div>
     </Page>
   )
