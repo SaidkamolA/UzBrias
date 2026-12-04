@@ -3,6 +3,8 @@ import { ApiError, type AgentEvent } from './types'
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '/api'
 /** Демо-режим без бэкенда: VITE_USE_MOCKS=1. По умолчанию — реальный API. */
 export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === '1'
+/** Без этого заголовка бесплатный ngrok отдаёт HTML-страницу предупреждения вместо ответа API. */
+const NGROK = { 'ngrok-skip-browser-warning': '1' }
 
 type Query = Record<string, string | number | boolean | undefined | null>
 
@@ -39,7 +41,7 @@ export async function apiGet<T>(path: string, query?: Query, signal?: AbortSigna
   }
   let res: Response
   try {
-    res = await fetch(apiUrl(path, query), { signal, headers: { Accept: 'application/json' } })
+    res = await fetch(apiUrl(path, query), { signal, headers: { ...NGROK, Accept: 'application/json' } })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
     throw new ApiError(0, 'network')
@@ -58,7 +60,7 @@ export async function apiSend<T>(method: 'PUT' | 'DELETE' | 'POST', path: string
   try {
     res = await fetch(apiUrl(path), {
       method,
-      headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { ...NGROK, Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -76,7 +78,7 @@ export async function apiDownload(path: string, query: Query | undefined, filena
     const { body, type } = mockText(path, query)
     blob = new Blob([body], { type })
   } else {
-    const res = await fetch(apiUrl(path, query))
+    const res = await fetch(apiUrl(path, query), { headers: NGROK })
     if (!res.ok) throw await parseError(res)
     blob = await res.blob()
   }
@@ -96,7 +98,7 @@ export async function apiUpload<T>(path: string, file: File, query?: Query): Pro
   form.append('file', file, file.name)
   let res: Response
   try {
-    res = await fetch(apiUrl(path, query), { method: 'POST', body: form })
+    res = await fetch(apiUrl(path, query), { method: 'POST', body: form, headers: NGROK })
   } catch {
     throw new ApiError(0, 'network')
   }
@@ -121,7 +123,7 @@ export async function streamAgent(
   try {
     res = await fetch(`${BASE}/agent/chat/stream`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      headers: { ...NGROK, 'Content-Type': 'application/json', Accept: 'text/event-stream' },
       body: JSON.stringify({ messages }),
       signal,
     })
