@@ -159,7 +159,8 @@ function AnswerView({ turn, variant }: { turn: Turn; variant: Variant }) {
       </p>
       <div className={cn(variant === 'page' && sources.length > 0 && 'lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8')}>
         <div className="min-w-0">
-          {turn.status === 'streaming' && <WorkLog turn={turn} />}
+          {/* ход работы — пока текста нет; когда ответ печатается, блок убирается сразу, а не в конце (без прыжка) */}
+          {turn.status === 'streaming' && !turn.content && <WorkLog turn={turn} />}
           {/* при потоке текст растёт по мере печати; проверка фактов (verify) — после события done */}
           {turn.content && <Markdown text={lang === 'uz' ? normUz(turn.content) : turn.content} verify={verify} />}
           {turn.status === 'error' && (
@@ -226,9 +227,54 @@ export function Thread({ variant }: { variant: Variant }) {
   const { t } = useI18n()
   const { turns } = useChat()
   const bottom = useRef<HTMLDivElement>(null)
+  // прокрутка за ответом: только если пользователь внизу; пока модель печатает — мгновенно и не чаще кадра,
+  // иначе плавные прокрутки на каждый кусок текста перебивают друг друга и страница дёргается
+  const stick = useRef(true)
+  const frame = useRef(0)
+  const count = useRef(turns.length)
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
+    const el = bottom.current
+    if (!el) return
+    const box = el.closest<HTMLElement>('.overflow-y-auto')
+    const target: HTMLElement | Window = box ?? window
+    // сколько конца ответа не видно (с учётом отступа под поле ввода)
+    const gap = () =>
+      el.getBoundingClientRect().bottom +
+      (parseFloat(getComputedStyle(el).scrollMarginBottom) || 0) -
+      (box ? box.getBoundingClientRect().bottom : window.innerHeight)
+    // отцепляется только действием пользователя (колесо, палец, клавиши) — не нашей же прокруткой
+    const onUser = (e: Event) => {
+      if (e instanceof WheelEvent && e.deltaY > 0) return
+      if (e instanceof KeyboardEvent && !['ArrowUp', 'PageUp', 'Home'].includes(e.key)) return
+      stick.current = false
+    }
+    // вернулся вниз сам — снова следуем за ответом
+    const onScroll = () => {
+      if (gap() < 40) stick.current = true
+    }
+    const opts = { passive: true }
+    target.addEventListener('scroll', onScroll, opts)
+    target.addEventListener('wheel', onUser, opts)
+    target.addEventListener('touchmove', onUser, opts)
+    window.addEventListener('keydown', onUser)
+    return () => {
+      target.removeEventListener('scroll', onScroll)
+      target.removeEventListener('wheel', onUser)
+      target.removeEventListener('touchmove', onUser)
+      window.removeEventListener('keydown', onUser)
+    }
+  }, [])
+  useEffect(() => {
+    const added = turns.length !== count.current
+    count.current = turns.length
+    if (added) stick.current = true // новый вопрос — всегда к нему
+    if (!stick.current) return
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() =>
+      bottom.current?.scrollIntoView({ block: 'end', behavior: added ? 'smooth' : 'auto' }),
+    )
   }, [turns])
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
   const pairs: [Turn, Turn | undefined][] = []
   for (let i = 0; i < turns.length; i++) if (turns[i].role === 'user') pairs.push([turns[i], turns[i + 1]?.role === 'assistant' ? turns[i + 1] : undefined])
   const page = variant === 'page'
@@ -267,7 +313,8 @@ export function Thread({ variant }: { variant: Variant }) {
           )}
         </section>
       ))}
-      <div ref={bottom} />
+      {/* на странице снизу закреплено поле ввода: конец ответа должен оставаться над ним */}
+      <div ref={bottom} className={cn(page && 'scroll-mb-48')} />
     </div>
   )
 }
