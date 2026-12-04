@@ -8,7 +8,8 @@
 События `chat_stream`:
   status    {"text"} — что сейчас делается («Ищу лот SYN-…», «Считаю статистику…»)
   tool_call {"name", "input", "summary"}
-  text      {"text"} — текст ответа
+  delta     {"text"} — следующий кусок ответа, пока модель печатает (BIDRIG_LLM_STREAM=1)
+  text      {"text"} — текст ответа целиком (заменяет показанные куски; пустой — стереть их)
   done      {"answer", "tool_calls", "sources", "usage", "model", "mode", "unverified", "elapsed_ms", …}
 """
 
@@ -181,7 +182,17 @@ def chat_stream(messages: list[dict]) -> Iterator[dict]:
     yield {"type": "status", "text": "Думаю над вопросом…" if lang == "ru" else "Savol ustida o‘ylayapman…"}
     try:
         for _ in range(MAX_STEPS):
-            r = llm.complete(history, agent_tools.openai_tools())
+            if llm.STREAM:
+                r = None
+                for kind, val in llm.complete_stream(history, agent_tools.openai_tools()):
+                    if kind == "delta":
+                        yield {"type": "delta", "text": val}
+                    else:
+                        r = val
+                if r["streamed"] and r["tool_calls"]:
+                    yield {"type": "text", "text": ""}   # показали вступление, а модель пошла в инструменты: стираем
+            else:
+                r = llm.complete(history, agent_tools.openai_tools())
             model = r["model"]
             usage["input_tokens"] += (r["usage"] or {}).get("prompt_tokens", 0) or 0
             usage["output_tokens"] += (r["usage"] or {}).get("completion_tokens", 0) or 0

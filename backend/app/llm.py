@@ -27,6 +27,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterator
 from urllib.parse import urlparse
 
 import httpx
@@ -312,6 +313,108 @@ def complete(messages: list[dict], tools: list[dict] | None = None, max_tokens: 
     return {"content": text, "tool_calls": calls, "usage": data.get("usage") or {},
             "finish": choice.get("finish_reason"), "model": data.get("model") or model,
             "elapsed_ms": int((time.perf_counter() - t0) * 1000)}
+
+
+STREAM = _flag("BIDRIG_LLM_STREAM", "1")   # 0 — чат ждёт ответ модели целиком, как раньше
+_TAGS = ("<think", "<tool_call")
+
+
+def complete_stream(messages: list[dict], tools: list[dict] | None = None,
+                    max_tokens: int | None = None) -> Iterator[tuple[str, object]]:
+    """То же, что `complete`, но потоком: ("delta", кусок текста)… затем ("result", dict как у complete).
+
+    Куски отдаются, только пока ответ похож на обычный текст: рассуждения <think> и вызовы инструментов
+    (поле tool_calls или текст <tool_call>) наружу не идут. Итог в "result" разобран так же, как в complete.
+    Если сервер ответил не потоком, а обычным JSON, он разбирается как ответ complete.
+    """
+    cfg = config()
+    check_offline(cfg)
+    model = resolve_model()
+    payload: dict = {"model": model, "messages": messages, "stream": True, "temperature": cfg.temperature,
+                     "max_tokens": max_tokens or cfg.max_tokens, "stream_options": {"include_usage": True}}
+    if not cfg.think:
+        payload["reasoning_effort"] = "none"
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = "auto"
+    t0 = time.perf_counter()
+    raw = ""                       # весь текст ответа как есть
+    shown = 0                      # сколько символов raw уже отдано наружу
+    visible = True                 # False — пошли рассуждения или вызов инструмента: больше не показываем
+    calls: dict[int, dict] = {}    # tool_calls по индексу: аргументы приходят кусками
+    usage: dict = {}
+    finish = None
+    model_out = model
+    try:
+        with _client(cfg.timeout) as c, c.stream("POST", f"{cfg.base_url}/chat/completions", json=payload) as r:
+            if r.status_code >= 500:
+                raise LLMUnavailable(f"Сервер модели ответил {r.status_code}")
+            if r.status_code >= 400:
+                r.read()
+                raise LLMError(f"Сервер модели ответил {r.status_code}: {r.text[:300]}")
+            if "text/event-stream" not in r.headers.get("content-type", ""):
+                r.read()
+                try:
+                    data = r.json()
+                except ValueError as e:
+                    raise LLMUnavailable("Сервер модели вернул не JSON") from e
+                choice = (data.get("choices") or [{}])[0]
+                msg = choice.get("message") or {}
+                raw = msg.get("content") or ""
+                for i, tc in enumerate(msg.get("tool_calls") or []):
+                    fn = tc.get("function") or {}
+                    calls[i] = {"id": tc.get("id"), "name": fn.get("name") or "", "args": fn.get("arguments") or ""}
+                usage = data.get("usage") or {}
+                finish = choice.get("finish_reason")
+                model_out = data.get("model") or model
+            else:
+                for line in r.iter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    chunk = line[5:].strip()
+                    if chunk == "[DONE]":
+                        break
+                    try:
+                        data = json.loads(chunk)
+                    except ValueError:
+                        continue
+                    if data.get("usage"):
+                        usage = data["usage"]
+                    model_out = data.get("model") or model_out
+                    for choice in data.get("choices") or []:
+                        finish = choice.get("finish_reason") or finish
+                        delta = choice.get("delta") or {}
+                        for tc in delta.get("tool_calls") or []:
+                            visible = False
+                            slot = calls.setdefault(tc.get("index", len(calls)), {"id": None, "name": "", "args": ""})
+                            fn = tc.get("function") or {}
+                            slot["id"] = tc.get("id") or slot["id"]
+                            slot["name"] += fn.get("name") or ""
+                            a = fn.get("arguments")
+                            slot["args"] += a if isinstance(a, str) else (json.dumps(a, ensure_ascii=False) if a else "")
+                        piece = delta.get("content") or ""
+                        if not piece:
+                            continue
+                        raw += piece
+                        if not visible:
+                            continue
+                        head = raw.lstrip().lower()
+                        if any(head.startswith(t) for t in _TAGS) or "<tool_call" in raw.lower():
+                            visible = False
+                            continue
+                        if any(t.startswith(head) for t in _TAGS):
+                            continue      # пока только «<», «<th»…: ждём, тег это или текст
+                        yield "delta", raw[shown:]
+                        shown = len(raw)
+    except httpx.HTTPError as e:
+        raise _unavailable(e, cfg) from e
+    text = strip_think(raw)
+    out_calls = [{"id": s["id"] or f"call_{uuid.uuid4().hex[:8]}", "name": s["name"], "arguments": _parse_args(s["args"])}
+                 for _, s in sorted(calls.items()) if s["name"]]
+    if not out_calls and "<tool_call>" in text.lower():
+        text, out_calls = parse_text_tool_calls(text)
+    yield "result", {"content": text, "tool_calls": out_calls, "usage": usage, "finish": finish, "model": model_out,
+                     "elapsed_ms": int((time.perf_counter() - t0) * 1000), "streamed": shown > 0}
 
 
 def system_suffix() -> str:

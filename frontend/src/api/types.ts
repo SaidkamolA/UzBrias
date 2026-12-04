@@ -510,6 +510,8 @@ export interface AgentDone {
 export type AgentEvent =
   | { type: 'status'; text: string }
   | { type: 'text'; text: string }
+  /** кусок ответа, пока модель печатает; text потом заменяет весь показанный текст */
+  | { type: 'delta'; text: string }
   | ({ type: 'tool_call' } & AgentToolCall)
   | ({ type: 'done' } & AgentDone)
   | { type: 'error'; status: number; detail: string }

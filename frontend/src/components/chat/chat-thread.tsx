@@ -160,7 +160,8 @@ function AnswerView({ turn, variant }: { turn: Turn; variant: Variant }) {
       <div className={cn(variant === 'page' && sources.length > 0 && 'lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8')}>
         <div className="min-w-0">
           {turn.status === 'streaming' && <WorkLog turn={turn} />}
-          {turn.content && turn.status !== 'streaming' && <Markdown text={lang === 'uz' ? normUz(turn.content) : turn.content} verify={verify} />}
+          {/* при потоке текст растёт по мере печати; проверка фактов (verify) — после события done */}
+          {turn.content && <Markdown text={lang === 'uz' ? normUz(turn.content) : turn.content} verify={verify} />}
           {turn.status === 'error' && (
             <p className="border-l-2 border-stamp pl-3 text-sm" role="alert">
               {t('chat.error')}: {turn.error === 'interrupted' ? t('chat.stopped') : turn.error}
@@ -326,7 +327,8 @@ export function Composer({ ctx, variant, autoFocus }: { ctx: ScreenCtx | null; v
   const area = useRef<HTMLTextAreaElement>(null)
   const activeCtx = ctx && ctxOff !== `${ctx.kind}:${ctx.id}` ? ctx : null
   useEffect(() => {
-    if (autoFocus) area.current?.focus()
+    // на телефоне не открываем клавиатуру сами
+    if (autoFocus && !window.matchMedia('(pointer: coarse)').matches) area.current?.focus()
   }, [autoFocus])
 
   const go = () => {

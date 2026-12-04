@@ -93,6 +93,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           (e) => {
             if (e.type === 'status') patchLast((x) => ({ ...x, step: e.text }))
             else if (e.type === 'text') patchLast((x) => ({ ...x, content: e.text }))
+            else if (e.type === 'delta') patchLast((x) => ({ ...x, content: x.content + e.text }))
             else if (e.type === 'tool_call')
               patchLast((x) => ({ ...x, tools: [...x.tools, { name: e.name, input: e.input, summary: e.summary }] }))
             else if (e.type === 'done') patchLast((x) => ({ ...x, content: e.answer, tools: e.tool_calls, done: e, status: 'done' }))
