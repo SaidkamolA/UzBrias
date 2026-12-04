@@ -165,6 +165,7 @@ def set_transport(transport: httpx.BaseTransport | None) -> None:
     global _transport
     _transport = transport
     _MODEL_CACHE.clear()
+    _STATUS_CACHE.clear()
 
 
 def _client(timeout: float) -> httpx.Client:
@@ -320,9 +321,25 @@ def system_suffix() -> str:
 
 # --------------------------------------------------------------------------------------- статус и прогрев
 
+_STATUS_CACHE: dict[tuple, tuple[float, dict]] = {}
+STATUS_TTL = float(os.environ.get("BIDRIG_LLM_STATUS_TTL", "15"))
+
+
 def server_status() -> dict:
-    """Доступна ли модель: GET /v1/models с таймаутом 3 с. Ключ и логин в адрес не попадают."""
+    """Доступна ли модель: GET /v1/models с таймаутом 3 с. Ключ и логин в адрес не попадают.
+    Ответ кэшируется на STATUS_TTL секунд: веб-интерфейс опрашивает статус постоянно, а недоступный
+    сервер модели держал каждый запрос до 3 с."""
     cfg = config()
+    key = (cfg.backend, cfg.base_url, cfg.model, cfg.offline)
+    hit = _STATUS_CACHE.get(key)
+    if hit and time.monotonic() - hit[0] < STATUS_TTL:
+        return dict(hit[1])
+    out = _server_status(cfg)
+    _STATUS_CACHE[key] = (time.monotonic(), out)
+    return dict(out)
+
+
+def _server_status(cfg: Config) -> dict:
     out = {"backend": cfg.backend, "base_url": cfg.public_url, "model": cfg.model, "offline": cfg.offline,
            "available": False, "models": [], "latency_ms": None, "error": None}
     if cfg.backend == "templates":

@@ -13,6 +13,7 @@ const How = lazy(() => import('@/pages/how'))
 const Help = lazy(() => import('@/pages/help'))
 const Chat = lazy(() => import('@/pages/chat'))
 const DataImport = lazy(() => import('@/pages/data'))
+const Analyze = lazy(() => import('@/pages/analyze'))
 const NotFound = lazy(() => import('@/pages/not-found'))
 
 function PageFallback() {
@@ -43,6 +44,7 @@ export default function App() {
                 <Route path="help" element={<Help />} />
                 <Route path="chat" element={<Chat />} />
                 <Route path="data" element={<DataImport />} />
+                <Route path="analyze" element={<Analyze />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

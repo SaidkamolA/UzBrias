@@ -3,12 +3,13 @@
  * (GET /data/import/status). Проверка, слияние без дублей и пересчёт баллов идут на сервере.
  */
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, CheckCircle2, DatabaseZap, FileUp, Loader2, XCircle } from 'lucide-react'
+import { Link } from 'react-router'
+import { AlertTriangle, BrainCircuit, CheckCircle2, DatabaseZap, FileUp, Loader2, XCircle } from 'lucide-react'
 import { apiGet, apiUpload } from '@/api/client'
 import { ApiError } from '@/api/types'
 import { Page, PageHeader, Section } from '@/components/app/kit'
 import { PlainNote } from '@/components/app/plain'
-import { btnPrimary } from '@/lib/ui'
+import { btnPrimary, btnSecondary } from '@/lib/ui'
 import { useI18n, type DictKey } from '@/i18n'
 
 type TableInfo = { incoming: number; added: number; updated: number; replaced_rows: number; total: number }
@@ -68,6 +69,10 @@ export default function DataImport() {
     <Page>
       <PageHeader icon={DatabaseZap} title={t('data.title')} lead={t('data.lead')} />
       <PlainNote>{t('data.plain')}</PlainNote>
+      <Link to="/analyze" className={`${btnSecondary} mt-4`}>
+        <BrainCircuit className="size-4" aria-hidden />
+        {t('data.analyze')}
+      </Link>
 
       <Section title={t('data.how')} card>
         <ol className="flex max-w-3xl list-decimal flex-col gap-1.5 pl-5 text-[0.9375rem]">
